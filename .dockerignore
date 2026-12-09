@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+.next
+**/.next
+api/dist
+**/dist
+.git
+.gitignore
+.env
+.env.*
+**/.env
+**/.env.*
+*.log
+.DS_Store

@@ -1,0 +1,39 @@
+{
+  "name": "floweducation",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "api"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "next dev",
+    "dev:api": "npm run dev --workspace api",
+    "build": "npm run build:api && next build",
+    "build:api": "npm run build --workspace api",
+    "start": "concurrently -n web,api -c cyan,magenta \"npm:start:web\" \"npm:start:api\"",
+    "start:web": "next start",
+    "start:api": "npm run start --workspace api",
+    "docker:db": "docker compose -f docker/docker-compose.yml up -d postgres",
+    "docker:up": "docker compose -f docker/docker-compose.yml up -d --build",
+    "docker:down": "docker compose -f docker/docker-compose.yml down",
+    "docker:logs": "docker compose -f docker/docker-compose.yml logs -f",
+    "seed:demo": "npm run build --workspace api && node api/dist/database/seed.js"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^6.7.2",
+    "@popperjs/core": "2.11.8",
+    "bootstrap": "5.3.9",
+    "livekit-client": "2.25.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "socket.io-client": "4.8.4"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.7"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}

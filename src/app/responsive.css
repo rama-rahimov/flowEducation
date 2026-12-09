@@ -1,0 +1,621 @@
+/*
+ * Responsive layer for FlowEdu.
+ * Loaded after globals.css (see src/app/layout.jsx). It only adds rules inside
+ * media queries, so the desktop look stays exactly as defined in globals.css.
+ *
+ * Breakpoints follow Bootstrap 5:
+ *   phone   < 576px
+ *   large phone / small tablet < 768px  (sidebar becomes a bottom tab bar)
+ *   tablet  < 992px
+ *   laptop  < 1200px
+ */
+
+.flow-min-0 {
+  min-width: 0;
+}
+
+/* Use the dynamic viewport height so mobile browser bars do not cut the app off. */
+@supports (height: 100dvh) {
+  .flow-app-shell {
+    height: 100dvh;
+  }
+}
+
+/* Touch screens have no hover: keep the sidebar collapsed instead of sticking open after a tap. */
+@media (hover: none) {
+  .flow-sidebar:hover {
+    width: 76px;
+    box-shadow: none;
+  }
+
+  .flow-sidebar:hover .flow-nav-link {
+    justify-content: center;
+    gap: 0;
+    padding: 0.65rem 0.55rem;
+  }
+
+  .flow-sidebar:hover .flow-nav-label {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+
+/* ---------- Laptop (< 1200px) ---------- */
+@media (max-width: 1199.98px) {
+  .flow-main {
+    padding: 1.25rem;
+  }
+}
+
+/* ---------- Tablet (< 992px) ---------- */
+@media (max-width: 991.98px) {
+  /* Material Builder: sections become a horizontal strip above the editor */
+  .flow-mb-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow-mb-section-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .flow-mb-section-item {
+    flex: 0 0 auto;
+    max-width: 240px;
+  }
+
+  .flow-mb-sections .flow-mb-panel-foot {
+    display: none;
+  }
+
+  /* Schedule: a little tighter so more days fit */
+  .flow-schedule-grid {
+    grid-template-columns: 60px repeat(7, minmax(104px, 1fr));
+    min-width: 788px;
+  }
+
+  .flow-schedule-scroll {
+    max-height: calc(100dvh - 300px);
+    min-height: 360px;
+  }
+}
+
+/* ---------- Large phone / small tablet (< 768px) ---------- */
+@media (max-width: 767.98px) {
+  :root {
+    --flow-bottom-nav-height: 0px;
+  }
+
+  .flow-topbar {
+    min-height: 56px;
+    padding: 0 1rem;
+  }
+
+  .flow-main {
+    margin-left: 0;
+    padding: 1rem;
+  }
+
+  /* Sidebar -> overlay drawer. It never changes the main content width. */
+  .flow-sidebar-toggle {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    left: 1rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    z-index: 1032;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 14px;
+    background: var(--flow-surface);
+    color: var(--bs-primary);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+  }
+
+  .flow-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1065;
+    background: rgba(15, 23, 42, 0.48);
+  }
+
+  .flow-sidebar,
+  .flow-sidebar:hover {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    z-index: 1070;
+    width: min(264px, 84vw);
+    height: 100dvh;
+    padding: 0.9rem 0.75rem;
+    border-right: 1px solid var(--bs-border-color);
+    border-top: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-shadow: none;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .flow-sidebar.is-mobile-open {
+    transform: translateX(0);
+    box-shadow: 16px 0 40px rgba(15, 23, 42, 0.28);
+  }
+
+  .flow-sidebar-close {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 0.5rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--flow-surface-soft);
+    color: var(--flow-muted);
+    font-size: 1rem;
+  }
+
+  .flow-sidebar-close:hover {
+    background: var(--flow-hover);
+    color: var(--bs-primary);
+  }
+
+  .flow-sidebar > nav.flex-column {
+    flex-direction: column !important;
+    justify-content: flex-start;
+    gap: 0.25rem !important;
+  }
+
+  .flow-sidebar .flow-nav-link,
+  .flow-sidebar:hover .flow-nav-link {
+    flex: 0 0 auto;
+    min-width: 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.65rem;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .flow-sidebar .flow-nav-icon {
+    width: 20px;
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .flow-sidebar .flow-nav-label,
+  .flow-sidebar:hover .flow-nav-label {
+    max-width: 190px;
+    overflow: hidden;
+    opacity: 1;
+    text-overflow: clip;
+  }
+
+  /* Support chat button sits above the bottom bar */
+  .flow-support-widget {
+    bottom: calc(var(--flow-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
+  }
+
+  .flow-support-fab {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .flow-support-panel,
+  .flow-support-panel.large {
+    bottom: 58px;
+    width: calc(100vw - 24px);
+    height: min(560px, calc(100dvh - 56px - var(--flow-bottom-nav-height) - 90px));
+  }
+
+  /* On phones the FAB floats above the composer, so the composer keeps its full width */
+  .flow-chat-composer-corner {
+    padding-right: 1rem !important;
+  }
+
+  /* While a chat is open on a phone, hide the support button so it never covers the composer */
+  body:has(.flow-split.is-detail-open .flow-chat-composer) .flow-support-widget {
+    display: none;
+  }
+
+  /* List / detail pages (Messages, Classes): show one pane at a time */
+  .flow-split > .flow-split-list {
+    border-right: 0 !important;
+  }
+
+  .flow-split:not(.is-detail-open) > .flow-split-detail,
+  .flow-split.is-detail-open > .flow-split-list {
+    display: none !important;
+  }
+
+  .flow-split.is-detail-open > .flow-split-detail {
+    min-height: calc(100dvh - 56px - var(--flow-bottom-nav-height) - 140px);
+  }
+
+  .flow-split-detail .flow-chat-messages {
+    max-height: max(240px, calc(100dvh - 56px - var(--flow-bottom-nav-height) - 250px));
+  }
+
+  .flow-split-back {
+    flex: 0 0 auto;
+  }
+
+  .flow-class-tabs .ms-auto {
+    margin-left: 0 !important;
+  }
+
+  /* Modals: use the full width and leave room for the browser chrome */
+  .flow-modal-backdrop {
+    padding: 0.75rem;
+  }
+
+  .flow-modal {
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  /* Whiteboard: toolbar goes on top as a scrollable row */
+  .flow-board-workspace {
+    flex-direction: column;
+  }
+
+  .flow-board-toolbar {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-self: stretch;
+    overflow-x: auto;
+  }
+
+  .flow-board-tool {
+    flex: 0 0 auto;
+  }
+
+  .flow-board-tool-divider {
+    flex: 0 0 1px;
+    width: 1px;
+    height: auto;
+    margin: 6px 4px;
+  }
+
+  .flow-board-canvas {
+    min-height: 440px;
+  }
+
+  /* Schedule */
+  .flow-schedule-grid {
+    grid-template-columns: 52px repeat(7, minmax(96px, 1fr));
+    min-width: 724px;
+  }
+
+  .flow-schedule-time {
+    padding: 0.4rem 0.35rem;
+    font-size: 0.72rem;
+  }
+
+  .flow-schedule-day {
+    padding: 0.55rem 0.35rem;
+    font-size: 0.76rem;
+  }
+
+  .flow-schedule-scroll {
+    max-height: calc(100dvh - 56px - var(--flow-bottom-nav-height) - 260px);
+  }
+
+  .flow-schedule-hours-range {
+    white-space: nowrap;
+  }
+
+  /* Profile: long e-mails wrap instead of overflowing */
+  .flow-profile-identity {
+    min-width: 0;
+    flex: 1 1 200px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Material Builder */
+  .flow-mb {
+    gap: 0.75rem;
+  }
+
+  .flow-mb-topbar {
+    padding: 0.75rem;
+  }
+
+  .flow-mb-topbar-left {
+    flex-basis: 100%;
+  }
+
+  .flow-mb-topbar-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* Lesson player */
+  .flow-lesson-cover {
+    width: 72px;
+    height: 54px;
+  }
+}
+
+/* ---------- Phone (< 576px) ---------- */
+@media (max-width: 575.98px) {
+  /* Media strip in the editor: preview above the fields */
+  .flow-media-attachment {
+    grid-template-columns: 1fr;
+  }
+
+  .flow-media-attachment-preview .flow-media-image,
+  .flow-media-attachment-preview .flow-media-video {
+    height: 160px;
+    max-height: 160px;
+  }
+
+  .flow-media-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .flow-media-picker-footer {
+    padding: 0.75rem 1rem;
+  }
+
+  .flow-media-selection {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .flow-main h1.h3 {
+    font-size: 1.35rem;
+  }
+
+  .flow-main .flow-card.p-4,
+  .flow-main .flow-card.p-5,
+  .flow-main form.p-4 {
+    padding: 1rem !important;
+  }
+
+  .flow-main .flow-card .flow-card.p-4 {
+    padding: 0.75rem !important;
+  }
+
+  .flow-modal > .p-4,
+  .flow-modal form.p-4 {
+    padding: 1rem !important;
+  }
+
+  .flow-kpi {
+    font-size: 1.6rem;
+  }
+
+  /* Tables marked .flow-table-stack turn into cards */
+  .flow-table-stack thead {
+    display: none;
+  }
+
+  .flow-table-stack,
+  .flow-table-stack tbody,
+  .flow-table-stack tr,
+  .flow-table-stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .flow-table-stack tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  .flow-table-stack tr:last-child {
+    border-bottom: 0;
+  }
+
+  .flow-table-stack td {
+    padding: 0.2rem 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .flow-table-stack td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: right;
+  }
+
+  .flow-table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--flow-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .flow-table-stack td.flow-table-stack-actions {
+    padding-top: 0.5rem;
+  }
+
+  .flow-table-stack td[colspan] {
+    text-align: center;
+  }
+
+  /* Chat bubbles may use more of the narrow screen */
+  .flow-chat-messages .d-inline-block {
+    max-width: 92% !important;
+  }
+
+  /* Schedule header: keep the week switcher compact */
+  .flow-schedule-range {
+    font-size: 0.9rem;
+  }
+}
+
+/* Touch screens have no hover: keep the message "more" button visible
+   (long press opens the same menu). */
+@media (hover: none) {
+  .flow-chat-more {
+    opacity: 0.7;
+  }
+}
+
+/* Media Library preview on phones: arrows move below the media (2026-12-07) */
+@media (max-width: 767.98px) {
+  .flow-media-viewer-stage {
+    padding: 0 0.75rem 4.5rem;
+  }
+
+  .flow-media-viewer-embed,
+  .flow-media-viewer-video {
+    width: calc(100vw - 1.5rem);
+  }
+
+  .flow-media-viewer-image {
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100vh - 170px);
+  }
+
+  .flow-media-viewer-nav {
+    top: auto;
+    bottom: 1rem;
+    transform: none;
+  }
+}
+
+/* Material cards: two book covers per row on phones (2026-12-07) */
+@media (max-width: 575.98px) {
+  .row.flow-material-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .flow-material-body {
+    padding: 0.75rem;
+  }
+
+  .flow-material-footer {
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .flow-catalog-hero {
+    flex-direction: column;
+  }
+
+  .flow-catalog-hero-cover {
+    width: 110px;
+  }
+}
+
+/* Words editor (Study the words): picture + fields in one column on phones */
+@media (max-width: 767.98px) {
+  .flow-word-editor-row {
+    flex-wrap: nowrap;
+  }
+
+  .flow-word-editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Admin Panel has more than six sections: the mobile drawer scrolls vertically */
+@media (max-width: 767.98px) {
+  .flow-sidebar.flow-sidebar-scroll > nav.flex-column {
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .flow-sidebar.flow-sidebar-scroll > nav.flex-column::-webkit-scrollbar {
+    display: none;
+  }
+
+  .flow-sidebar.flow-sidebar-scroll .flow-nav-link,
+  .flow-sidebar.flow-sidebar-scroll:hover .flow-nav-link {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+/* Student Cabinet (2026-12-08) */
+@media (max-width: 991.98px) {
+  .flow-st-shell { padding-inline: 0; }
+  .flow-st-word-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .flow-nav-badge { top: -6px; right: -9px; }
+  .flow-st-hero { gap: 0.85rem; padding: 0.85rem; }
+  .flow-st-hero-cover { width: 68px; }
+  .flow-st-word-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-st-word-stat.static:last-child { grid-column: span 2; }
+  .flow-st-words-card .flow-st-word-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .flow-st-word-item { flex-wrap: wrap; }
+  .flow-st-word-side { width: 100%; justify-content: flex-start; padding-left: calc(48px + 0.85rem); }
+  .flow-st-search { max-width: none; }
+  .flow-st-filters { width: 100%; }
+  .flow-st-filters .form-select { min-width: 0; flex: 1 1 0; }
+  .flow-st-chat { height: calc(100vh - 230px); min-height: 360px; }
+  .flow-st-submissions { padding-left: 0; }
+  .flow-st-submission { flex-wrap: wrap; }
+  .flow-st-submission-progress { flex: 1 1 100%; order: 5; }
+  .flow-st-submission-grade { flex: 0 0 auto; text-align: left; }
+  .flow-st-submission-action { display: none; }
+  .flow-st-feedback-preview { max-width: none; }
+}
+
+/* Homework (2026-12-08) */
+@media (max-width: 991.98px) {
+  .flow-hw-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .flow-hw-row { flex-wrap: wrap; }
+  .flow-hw-row-progress { flex: 1 1 100%; order: 3; }
+  .flow-hw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-hw-score { flex: 1 1 100%; }
+  .flow-hw-choices { grid-template-columns: 1fr; }
+}
+
+/* ---------- Content gutters next to the hover sidebar (2026-12-08) ----------
+ * The sidebar is a 76px rail that widens to 248px over the page on hover.
+ * Instead of pushing the page, every cabinet gets symmetric side gutters that
+ * grow with the screen: from about 1280px wide the left gutter is at least as
+ * wide as the opened sidebar, so it never covers the page, and the content
+ * stays centred and keeps its width while the sidebar opens and closes.
+ * Workspaces (Material Builder, boards) keep more width and get the full
+ * gutter from about 1440px. Very wide screens cap content at 1600px.
+ */
+@media (min-width: 768px) and (hover: hover) {
+  .flow-main {
+    --flow-rail: 76px;
+    --flow-open-extra: 188px; /* 248px open sidebar - 76px rail + 16px air */
+    --flow-content-min: 830px;
+    --flow-gutter: max(
+      clamp(1.5rem, calc((100vw - var(--flow-rail) - var(--flow-content-min)) / 2), var(--flow-open-extra)),
+      calc((100vw - var(--flow-rail) - 1600px) / 2)
+    );
+    padding-left: var(--flow-gutter);
+    padding-right: var(--flow-gutter);
+  }
+
+  .flow-main:has(.flow-mb-workspace),
+  .flow-main:has(.flow-board-toolbar) {
+    --flow-content-min: 1000px;
+  }
+
+  /* The week grid fits the normal content width without a sideways scroll. */
+  .flow-schedule-grid {
+    grid-template-columns: 64px repeat(7, minmax(104px, 1fr));
+    min-width: 792px;
+  }
+
+  /* The cabinet shell no longer needs its own side padding. */
+  .flow-st-shell { padding-inline: 0; }
+}

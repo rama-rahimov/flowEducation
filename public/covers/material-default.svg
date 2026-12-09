@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400" role="img" aria-label="Study book">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="300" height="400" fill="url(#bg)"/>
+  <!-- soft shapes -->
+  <circle cx="262" cy="46" r="64" fill="#FFFFFF" opacity="0.07"/>
+  <circle cx="34" cy="352" r="78" fill="#FFFFFF" opacity="0.06"/>
+  <g fill="#FFFFFF" opacity="0.18" font-family="Georgia, 'Times New Roman', serif" font-weight="700">
+    <text x="28" y="74" font-size="30">A</text>
+    <text x="226" y="148" font-size="22">b</text>
+    <text x="40" y="200" font-size="20">é</text>
+    <text x="236" y="250" font-size="26">Ж</text>
+  </g>
+  <g fill="#FCD34D">
+    <circle cx="74" cy="118" r="3.5"/>
+    <circle cx="214" cy="92" r="2.5"/>
+    <circle cx="248" cy="196" r="3"/>
+  </g>
+
+  <!-- speech bubble -->
+  <g transform="translate(150 132)">
+    <path d="M-56 -46 h112 a20 20 0 0 1 20 20 v44 a20 20 0 0 1 -20 20 h-58 l-22 20 v-20 h-32 a20 20 0 0 1 -20 -20 v-44 a20 20 0 0 1 20 -20 z" fill="url(#bubble)"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Manrope, Inter, 'Segoe UI', Arial, sans-serif" font-size="40" font-weight="800" fill="#FFFFFF">Aa</text>
+  </g>
+
+  <!-- open book -->
+  <g transform="translate(150 292)">
+    <path d="M-112 -40 C-74 -58 -30 -54 0 -34 C30 -54 74 -58 112 -40 L112 52 C74 36 30 38 0 58 C-30 38 -74 36 -112 52 Z" fill="#312E81" opacity="0.45" transform="translate(0 8)"/>
+    <path d="M-104 -44 C-68 -60 -28 -56 0 -36 L0 50 C-28 32 -68 30 -104 46 Z" fill="url(#page)"/>
+    <path d="M104 -44 C68 -60 28 -56 0 -36 L0 50 C28 32 68 30 104 46 Z" fill="url(#page)"/>
+    <path d="M0 -36 L0 50" stroke="#C7D2FE" stroke-width="2"/>
+    <g stroke="#A5B4FC" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M-86 -26 C-64 -34 -40 -32 -18 -22"/>
+      <path d="M-86 -10 C-64 -18 -40 -16 -18 -6"/>
+      <path d="M-86 6 C-64 -2 -40 0 -18 10"/>
+      <path d="M18 -22 C40 -32 64 -34 86 -26"/>
+      <path d="M18 -6 C40 -16 64 -18 86 -10"/>
+    </g>
+    <path d="M18 10 C34 3 50 1 64 3" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- pencil -->
+  <g transform="translate(222 300) rotate(-38)">
+    <rect x="-6" y="-46" width="12" height="62" rx="2" fill="#F59E0B"/>
+    <rect x="-6" y="-46" width="12" height="9" rx="2" fill="#FCA5A5"/>
+    <rect x="-6" y="-38" width="12" height="4" fill="#E2E8F0"/>
+    <path d="M-6 16 L0 30 L6 16 Z" fill="#FDE68A"/>
+    <path d="M-2 25 L0 30 L2 25 Z" fill="#1E1B4B"/>
+  </g>
+</svg>
