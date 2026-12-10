@@ -11,6 +11,11 @@
 
 ---
 
+## 2026-12-10 — Сборка API без devDependencies
+- Деплой на Render падал с `nest: not found`: при `NODE_ENV=production` npm не ставит devDependencies, а `nest build` нужен на этапе сборки. `@nestjs/cli`, `typescript` и `@types/*` перенесены в `dependencies` api, теперь сборка работает при любой Build Command.
+- Проверено: чистая установка с `NODE_ENV=production` и `npm run build` проходят.
+- Затронутые файлы: `api/package.json`, `package-lock.json`.
+
 ## 2026-12-10 — Готовность к деплою на Render
 - Добавлен Blueprint `render.yaml`: один web-сервис, сборка `npm ci --include=dev && npm run build` (nest CLI лежит в devDependencies), старт `npm start`, health check `/api/health` (проверяет и Next.js, и API), список переменных окружения.
 - API при старте применяет неприменённые миграции (`migrationsRun`), когда `synchronize` выключен (БД на Render, production). Деплой сам обновляет схему.
