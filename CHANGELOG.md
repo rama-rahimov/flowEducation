@@ -11,6 +11,11 @@
 
 ---
 
+## 2026-12-10 — concurrently в dependencies
+- Render не запускал сервис: `concurrently: not found`. Без devDependencies (`NODE_ENV=production`) он не устанавливался, а `npm start` запускает через него web и api. Перенесён в `dependencies`; devDependencies в корне больше нет.
+- Проверено: чистая установка с `NODE_ENV=production`, `npm run build` и `npm start`; `/api/health` и `/login` отвечают.
+- Затронутые файлы: `package.json`, `package-lock.json`.
+
 ## 2026-12-10 — Сборка API без devDependencies
 - Деплой на Render падал с `nest: not found`: при `NODE_ENV=production` npm не ставит devDependencies, а `nest build` нужен на этапе сборки. `@nestjs/cli`, `typescript` и `@types/*` перенесены в `dependencies` api, теперь сборка работает при любой Build Command.
 - Проверено: чистая установка с `NODE_ENV=production` и `npm run build` проходят.
