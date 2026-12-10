@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
 import { apiRequest, deleteJson, patchJson, postJson } from '@/lib/client-api';
-import { isDemoId } from '@/lib/demo-data';
 
 function nowTime() {
   return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -73,7 +72,7 @@ function dropPendingCopy(list, incoming) {
  * kind: 'direct' or 'group' (group chats offer "Message info").
  */
 export default function useChatSync({ conversationId, setMessages, kind = 'direct', enabled = true }) {
-  const live = Boolean(enabled && conversationId && !isDemoId(conversationId));
+  const live = Boolean(enabled && conversationId);
   const conversationRef = useRef(conversationId);
   const lastSeenAtRef = useRef(0);
   const seenTimerRef = useRef(null);
@@ -87,7 +86,7 @@ export default function useChatSync({ conversationId, setMessages, kind = 'direc
 
   const reload = useCallback(async () => {
     const requestedFor = conversationRef.current;
-    if (!requestedFor || isDemoId(requestedFor)) return;
+    if (!requestedFor) return;
     try {
       const data = await apiRequest(`/api/conversations/${requestedFor}/messages`);
       if (conversationRef.current !== requestedFor) return;

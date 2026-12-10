@@ -5,6 +5,7 @@ import { playChime } from '@/components/student/useStudentAlerts';
 import { patchJson } from '@/lib/client-api';
 import { COUNTRIES } from '@/lib/countries';
 import { TIMEZONES } from '@/lib/timezones';
+import { planLabel } from '@/lib/plan';
 import Avatar from '@/components/Avatar';
 
 function fullName(user) {
@@ -173,7 +174,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
       // Saved with the profile so other people see it too; this browser keeps a copy.
       const value = await resizeImage(file);
       const updated = await patchJson('/api/auth/me', { avatarUrl: value });
-      setUser(updated);
+      setUser((current) => ({ ...current, ...updated }));
       setAvatar(value);
       localStorage.setItem(`flowedu_avatar_${user.id}`, value);
       if (fullName(user)) {
@@ -293,7 +294,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
       }
 
       setSaved(nextSaved);
-      setUser(updated);
+      setUser((current) => ({ ...current, ...updated }));
       showNotice(`${label} saved.`);
     } catch (requestError) {
       setError(requestError.message);
@@ -310,7 +311,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
     ? COUNTRIES
     : [...COUNTRIES, { value: form.country, label: form.country }];
 
-  const plan = user.role === 2 ? 'Trial · ends 30 Nov 2026' : 'Standard access';
+  const plan = planLabel(user);
 
   function renderField(field, label, options = {}) {
     const dirty = isDirty(field);

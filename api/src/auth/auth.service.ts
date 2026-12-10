@@ -57,7 +57,9 @@ export class AuthService {
 
   async me(userId: string) {
     const user = await this.users.getByIdOrFail(userId);
-    return this.publicUser(user);
+    const plan =
+      user.role === UserRole.TEACHER ? await this.profiles.teacherPlan(user.id) : null;
+    return { ...this.publicUser(user), plan };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {

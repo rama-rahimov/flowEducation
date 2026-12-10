@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import ConversationList from '@/components/ConversationList';
 import MessageThread from '@/components/MessageThread';
@@ -11,41 +12,15 @@ import ClassForm from '@/components/ClassForm';
 import ClassMaterialsModal from '@/components/ClassMaterialsModal';
 import ModalShell from '@/components/ModalShell';
 import CallMenu from '@/components/CallMenu';
-import {
-  DEMO_CLASSES,
-  DEMO_CLASS_MESSAGES,
-  isDemoId,
-} from '@/lib/demo-data';
 import { apiRequest, postJson } from '@/lib/client-api';
 import { lessonTypeLabel } from '@/lib/class-utils';
 import { listClassMaterials } from '@/lib/materials';
 import TeacherAssignmentsPanel from '@/components/teacher/TeacherAssignmentsPanel';
-
-const DEMO_STUDENTS = [
-  { id: 'demo-student-anna', name: 'Anna Koval', email: 'anna@example.com' },
-  { id: 'demo-student-mark', name: 'Mark Turner', email: 'mark@example.com' },
-];
-
-const OVERRIDES_KEY = 'flowedu_class_overrides';
-
-function readOverrides() {
-  try {
-    const saved = localStorage.getItem(OVERRIDES_KEY);
-    const parsed = saved ? JSON.parse(saved) : {};
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function applyOverrides(items) {
-  const overrides = readOverrides();
-  return items.map((item) => ({ ...item, ...(overrides[item.id] ?? {}) }));
-}
+import { EmptyState } from '@/components/student/StudentUi';
 
 export default function TeacherClassesView({ initialClassId }) {
   const [classes, setClasses] = useState([]);
-  const [students, setStudents] = useState(DEMO_STUDENTS);
+  const [students, setStudents] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
@@ -55,6 +30,7 @@ export default function TeacherClassesView({ initialClassId }) {
   const [showMaterials, setShowMaterials] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [materialCount, setMaterialCount] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -68,23 +44,19 @@ export default function TeacherClassesView({ initialClassId }) {
       if (!active) return;
 
       if (studentResult.status === 'fulfilled' && Array.isArray(studentResult.value)) {
-        if (studentResult.value.length > 0) setStudents(studentResult.value);
+        setStudents(studentResult.value);
       }
 
       if (classResult.status === 'fulfilled' && Array.isArray(classResult.value)) {
-        const source =
-          classResult.value.length > 0
-            ? classResult.value
-            : applyOverrides(DEMO_CLASSES);
-        setClasses(source);
-        const preferred = source.find((item) => item.id === initialClassId);
+        setClasses(classResult.value);
+        const preferred = classResult.value.find((item) => item.id === initialClassId);
         setSelectedId(preferred?.id ?? null);
-        return;
+      } else {
+        setClasses([]);
+        setSelectedId(null);
+        setError('Could not load classes. Please refresh the page.');
       }
-
-      const source = applyOverrides(DEMO_CLASSES);
-      setClasses(source);
-      setSelectedId(null);
+      setLoading(false);
     }
 
     load();
@@ -106,24 +78,13 @@ export default function TeacherClassesView({ initialClassId }) {
       return;
     }
 
-    if (!isDemoId(selectedId)) {
-      let active = true;
-      listClassMaterials(selectedId)
-        .then((items) => active && setMaterialCount(Array.isArray(items) ? items.length : 0))
-        .catch(() => active && setMaterialCount(0));
-      return () => {
-        active = false;
-      };
-    }
-
-    try {
-      const saved = localStorage.getItem(`flowedu_class_materials_${selectedId}`);
-      const parsed = saved ? JSON.parse(saved) : [];
-      setMaterialCount(Array.isArray(parsed) ? parsed.length : 0);
-    } catch {
-      setMaterialCount(0);
-    }
-    return undefined;
+    let active = true;
+    listClassMaterials(selectedId)
+      .then((items) => active && setMaterialCount(Array.isArray(items) ? items.length : 0))
+      .catch(() => active && setMaterialCount(0));
+    return () => {
+      active = false;
+    };
   }, [selectedId]);
 
   function selectClass(id) {
@@ -146,12 +107,6 @@ export default function TeacherClassesView({ initialClassId }) {
 
       try {
         const conversationId = selected?.conversationId ?? selectedId;
-
-        if (isDemoId(conversationId)) {
-          setMessages(DEMO_CLASS_MESSAGES[conversationId] ?? []);
-          return;
-        }
-
         const data = await apiRequest(`/api/conversations/${conversationId}/messages`);
         if (active) setMessages(Array.isArray(data) ? data : data.messages ?? []);
       } catch (requestError) {
@@ -169,23 +124,6 @@ export default function TeacherClassesView({ initialClassId }) {
     const conversationId = selected?.conversationId ?? selectedId;
     if (!conversationId) return;
 
-    if (isDemoId(conversationId)) {
-      setMessages((current) => [
-        ...current,
-        {
-          id: `local-${Date.now()}`,
-          body: '',
-          attachments: [attachment],
-          senderName: 'You',
-          time: new Date().toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-          isOwn: true,
-        },
-      ]);
-      return;
-    }
 
     try {
       await chat.send({ body: '', attachments: [attachment] });
@@ -204,22 +142,6 @@ export default function TeacherClassesView({ initialClassId }) {
 
     const conversationId = selected?.conversationId ?? selectedId;
 
-    if (isDemoId(conversationId)) {
-      setMessages((current) => [
-        ...current,
-        {
-          id: `local-${Date.now()}`,
-          body,
-          senderName: 'You',
-          time: new Date().toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-          isOwn: true,
-        },
-      ]);
-      return;
-    }
 
     chat.send({ body })
       .then(() => setError(''))
@@ -227,7 +149,7 @@ export default function TeacherClassesView({ initialClassId }) {
   }
 
   useEffect(() => {
-    if (!selected || isDemoId(selected.id)) {
+    if (!selected) {
       setCall(null);
       return;
     }
@@ -247,16 +169,7 @@ export default function TeacherClassesView({ initialClassId }) {
   }, [selected?.id]);
 
   function startCall(kind) {
-    if (!selected || isDemoId(selected.id)) {
-      setCall({
-        state: 'calling',
-        mode: 'preview',
-        className: selected?.name ?? selected?.title,
-        note: 'Preview mode · LiveKit disabled',
-        callKind: kind,
-      });
-      return;
-    }
+    if (!selected) return;
 
     postJson(`/api/classes/${selected.id}/call/start`, { kind })
       .then((data) => setCall({ ...data, callKind: kind }))
@@ -267,7 +180,7 @@ export default function TeacherClassesView({ initialClassId }) {
     const id = call?.id;
     setCall(null);
 
-    if (!id || isDemoId(id)) return;
+    if (!id) return;
 
     try {
       await postJson(`/api/calls/${id}/end`);
@@ -283,12 +196,6 @@ export default function TeacherClassesView({ initialClassId }) {
       current.map((item) => (item.id === summary.id ? { ...item, ...summary } : item)),
     );
 
-    if (isDemoId(summary.id)) {
-      const overrides = readOverrides();
-      overrides[summary.id] = summary;
-      localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
-    }
-
     setShowEdit(false);
   }
 
@@ -302,12 +209,27 @@ export default function TeacherClassesView({ initialClassId }) {
           selectedId={selectedId}
           onSelect={selectClass}
           searchPlaceholder="Search classes"
+          emptyText={loading ? 'Loading…' : 'No classes yet.'}
         />
 
         <div className="col-md-8 d-flex flex-column flow-split-detail">
           {!selected ? (
-            <div className="p-5 text-center text-secondary flex-grow-1 d-flex align-items-center justify-content-center">
-              Nothing here yet.
+            <div className="p-4 flex-grow-1 d-flex align-items-center justify-content-center">
+              {loading ? (
+                <span className="text-secondary">Loading…</span>
+              ) : classes.length === 0 ? (
+                <EmptyState
+                  icon="fa-users"
+                  title="No classes yet"
+                  action={<Link href="/teacher/create-class" className="btn btn-primary btn-sm">Create class</Link>}
+                >
+                  Create a private or group class, add students and start teaching.
+                </EmptyState>
+              ) : (
+                <EmptyState icon="fa-hand-pointer" title="Select a class">
+                  Choose a class on the left to see participants, messages and assignments.
+                </EmptyState>
+              )}
             </div>
           ) : (
             <>

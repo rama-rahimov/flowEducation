@@ -12,7 +12,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { Group, GroupMember } from '../database/entities/access.entity.js';
+import { Entitlement, Group, GroupMember } from '../database/entities/access.entity.js';
 import { CallSession, CallSessionStatus } from '../database/entities/call.entity.js';
 import { Conversation, ConversationType } from '../database/entities/chat.entity.js';
 import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
@@ -49,6 +49,8 @@ export class CallsService {
     private readonly studentProfiles: Repository<StudentProfile>,
     @InjectRepository(Conversation)
     private readonly conversations: Repository<Conversation>,
+    @InjectRepository(Entitlement)
+    private readonly entitlements: Repository<Entitlement>,
     private readonly config: ConfigService,
     private readonly jwt: JwtService,
   ) {}
@@ -96,6 +98,72 @@ export class CallsService {
       name: this.studentDisplayName(student),
       email: student.email,
     }));
+  }
+
+  /**
+   * The teacher's own students (an access record with this teacher or a seat in
+   * one of the teacher's classes) with their latest access and their classes.
+   */
+  async listRoster(userId: string) {
+    const teacher = await this.teacherForUser(userId);
+    const [records, groups] = await Promise.all([
+      this.entitlements.find({
+        where: { teacher: { id: teacher.id } },
+        relations: { student: { user: true } },
+        order: { createdAt: 'DESC' },
+      }),
+      this.groups.find({
+        where: { teacher: { id: teacher.id } },
+        relations: { members: { student: { user: true } } },
+        order: { createdAt: 'ASC' },
+      }),
+    ]);
+
+    type RosterRow = {
+      id: string;
+      name: string;
+      email: string;
+      classes: { id: string; name: string }[];
+      access: {
+        mode: string;
+        remaining: number;
+        expiresAt: Date | null;
+        status: string;
+        frozen: boolean;
+      } | null;
+    };
+    const rows = new Map<string, RosterRow>();
+    const rowFor = (user: User) => {
+      let row = rows.get(user.id);
+      if (!row) {
+        row = { id: user.id, name: this.studentDisplayName(user), email: user.email, classes: [], access: null };
+        rows.set(user.id, row);
+      }
+      return row;
+    };
+
+    for (const record of records) {
+      const user = record.student?.user;
+      if (!user) continue;
+      const row = rowFor(user);
+      // Records are newest first: the first one is the current access.
+      row.access ??= {
+        mode: record.mode,
+        remaining: record.remaining,
+        expiresAt: record.expiresAt ?? null,
+        status: record.status,
+        frozen: record.frozen,
+      };
+    }
+
+    for (const group of groups) {
+      for (const member of group.members ?? []) {
+        const user = member.student?.user;
+        if (user) rowFor(user).classes.push({ id: group.id, name: group.name });
+      }
+    }
+
+    return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async createClass(userId: string, dto: CreateClassDto) {

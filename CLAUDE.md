@@ -24,7 +24,6 @@ FlowEdu — платформа для изучения языков. Учите�
 ## Команды
 - `npm run dev` — запускает web и api вместе.
 - `npm run docker:up`, `docker:down`, `docker:logs`; `docker:db` поднимает только Postgres.
-- `npm run seed:demo` — загружает демо-данные.
 - `npm run migration:generate --workspace api -- src/database/migrations/<Имя>` — сгенерировать миграцию по изменениям сущностей; `migration:run`, `migration:revert`, `migration:show` — применить/откатить/посмотреть (БД из `.env`).
 - `npm run build` — собирает api и затем Next.js.
 - Переменные окружения лежат в корневом `.env` (шаблон — `.env.example`). Их проверяет `api/src/config/env.validation.ts`; обязательна только `JWT_SECRET`.
@@ -44,9 +43,9 @@ FlowEdu — платформа для изучения языков. Учите�
 ## Модули бэкенда (`api/src/`)
 | Модуль | Маршруты | Суть |
 |---|---|---|
-| `auth` | `/auth/*` | регистрация, логин, `me`, приглашение студента (пароль генерируется и уходит на почту), сброс пароля по одноразовому токену на 1 час |
+| `auth` | `/auth/*` | регистрация, логин, `me` (для учителя с `plan`: статус подписки и конец триала), приглашение студента (пароль генерируется и уходит на почту), сброс пароля по одноразовому токену на 1 час |
 | `chat` | `/conversations/*` | личные, групповые и support-чаты; редактирование в течение 5 минут, удаление «для всех» и «для себя», очистка, прочтения, ответы |
-| `calls` | `/classes/*`, `/calls/*` | CRUD классов и участников, звонки; LiveKit выключен через `LIVEKIT_ENABLED` |
+| `calls` | `/classes/*`, `/calls/*` | CRUD классов и участников, `GET /classes/roster` (студенты учителя с доступом и классами), звонки; LiveKit выключен через `LIVEKIT_ENABLED` |
 | `materials` | `/materials`, `/admin/materials`, `/boards` | материалы учителя, каталог админа, доски |
 | `media` | `/media/*` | загрузка в S3 или локальную папку, поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
 | `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя; ДЗ и их проверка |
@@ -64,6 +63,7 @@ FlowEdu — платформа для изучения языков. Учите�
 - Стили: `app/globals.css` (большой файл) и `app/responsive.css`.
 
 ## Известные моменты
+- Демо-данных нет ни во фронтенде, ни в seed: при пустой БД страницы показывают `EmptyState` (из `components/student/StudentUi.jsx`) с подсказкой и действием. Новые страницы делать так же, без фейковых фолбэков.
 - В git лежат дампы `backups/*.dump`: в них могут быть email-ы и хеши паролей.
 - Docker-API запускается с `NODE_ENV=development`, поэтому `synchronize` включён и там.
 - README местами устарел: realtime-чат и расписание в БД уже сделаны.

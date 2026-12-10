@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Group, GroupMember } from '../database/entities/access.entity.js';
+import { Entitlement, Group, GroupMember } from '../database/entities/access.entity.js';
 import { CallSession } from '../database/entities/call.entity.js';
 import { Conversation } from '../database/entities/chat.entity.js';
 import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
@@ -20,6 +20,7 @@ import { CallsService } from './calls.service.js';
       GroupMember,
       CallSession,
       Conversation,
+      Entitlement,
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

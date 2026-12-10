@@ -5,7 +5,7 @@ import ConversationList from '@/components/ConversationList';
 import MessageThread from '@/components/MessageThread';
 import useChatSync from '@/components/useChatSync';
 import ChatOptionsMenu from '@/components/ChatOptionsMenu';
-import { DEMO_CONVERSATIONS, DEMO_MESSAGES, isDemoId } from '@/lib/demo-data';
+import { EmptyState } from '@/components/student/StudentUi';
 import { apiRequest } from '@/lib/client-api';
 import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
 
@@ -37,6 +37,7 @@ export default function ChatView() {
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [error, setError] = useState('');
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const chat = useChatSync({ conversationId: selectedId, setMessages, kind: 'direct' });
 
   useEffect(() => {
@@ -46,16 +47,17 @@ export default function ChatView() {
         const list = (Array.isArray(items) ? items : []).filter((item) => item.type === 'direct');
         // Latest conversation first.
         list.sort((a, b) => String(b.lastMessage?.createdAt ?? '').localeCompare(String(a.lastMessage?.createdAt ?? '')));
-        const source = list.length > 0 ? list : DEMO_CONVERSATIONS;
-        setConversations(source);
-        const initial = source.find((item) => item.id === wanted) ?? source[0];
+        setConversations(list);
+        const initial = list.find((item) => item.id === wanted) ?? list[0];
         setSelectedId(initial?.id ?? null);
         if (wanted && initial?.id === wanted) setMobileThreadOpen(true);
       })
       .catch(() => {
-        setConversations(DEMO_CONVERSATIONS);
-        setSelectedId(DEMO_CONVERSATIONS[0]?.id ?? null);
-      });
+        setConversations([]);
+        setSelectedId(null);
+        setError('Could not load conversations. Please refresh the page.');
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   // Unread counters in the list follow reads (this tab) and new messages.
@@ -90,10 +92,6 @@ export default function ChatView() {
     async function loadMessages() {
       if (!selectedId) { setMessages([]); return; }
       try {
-        if (isDemoId(selectedId)) {
-          setMessages(DEMO_MESSAGES[selectedId] ?? []);
-          return;
-        }
         const data = await apiRequest(`/api/conversations/${selectedId}/messages`);
         if (active) setMessages(Array.isArray(data) ? data : data.messages ?? []);
       } catch (requestError) {
@@ -122,17 +120,6 @@ export default function ChatView() {
   async function sendVoice(attachment) {
     if (!selectedId) return;
 
-    if (isDemoId(selectedId)) {
-      setMessages((current) => [...current, {
-        id: `local-${Date.now()}`,
-        body: '',
-        attachments: [attachment],
-        senderName: 'You',
-        time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-        isOwn: true,
-      }]);
-      return;
-    }
 
     try {
       await chat.send({ body: '', attachments: [attachment] });
@@ -148,19 +135,6 @@ export default function ChatView() {
     if ((!text && pendingAttachments.length === 0) || !selectedId) return;
     const attachments = pendingAttachments.map(({ kind, name, mimeType, dataUrl }) => ({ kind, name, mimeType, dataUrl }));
 
-    if (isDemoId(selectedId)) {
-      setMessages((current) => [...current, {
-        id: `local-${Date.now()}`,
-        body: text,
-        attachments,
-        senderName: 'You',
-        time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-        isOwn: true,
-      }]);
-      setDraft('');
-      setPendingAttachments([]);
-      return;
-    }
 
     // The message shows at once with a "sending" status; on failure it stays
     // in the thread marked "not sent" with a retry action.
@@ -179,8 +153,22 @@ export default function ChatView() {
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <div className="flow-card">
         <div className={`row g-0 flow-split ${mobileThreadOpen ? 'is-detail-open' : ''}`} style={{ minHeight: '520px' }}>
-          <ConversationList items={conversations} selectedId={selectedId} onSelect={selectConversation} searchPlaceholder="Search messages" />
+          <ConversationList items={conversations} selectedId={selectedId} onSelect={selectConversation} searchPlaceholder="Search messages" emptyText={loading ? 'Loading…' : 'No conversations yet.'} />
           <div className="col-md-8 d-flex flex-column flow-split-detail">
+            {!selected ? (
+              <div className="p-4 flex-grow-1 d-flex align-items-center justify-content-center">
+                {loading ? (
+                  <span className="text-secondary">Loading…</span>
+                ) : (
+                  <EmptyState icon="fa-comments" title={conversations.length ? 'Select a conversation' : 'No conversations yet'}>
+                    {conversations.length
+                      ? 'Choose a conversation on the left to read and reply.'
+                      : 'Private chats between teachers and students will appear here. Class chats are inside each class.'}
+                  </EmptyState>
+                )}
+              </div>
+            ) : (
+            <>
             <div className="p-3 border-bottom d-flex align-items-center gap-3">
               <button type="button" className="btn btn-sm btn-outline-secondary d-md-none flow-split-back" onClick={() => setMobileThreadOpen(false)} aria-label="Back to conversations">
                 <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
@@ -206,6 +194,8 @@ export default function ChatView() {
               reserveCornerSpace
               chat={chat}
             />
+            </>
+            )}
           </div>
         </div>
       </div>

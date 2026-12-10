@@ -6,7 +6,6 @@ import ModalShell from '@/components/ModalShell';
 import AssignHomeworkModal from '@/components/teacher/AssignHomeworkModal';
 import { HomeworkRow } from '@/components/teacher/TeacherAssignmentsList';
 import { apiRequest } from '@/lib/client-api';
-import { isDemoId } from '@/lib/demo-data';
 import { getMaterial, listClassMaterials, listMaterials } from '@/lib/materials';
 
 /**
@@ -111,24 +110,17 @@ export default function TeacherAssignmentsPanel({ classItem }) {
   const [picking, setPicking] = useState(false);
   const [assigning, setAssigning] = useState(null);
   const [notice, setNotice] = useState('');
-  const demo = isDemoId(classItem.id);
-
   const load = useCallback(() => {
-    if (demo) return;
     apiRequest(`/api/assignments?classId=${encodeURIComponent(classItem.id)}`)
       .then((list) => setItems(Array.isArray(list) ? list : []))
       .catch((loadError) => setError(loadError.message));
-  }, [classItem.id, demo]);
+  }, [classItem.id]);
 
   useEffect(() => {
     setItems(null);
     setNotice('');
     load();
   }, [load]);
-
-  if (demo) {
-    return <div className="p-3 text-secondary small">Assignments are available for real classes.</div>;
-  }
 
   return (
     <div className="p-3 flex-grow-1">

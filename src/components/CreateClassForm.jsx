@@ -4,18 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ClassForm from '@/components/ClassForm';
-import { DEMO_CLASSES } from '@/lib/demo-data';
 import { apiRequest } from '@/lib/client-api';
-
-const DEMO_STUDENTS = [
-  { id: 'demo-student-anna', name: 'Anna Koval', email: 'anna@example.com' },
-  { id: 'demo-student-mark', name: 'Mark Turner', email: 'mark@example.com' },
-];
 
 export default function CreateClassForm() {
   const router = useRouter();
-  const [students, setStudents] = useState(DEMO_STUDENTS);
-  const [classes, setClasses] = useState(DEMO_CLASSES);
+  const [students, setStudents] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

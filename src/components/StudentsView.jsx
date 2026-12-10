@@ -1,41 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ModalShell from '@/components/ModalShell';
+import { EmptyState } from '@/components/student/StudentUi';
 import { apiRequest, postJson } from '@/lib/client-api';
 import { DEFAULT_STUDENT_TIMEZONE, TIMEZONES } from '@/lib/timezones';
 
-const STORAGE_KEY = 'flowedu_students';
-
-const INITIAL_STUDENTS = [
-  {
-    name: 'Anna Koval',
-    email: 'anna@example.com',
-    access: '20 lessons',
-    remaining: '12 lessons left',
-    next: 'Mon 16:00',
-    status: 'Active',
-    hidden: false,
-  },
-  {
-    name: 'Mark Turner',
-    email: 'mark@example.com',
-    access: '7 days',
-    remaining: 'Expires 28 Nov 2026',
-    next: 'Tue 19:30',
-    status: 'Active',
-    hidden: false,
-  },
-  {
-    name: 'Sophia Reed',
-    email: 'sophia@example.com',
-    access: '10 lessons',
-    remaining: 'Expired 12 Nov 2026',
-    next: '—',
-    status: 'Expired',
-    hidden: false,
-  },
-];
+const HIDDEN_KEY = 'flowedu_hidden_students';
 
 const EMPTY_INVITE = {
   name: '',
@@ -43,37 +14,59 @@ const EMPTY_INVITE = {
   timezone: DEFAULT_STUDENT_TIMEZONE,
 };
 
-function readSavedStudents() {
+const STATUS_LABELS = {
+  offered: 'Invited',
+  accepted: 'Accepted',
+  active: 'Active',
+  expired: 'Expired',
+  frozen: 'Frozen',
+};
+
+function formatDate(value) {
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** Table cells for one roster row, all derived from the student's real access record. */
+function describeAccess(access) {
+  if (!access) return { access: 'No access yet', remaining: '—', status: 'No access' };
+
+  const expired =
+    access.status === 'expired' ||
+    (access.expiresAt && new Date(access.expiresAt).getTime() < Date.now());
+  const status = access.frozen ? 'Frozen' : expired ? 'Expired' : STATUS_LABELS[access.status] ?? 'Active';
+
+  if (access.mode === 'days') {
+    return {
+      access: 'By days',
+      remaining: access.expiresAt
+        ? `${expired ? 'Expired' : 'Until'} ${formatDate(access.expiresAt)}`
+        : '—',
+      status,
+    };
+  }
+
+  const left = Number(access.remaining) || 0;
+  return {
+    access: 'By lessons',
+    remaining: `${left} ${left === 1 ? 'lesson' : 'lessons'} left`,
+    status,
+  };
+}
+
+function readHidden() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_STUDENTS;
+    const parsed = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return new Set(Array.isArray(parsed) ? parsed : []);
   } catch {
-    return INITIAL_STUDENTS;
+    return new Set();
   }
 }
 
-function mergeRemoteStudents(remote, local) {
-  const localByEmail = new Map(
-    local.map((student) => [String(student.email).toLowerCase(), student]),
-  );
-
-  return remote.map((student) => {
-    const saved = localByEmail.get(String(student.email).toLowerCase());
-
-    return {
-      ...student,
-      access: saved?.access ?? 'No access yet',
-      remaining: saved?.remaining ?? '—',
-      next: saved?.next ?? '—',
-      status: saved?.status ?? 'Active',
-      hidden: saved?.hidden ?? false,
-    };
-  });
-}
-
 export default function StudentsView() {
-  const [students, setStudents] = useState(INITIAL_STUDENTS);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [hidden, setHidden] = useState(() => new Set());
   const [view, setView] = useState('active');
   const [query, setQuery] = useState('');
   const [showInvite, setShowInvite] = useState(false);
@@ -82,28 +75,22 @@ export default function StudentsView() {
   const [inviteLoading, setInviteLoading] = useState(false);
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    setStudents(readSavedStudents());
-
-    let active = true;
-    apiRequest('/api/classes/students')
-      .then((remote) => {
-        if (active && Array.isArray(remote) && remote.length > 0) {
-          setStudents((current) => mergeRemoteStudents(remote, current));
-        }
+  const load = useCallback(() => {
+    return apiRequest('/api/classes/roster')
+      .then((items) => {
+        setStudents(Array.isArray(items) ? items : []);
+        setLoadError('');
       })
-      .catch(() => {
-        // Keep the local list when the API is unavailable.
-      });
-
-    return () => {
-      active = false;
-    };
+      .catch(() => setLoadError('Could not load students. Please refresh the page.'))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
-  }, [students]);
+    // The old fake list lived here; it is not used any more.
+    localStorage.removeItem('flowedu_students');
+    setHidden(readHidden());
+    load();
+  }, [load]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -111,20 +98,26 @@ export default function StudentsView() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const hiddenCount = students.filter((student) => student.hidden).length;
+  function setStudentHidden(id, value) {
+    setHidden((current) => {
+      const next = new Set(current);
+      if (value) next.add(id);
+      else next.delete(id);
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  }
+
+  const hiddenCount = students.filter((student) => hidden.has(student.id)).length;
+  const needle = query.trim().toLowerCase();
   const visible = students.filter((student) => {
-    const matchesView = view === 'hidden' ? student.hidden : !student.hidden;
+    const matchesView = view === 'hidden' ? hidden.has(student.id) : !hidden.has(student.id);
     const matchesQuery =
-      student.name.toLowerCase().includes(query.toLowerCase()) ||
-      student.email.toLowerCase().includes(query.toLowerCase());
+      !needle ||
+      student.name.toLowerCase().includes(needle) ||
+      student.email.toLowerCase().includes(needle);
     return matchesView && matchesQuery;
   });
-
-  function updateStudent(email, changes) {
-    setStudents((current) =>
-      current.map((student) => (student.email === email ? { ...student, ...changes } : student)),
-    );
-  }
 
   function closeInvite() {
     setShowInvite(false);
@@ -139,26 +132,7 @@ export default function StudentsView() {
 
     try {
       const created = await postJson('/api/auth/invite', inviteForm);
-
-      setStudents((current) =>
-        current.some(
-          (student) => student.email.toLowerCase() === created.email.toLowerCase(),
-        )
-          ? current
-          : [
-              ...current,
-              {
-                id: created.id,
-                name: created.name,
-                email: created.email,
-                access: 'No access yet',
-                remaining: 'Invitation sent',
-                next: '—',
-                status: created.status ?? 'Invited',
-                hidden: false,
-              },
-            ],
-      );
+      await load();
       setView('active');
       setQuery('');
       setNotice(`Invitation sent to ${created.email}.`);
@@ -221,19 +195,36 @@ export default function StudentsView() {
 
       {view === 'hidden' && (
         <div className="alert alert-light border small mb-3">
-          Hidden students are excluded from the main list. Change their status here and restore them when needed.
+          Hidden students are only hidden from your main list on this device. Restore them at any time.
         </div>
       )}
 
+      {loadError && <div className="alert alert-danger py-2">{loadError}</div>}
+
       <div className="flow-card p-4">
+        {loading ? (
+          <div className="text-center text-secondary py-4">Loading students…</div>
+        ) : students.length === 0 ? (
+          <EmptyState
+            icon="fa-user-graduate"
+            title="No students yet"
+            action={
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowInvite(true)}>
+                Invite student
+              </button>
+            }
+          >
+            Invite a student by email: they get their login details, and you can add them to a class and give them access.
+          </EmptyState>
+        ) : (
         <div className="table-responsive">
           <table className="table align-middle mb-0 flow-table-stack">
             <thead>
               <tr>
                 <th>Student</th>
+                <th>Classes</th>
                 <th>Access</th>
                 <th>Remaining</th>
-                <th>Next class</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -242,78 +233,60 @@ export default function StudentsView() {
               {visible.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center text-secondary py-4">
-                    No students here.
+                    {needle
+                      ? 'No students match this search.'
+                      : view === 'hidden'
+                        ? 'No hidden students.'
+                        : 'All students are hidden.'}
                   </td>
                 </tr>
               ) : (
-                visible.map((student) => (
-                  <tr key={student.id ?? student.email}>
+                visible.map((student) => {
+                  const info = describeAccess(student.access);
+                  const isHidden = hidden.has(student.id);
+                  return (
+                  <tr key={student.id}>
                     <td>
                       <div className="fw-semibold">{student.name}</div>
                       <div className="text-secondary small">{student.email}</div>
                     </td>
-                    <td data-label="Access">{student.access}</td>
-                    <td data-label="Remaining">{student.remaining}</td>
-                    <td data-label="Next class">{student.next}</td>
+                    <td data-label="Classes">
+                      {student.classes?.length
+                        ? student.classes.map((item) => item.name).join(', ')
+                        : <span className="text-secondary">Not in a class</span>}
+                    </td>
+                    <td data-label="Access">{info.access}</td>
+                    <td data-label="Remaining">{info.remaining}</td>
                     <td data-label="Status">
                       <span
                         className={`badge rounded-pill ${
-                          student.status === 'Active'
+                          info.status === 'Active'
                             ? 'bg-success'
-                            : student.status === 'Invited'
+                            : info.status === 'Invited' || info.status === 'Accepted'
                               ? 'bg-info text-dark'
                               : 'bg-secondary'
                         }`}
                       >
-                        {student.status}
+                        {info.status}
                       </span>
                     </td>
                     <td className="text-end flow-table-stack-actions">
-                      {view === 'active' ? (
-                        student.status === 'Expired' ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary"
-                            onClick={() => updateStudent(student.email, { hidden: true })}
-                          >
-                            Hide
-                          </button>
-                        ) : (
-                          <button type="button" className="btn btn-sm btn-outline-primary">Open</button>
-                        )
-                      ) : (
-                        <div className="d-flex gap-2 justify-content-end">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary"
-                            onClick={() => updateStudent(student.email, { hidden: false })}
-                          >
-                            Restore
-                          </button>
-                          {student.status === 'Expired' && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-success"
-                              onClick={() =>
-                                updateStudent(student.email, {
-                                  status: 'Active',
-                                  hidden: false,
-                                  remaining: 'New access pending',
-                                })
-                              }
-                            >
-                              Set active
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary"
+                        onClick={() => setStudentHidden(student.id, !isHidden)}
+                      >
+                        {isHidden ? 'Restore' : 'Hide'}
+                      </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {showInvite && (

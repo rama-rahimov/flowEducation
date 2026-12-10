@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Avatar from '@/components/Avatar';
-import { isDemoId } from '@/lib/demo-data';
 import { apiRequest, deleteJson, patchJson, postJson } from '@/lib/client-api';
 
 const LESSON_TYPES = [
@@ -109,9 +108,7 @@ export default function ClassForm({
     return { name: cleanName, lessonType, image: image || null };
   }
 
-  async function applyMembers(classId, demoSummary) {
-    if (isDemoId(classId)) return demoSummary;
-
+  async function applyMembers(classId) {
     const original = new Set(initialIds);
     const next = new Set(selectedStudents);
 
@@ -143,34 +140,12 @@ export default function ClassForm({
       let summary;
 
       if (mode === 'create') {
-        if (isDemoId(initial?.id)) {
-          summary = {
-            ...initial,
-            ...payload,
-            members: selectedStudents
-              .map((id) => students.find((student) => student.id === id))
-              .filter(Boolean)
-              .map((student) => ({ id: student.id, name: student.name })),
-          };
-        } else {
-          summary = await postJson('/api/classes', payload);
-          summary = (await applyMembers(summary.id, summary)) ?? summary;
-        }
+        summary = await postJson('/api/classes', payload);
+        summary = (await applyMembers(summary.id)) ?? summary;
       } else {
-        if (isDemoId(initial?.id)) {
-          summary = {
-            ...initial,
-            ...payload,
-            members: selectedStudents
-              .map((id) => students.find((student) => student.id === id))
-              .filter(Boolean)
-              .map((student) => ({ id: student.id, name: student.name })),
-          };
-        } else {
-          await patchJson(`/api/classes/${initial.id}`, payload);
-          const fallback = { ...initial, ...payload };
-          summary = (await applyMembers(initial.id, fallback)) ?? fallback;
-        }
+        await patchJson(`/api/classes/${initial.id}`, payload);
+        const fallback = { ...initial, ...payload };
+        summary = (await applyMembers(initial.id)) ?? fallback;
       }
 
       onSuccess?.(summary);
@@ -247,7 +222,10 @@ export default function ClassForm({
 
       <div className="flow-label mt-3">Students</div>
       {students.length === 0 ? (
-        <div className="small text-secondary">No students available yet.</div>
+        <div className="small text-secondary">
+          No students yet. You can create the class now and add students later, or{" "}
+          <a href="/teacher/students">invite students</a> first.
+        </div>
       ) : (
         <>
           <div className="flow-student-search mb-2">

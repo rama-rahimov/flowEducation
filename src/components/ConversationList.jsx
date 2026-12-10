@@ -9,6 +9,7 @@ export default function ConversationList({
   selectedId,
   onSelect,
   searchPlaceholder = 'Search',
+  emptyText = 'Nothing here yet.',
 }) {
   const [query, setQuery] = useState('');
 
@@ -32,7 +33,7 @@ export default function ConversationList({
 
       <div className="flow-conversation-list">
         {visible.length === 0 ? (
-          <div className="p-3 text-secondary small">Nothing here yet.</div>
+          <div className="p-3 text-secondary small">{query.trim() ? 'No matches.' : emptyText}</div>
         ) : (
           visible.map((item) => {
             const title = item.title ?? item.name ?? 'Untitled';

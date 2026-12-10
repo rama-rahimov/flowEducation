@@ -35,6 +35,11 @@ export class ClassesController {
     return this.calls.listStudents(request.user!.sub);
   }
 
+  @Get('roster')
+  roster(@Req() request: RequestWithUser) {
+    return this.calls.listRoster(request.user!.sub);
+  }
+
   @Patch(':id')
   update(
     @Req() request: RequestWithUser,

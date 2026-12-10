@@ -25,12 +25,6 @@ import {
   zonedTimeToUtc,
 } from '@/lib/schedule';
 
-const FALLBACK_CLASSES = [
-  { id: 'demo-anna', name: 'Private · Anna Koval' },
-  { id: 'demo-a2', name: 'Group "A2"' },
-  { id: 'demo-mark', name: 'Private · Mark Turner' },
-];
-
 const DURATIONS = [15, 30, 45, 60, 90];
 const TIME_OPTIONS = Array.from({ length: 24 }, (_, index) => timeFromMinutes(index * 60));
 
@@ -51,7 +45,7 @@ function normalizeSchedule(raw, timeZone) {
         return {
           id: uid(),
           classId: null,
-          className: item.name ?? item.className ?? FALLBACK_CLASSES[0].name,
+          className: item.name ?? item.className ?? 'Lesson',
           startsAt: zonedTimeToUtc(addDays(weekStart, weekday), item.time, timeZone),
           durationMin: Number.parseInt(item.duration, 10) || 30,
           status: LESSON_STATUSES.SCHEDULED,
@@ -102,10 +96,10 @@ export default function ScheduleView({ user }) {
   });
   const [loaded, setLoaded] = useState(false);
   const [weekStart, setWeekStart] = useState(null);
-  const [classes, setClasses] = useState(FALLBACK_CLASSES);
+  const [classes, setClasses] = useState([]);
   const [newLesson, setNewLesson] = useState(null);
   const [form, setForm] = useState({
-    classId: FALLBACK_CLASSES[0].id,
+    classId: '',
     durationMin: 30,
     regular: false,
   });
@@ -225,14 +219,15 @@ export default function ScheduleView({ user }) {
 
     apiRequest('/api/classes')
       .then((items) => {
-        if (!active || !Array.isArray(items) || items.length === 0) return;
-        const options = items
-          .filter((item) => item?.id && item?.name)
-          .map((item) => ({ id: item.id, name: item.name }));
-        if (options.length) setClasses(options);
+        if (!active || !Array.isArray(items)) return;
+        setClasses(
+          items
+            .filter((item) => item?.id && item?.name)
+            .map((item) => ({ id: item.id, name: item.name })),
+        );
       })
       .catch(() => {
-        // Use the fallback class list when the API is unavailable.
+        // Without classes the New lesson form explains what to do.
       });
 
     return () => {
@@ -614,16 +609,23 @@ export default function ScheduleView({ user }) {
 
             <div className="mb-3">
               <label className="flow-label" htmlFor="lesson-class">Class</label>
-              <select
-                id="lesson-class"
-                className="form-select"
-                value={form.classId}
-                onChange={(event) => setForm((current) => ({ ...current, classId: event.target.value }))}
-              >
-                {classes.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </select>
+              {classes.length === 0 ? (
+                <div className="alert alert-light border small mb-0">
+                  You have no classes yet. Lessons are scheduled for a class, so{' '}
+                  <a href="/teacher/create-class">create a class</a> first.
+                </div>
+              ) : (
+                <select
+                  id="lesson-class"
+                  className="form-select"
+                  value={form.classId}
+                  onChange={(event) => setForm((current) => ({ ...current, classId: event.target.value }))}
+                >
+                  {classes.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="row g-3 mb-3">
@@ -675,7 +677,7 @@ export default function ScheduleView({ user }) {
               <button type="button" className="btn btn-outline-secondary" onClick={closeNewLesson}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" className="btn btn-primary" disabled={classes.length === 0}>
                 Schedule lesson
               </button>
             </div>

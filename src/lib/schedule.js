@@ -205,3 +205,49 @@ export function statusLabel(status) {
   if (status === LESSON_STATUSES.CANCELED) return 'Canceled';
   return 'Scheduled';
 }
+
+/**
+ * Lessons of one day (in the given time zone) from a saved schedule
+ * `{ lessons, series, overrides }`: one-time lessons plus weekly ones,
+ * with per-day overrides applied, sorted by time.
+ */
+export function lessonsOnDay(raw, dateKey, timeZone) {
+  const schedule = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const overrides = schedule.overrides && typeof schedule.overrides === 'object' ? schedule.overrides : {};
+  const result = [];
+
+  for (const lesson of Array.isArray(schedule.lessons) ? schedule.lessons : []) {
+    if (!lesson?.startsAt) continue;
+    const parts = zonedParts(lesson.startsAt, timeZone);
+    if (parts.dateKey !== dateKey) continue;
+    result.push({
+      key: lesson.id ?? `${lesson.startsAt}-${lesson.classId}`,
+      time: parts.time,
+      startsAt: lesson.startsAt,
+      classId: lesson.classId ?? null,
+      className: lesson.className ?? 'Lesson',
+      durationMin: Number(lesson.durationMin) || 30,
+      status: lesson.status ?? LESSON_STATUSES.SCHEDULED,
+      typeLabel: 'One-time',
+    });
+  }
+
+  const weekday = weekdayIndexOf(dateKey);
+  for (const series of Array.isArray(schedule.series) ? schedule.series : []) {
+    if (!series?.time || series.weekday !== weekday) continue;
+    const key = `${series.id}|${dateKey}|${series.time}`;
+    const override = overrides[key] ?? {};
+    result.push({
+      key,
+      time: series.time,
+      startsAt: zonedTimeToUtc(dateKey, series.time, timeZone),
+      classId: series.classId ?? null,
+      className: series.className ?? 'Lesson',
+      durationMin: Number(series.durationMin) || 30,
+      status: override.status ?? series.status ?? LESSON_STATUSES.SCHEDULED,
+      typeLabel: 'Regular',
+    });
+  }
+
+  return result.sort((a, b) => a.time.localeCompare(b.time));
+}

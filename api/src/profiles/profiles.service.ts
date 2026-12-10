@@ -32,6 +32,16 @@ export class ProfilesService {
     );
   }
 
+  /** The teacher's subscription: trial end and status, or null without a profile. */
+  async teacherPlan(userId: string) {
+    const teacher = await this.teachers.findOne({ where: { user: { id: userId } } });
+    if (!teacher) return null;
+    return {
+      status: teacher.subscriptionStatus,
+      trialEndsAt: teacher.trialEndsAt ?? null,
+    };
+  }
+
   createStudent(user: User, timezone = 'Asia/Baku') {
     return this.students.save(
       this.students.create({ user, timezone }),

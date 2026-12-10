@@ -11,6 +11,17 @@
 
 ---
 
+## 2026-12-10 — Убраны статичные (фейковые) данные
+- Удалён `src/lib/demo-data.js` и все фолбэки на него: классы, чаты и сообщения Anna Koval / Mark Turner / Group "A2" больше не подставляются, когда в БД пусто или API недоступен. При ошибке загрузки показывается сообщение, а пустые списки показывают подсказку (`EmptyState`) с действием: «Create class», «Invite student», «Plan a lesson».
+- `TeacherClassesView`, `CreateClassForm`, `ClassForm`, `ChatView`, `useChatSync`, `TeacherAssignmentsPanel`: убраны ветки `isDemoId`, localStorage-переопределения демо-классов и превью-звонки. `ConversationList` получил проп `emptyText`.
+- Страница студентов (`StudentsView`) берёт данные из нового `GET /classes/roster` (`CallsService.listRoster`): студенты учителя (по доступу `entitlements` или членству в классах), их классы и текущий доступ (по урокам/дням, остаток, статус). Колонка «Next class» заменена на «Classes»; «Hide/Restore» — локальная настройка списка (`flowedu_hidden_students`), фейковая кнопка «Set active» удалена. Старый ключ `flowedu_students` очищается.
+- Расписание: убраны фейковые классы в выборе класса; без классов форма урока предлагает создать класс.
+- Дашборд учителя (`components/teacher/TeacherDashboard.jsx`) считается из реальных данных: уроки на сегодня и следующий урок из `GET /schedule` (новый хелпер `lessonsOnDay` в `lib/schedule.js`), студенты и классы из `GET /classes`. Карточка «Payouts» удалена.
+- Тариф учителя: `/auth/me` возвращает `plan` (`status`, `trialEndsAt` из `teacher_profiles`), подпись строит `lib/plan.js`; используется в дашборде и профиле вместо «Trial · ends 30 Nov 2026».
+- Удалены seed-скрипт `api/src/database/seed.ts` и команды `seed` / `seed:demo`, мёртвый `StudentClassesView.jsx` и неиспользуемый пример урока `GTA_SAMPLE_SECTIONS` из `lib/lesson-content.js`. README обновлён.
+- Проверено: сборка; на пустой локальной БД страницы dashboard, classes, create-class, students, messages, schedule, materials, assignments, profile открываются без ошибок и показывают подсказки; после создания класса, студента и урока те же страницы показывают реальные данные.
+- Новый endpoint: `GET /api/classes/roster` (учитель). Миграций нет.
+
 ## 2026-12-10 — API не занимает PORT; Node 22 на Render
 - На Render API падал с `EADDRINUSE :::10000`: без `API_PORT` он брал `PORT`, который уже занят Next.js. Теперь API `PORT` не использует: слушает `API_PORT`, иначе порт из `API_URL`, иначе 3001. На Render достаточно ничего не задавать или задать `API_URL`.
 - `npm start`: `concurrently --kill-others-on-fail`, чтобы при падении одного процесса Render перезапускал сервис, а не держал его наполовину живым; `next start -H 0.0.0.0`.
