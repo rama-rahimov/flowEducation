@@ -22,7 +22,9 @@ async function bootstrap() {
   );
 
   const config = app.get(ConfigService);
-  const port = Number(config.get('PORT') ?? 3001);
+  // API_PORT has priority: on hosts like Render, PORT is assigned to the web
+  // process (Next.js), and the API must listen on a different internal port.
+  const port = Number(config.get('API_PORT') ?? config.get('PORT') ?? 3001);
 
   await app.listen(port);
 }

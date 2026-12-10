@@ -12,6 +12,10 @@ export class EnvironmentVariables {
   PORT?: number;
 
   @IsOptional()
+  @IsNumber()
+  API_PORT?: number;
+
+  @IsOptional()
   @IsString()
   NODE_ENV?: string;
 

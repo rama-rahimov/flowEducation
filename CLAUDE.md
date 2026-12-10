@@ -27,7 +27,8 @@ FlowEdu — платформа для изучения языков. Учите�
 - `npm run seed:demo` — загружает демо-данные.
 - `npm run migration:generate --workspace api -- src/database/migrations/<Имя>` — сгенерировать миграцию по изменениям сущностей; `migration:run`, `migration:revert`, `migration:show` — применить/откатить/посмотреть (БД из `.env`).
 - `npm run build` — собирает api и затем Next.js.
-- Переменные окружения лежат в корневом `.env` (шаблон — `.env.example`). Их проверяет `api/src/config/env.validation.ts`.
+- Переменные окружения лежат в корневом `.env` (шаблон — `.env.example`). Их проверяет `api/src/config/env.validation.ts`; обязательна только `JWT_SECRET`.
+- Деплой на Render: один сервис запускает `npm start` (web + api). Render задаёт `PORT` для Next.js, поэтому API слушает `API_PORT` (он приоритетнее `PORT`), а `API_URL=http://localhost:<API_PORT>`. Переменные задаются в Environment сервиса: `.env` в git не попадает.
 
 ## Как устроены запросы
 - Браузер не обращается к API напрямую. Он ходит в Next.js `/api/*` → [src/app/api/[...slug]/route.js](src/app/api/[...slug]/route.js), который проксирует запрос в `API_URL/api/*`.

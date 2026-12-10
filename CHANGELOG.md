@@ -11,6 +11,11 @@
 
 ---
 
+## 2026-12-10 — Отдельный порт API для деплоя на Render
+- API слушает `API_PORT`, если он задан, иначе `PORT`. На Render `PORT` достаётся Next.js, и API падал бы с конфликтом порта.
+- Затронутые файлы: `api/src/main.ts`, `api/src/config/env.validation.ts`, `.env.example`, `CLAUDE.md`.
+- Новая переменная .env (необязательная): `API_PORT`. На Render нужны `JWT_SECRET`, `DATABASE_URL`, `API_PORT=3001`, `API_URL=http://localhost:3001`.
+
 ## 2026-12-10 — API на ES-модулях, БД на Render, миграции TypeORM
 - `api` переведён на ESM: `.js` в относительных импортах, `import.meta.dirname` вместо `__dirname`, `createRequire` для multer, `import express` в `main.ts`. `tsconfig.json`: `nodenext`, `strict`, `rootDir`.
 - Новый `api/src/database/db-options.ts`: подключение по `DATABASE_URL` (с SSL) или по `DATABASE_HOST/...`; используется в `app.module.ts`, `data-source.ts`, `seed.ts`. Для удалённой БД `synchronize` выключен.
