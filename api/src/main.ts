@@ -22,11 +22,27 @@ async function bootstrap() {
   );
 
   const config = app.get(ConfigService);
-  // API_PORT has priority: on hosts like Render, PORT is assigned to the web
-  // process (Next.js), and the API must listen on a different internal port.
-  const port = Number(config.get('API_PORT') ?? config.get('PORT') ?? 3001);
+  await app.listen(apiPort(config));
+}
 
-  await app.listen(port);
+/**
+ * PORT is deliberately ignored: on Render (and in `npm start`) it belongs to
+ * Next.js. The API listens on API_PORT, otherwise on the port of API_URL
+ * (the address Next.js uses to reach the API), otherwise on 3001.
+ */
+function apiPort(config: ConfigService): number {
+  const explicit = Number(config.get('API_PORT'));
+  if (explicit) return explicit;
+  const apiUrl = config.get<string>('API_URL');
+  if (apiUrl) {
+    try {
+      const fromUrl = Number(new URL(apiUrl).port);
+      if (fromUrl) return fromUrl;
+    } catch {
+      // Malformed API_URL: fall back to the default.
+    }
+  }
+  return 3001;
 }
 
 void bootstrap();

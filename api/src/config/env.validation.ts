@@ -17,6 +17,10 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  API_URL?: string;
+
+  @IsOptional()
+  @IsString()
   NODE_ENV?: string;
 
   @IsOptional()

@@ -32,7 +32,7 @@ services:
       - ../.env
     environment:
       NODE_ENV: development
-      PORT: 3001
+      API_PORT: 3001
       DATABASE_HOST: postgres
       DATABASE_PORT: 5432
       API_URL: http://api:3001

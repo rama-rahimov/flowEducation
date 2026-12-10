@@ -11,6 +11,14 @@
 
 ---
 
+## 2026-12-10 — API не занимает PORT; Node 22 на Render
+- На Render API падал с `EADDRINUSE :::10000`: без `API_PORT` он брал `PORT`, который уже занят Next.js. Теперь API `PORT` не использует: слушает `API_PORT`, иначе порт из `API_URL`, иначе 3001. На Render достаточно ничего не задавать или задать `API_URL`.
+- `npm start`: `concurrently --kill-others-on-fail`, чтобы при падении одного процесса Render перезапускал сервис, а не держал его наполовину живым; `next start -H 0.0.0.0`.
+- Node закреплён на 22 (`.node-version`, `engines: 22.x`): Render ставил Node 26, проверено всё на 22.
+- В docker для api `PORT` заменён на `API_PORT`. `API_URL` добавлен в проверку env.
+- Проверено: чистая установка с `NODE_ENV=production`, сборка и `npm start` только с `PORT=10000` (как на Render): web на 10000, API на 3001, `/api/health` и `/login` отвечают.
+- Затронутые файлы: `api/src/main.ts`, `api/src/config/env.validation.ts`, `package.json`, `.node-version`, `docker/docker-compose.yml`, `docker/Dockerfile.api`, `.env.example`, `CLAUDE.md`.
+
 ## 2026-12-10 — concurrently в dependencies
 - Render не запускал сервис: `concurrently: not found`. Без devDependencies (`NODE_ENV=production`) он не устанавливался, а `npm start` запускает через него web и api. Перенесён в `dependencies`; devDependencies в корне больше нет.
 - Проверено: чистая установка с `NODE_ENV=production`, `npm run build` и `npm start`; `/api/health` и `/login` отвечают.

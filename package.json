@@ -11,8 +11,8 @@
     "dev:api": "npm run dev --workspace api",
     "build": "npm run build:api && next build",
     "build:api": "npm run build --workspace api",
-    "start": "concurrently -n web,api -c cyan,magenta \"npm:start:web\" \"npm:start:api\"",
-    "start:web": "next start",
+    "start": "concurrently --kill-others-on-fail -n web,api -c cyan,magenta \"npm:start:web\" \"npm:start:api\"",
+    "start:web": "next start -H 0.0.0.0",
     "start:api": "npm run start --workspace api",
     "docker:db": "docker compose -f docker/docker-compose.yml up -d postgres",
     "docker:up": "docker compose -f docker/docker-compose.yml up -d --build",
@@ -32,6 +32,6 @@
     "socket.io-client": "4.8.4"
   },
   "engines": {
-    "node": ">=20.11.0"
+    "node": "22.x"
   }
 }
