@@ -11,6 +11,13 @@
 
 ---
 
+## 2026-12-10 — Готовность к деплою на Render
+- Добавлен Blueprint `render.yaml`: один web-сервис, сборка `npm ci --include=dev && npm run build` (nest CLI лежит в devDependencies), старт `npm start`, health check `/api/health` (проверяет и Next.js, и API), список переменных окружения.
+- API при старте применяет неприменённые миграции (`migrationsRun`), когда `synchronize` выключен (БД на Render, production). Деплой сам обновляет схему.
+- Проверено локально: `npm run build` и `npm start` в режиме production с раздельными `PORT`/`API_PORT`; `/api/health`, страницы и Socket.IO через rewrite отвечают.
+- Затронутые файлы: `render.yaml`, `api/src/app.module.ts`, `CLAUDE.md`.
+- На Render обязательно задать `WEB_ORIGIN` (публичный URL сервиса): от него зависят CORS Socket.IO и ссылки в письмах. Для медиа нужен S3: диск Render временный.
+
 ## 2026-12-10 — Отдельный порт API для деплоя на Render
 - API слушает `API_PORT`, если он задан, иначе `PORT`. На Render `PORT` достаётся Next.js, и API падал бы с конфликтом порта.
 - Затронутые файлы: `api/src/main.ts`, `api/src/config/env.validation.ts`, `.env.example`, `CLAUDE.md`.

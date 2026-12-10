@@ -1,0 +1,51 @@
+# Render Blueprint: один web-сервис запускает Next.js (порт PORT от Render)
+# и NestJS API (внутренний порт API_PORT). Секреты (sync: false) вводятся
+# в Dashboard → Environment, в git они не попадают.
+services:
+  - type: web
+    name: flowedu
+    runtime: node
+    plan: free
+    # --include=dev: nest CLI и typescript лежат в devDependencies api.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Проверяет и Next.js, и API: /api/health проксируется в NestJS.
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "3001"
+      - key: API_URL
+        value: http://localhost:3001
+      - key: JWT_SECRET
+        generateValue: true
+      # Database URL базы на Render (Internal, если база в том же регионе).
+      - key: DATABASE_URL
+        sync: false
+      # Публичный адрес сервиса, например https://flowedu.onrender.com
+      # (CORS Socket.IO и ссылки в письмах).
+      - key: WEB_ORIGIN
+        sync: false
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      # Диск Render временный: без S3 (S3_BUCKET) загруженные файлы пропадут при деплое.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PEXELS_API_KEY
+        sync: false

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -22,12 +23,19 @@ import { StudentModule } from './student/student.module.js';
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        ...connectionOptions(dbEnv(config)),
-        autoLoadEntities: true,
-        synchronize: shouldSynchronize(dbEnv(config)),
-        logging: false,
-      }),
+      useFactory: (config: ConfigService) => {
+        const synchronize = shouldSynchronize(dbEnv(config));
+        return {
+          ...connectionOptions(dbEnv(config)),
+          autoLoadEntities: true,
+          synchronize,
+          // Without synchronize (Render, production) pending migrations are
+          // applied on startup, so a deploy brings the schema up to date.
+          migrations: [join(import.meta.dirname, 'database', 'migrations', '*.js')],
+          migrationsRun: !synchronize,
+          logging: false,
+        };
+      },
     }),
     DatabaseModule,
     HealthModule,
