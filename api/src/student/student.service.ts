@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { AttemptStatus } from '../database/entities/student.entity';
-import { ClassMaterialsService } from './class-materials.service';
-import { LearningService } from './learning.service';
-import { ScheduleService } from './schedule.service';
-import { GroupRow, personName, StudentAccessService } from './student-access.service';
-import { WordsService } from './words.service';
+import { AttemptStatus } from '../database/entities/student.entity.js';
+import { ClassMaterialsService } from './class-materials.service.js';
+import { LearningService } from './learning.service.js';
+import { ScheduleService } from './schedule.service.js';
+import { GroupRow, personName, StudentAccessService } from './student-access.service.js';
+import { WordsService } from './words.service.js';
 
 @Injectable()
 export class StudentService {

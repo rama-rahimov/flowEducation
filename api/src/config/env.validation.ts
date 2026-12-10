@@ -39,20 +39,37 @@ export class EnvironmentVariables {
   @IsString()
   MAIL_FROM?: string;
 
+  @IsOptional()
   @IsString()
-  DATABASE_HOST!: string;
+  DATABASE_HOST?: string;
 
+  @IsOptional()
   @IsNumber()
-  DATABASE_PORT!: number;
+  DATABASE_PORT?: number;
 
+  @IsOptional()
   @IsString()
-  DATABASE_USER!: string;
+  DATABASE_USER?: string;
 
+  @IsOptional()
   @IsString()
-  DATABASE_PASSWORD!: string;
+  DATABASE_PASSWORD?: string;
 
+  @IsOptional()
   @IsString()
-  DATABASE_NAME!: string;
+  DATABASE_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_SSL?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_SYNCHRONIZE?: string;
 
   @IsString()
   JWT_SECRET!: string;

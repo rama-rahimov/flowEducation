@@ -5,7 +5,7 @@ import * as http from 'node:http';
 import * as https from 'node:https';
 import { dirname, join, normalize, sep } from 'node:path';
 import type { Request, Response } from 'express';
-import { MediaConfig } from './media.config';
+import { MediaConfig } from './media.config.js';
 
 /**
  * Object storage for media files.

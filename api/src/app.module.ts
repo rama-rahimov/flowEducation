@@ -1,16 +1,17 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { validate } from './config/env.validation';
-import { DatabaseModule } from './database/database.module';
-import { AuthModule } from './auth/auth.module';
-import { HealthModule } from './health/health.module';
-import { UsersModule } from './users/users.module';
-import { ChatModule } from './chat/chat.module';
-import { CallsModule } from './calls/calls.module';
-import { MediaModule } from './media/media.module';
-import { MaterialsModule } from './materials/materials.module';
-import { StudentModule } from './student/student.module';
+import { validate } from './config/env.validation.js';
+import { connectionOptions, shouldSynchronize } from './database/db-options.js';
+import { DatabaseModule } from './database/database.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { HealthModule } from './health/health.module.js';
+import { UsersModule } from './users/users.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { CallsModule } from './calls/calls.module.js';
+import { MediaModule } from './media/media.module.js';
+import { MaterialsModule } from './materials/materials.module.js';
+import { StudentModule } from './student/student.module.js';
 
 @Module({
   imports: [
@@ -22,14 +23,9 @@ import { StudentModule } from './student/student.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DATABASE_HOST'),
-        port: Number(config.get('DATABASE_PORT') ?? 5432),
-        username: config.get<string>('DATABASE_USER'),
-        password: config.get<string>('DATABASE_PASSWORD'),
-        database: config.get<string>('DATABASE_NAME'),
+        ...connectionOptions(dbEnv(config)),
         autoLoadEntities: true,
-        synchronize: config.get<string>('NODE_ENV') !== 'production',
+        synchronize: shouldSynchronize(dbEnv(config)),
         logging: false,
       }),
     }),
@@ -45,3 +41,18 @@ import { StudentModule } from './student/student.module';
   ],
 })
 export class AppModule {}
+
+function dbEnv(config: ConfigService): Record<string, string | undefined> {
+  const keys = [
+    'DATABASE_URL',
+    'DATABASE_SSL',
+    'DATABASE_SYNCHRONIZE',
+    'DATABASE_HOST',
+    'DATABASE_PORT',
+    'DATABASE_USER',
+    'DATABASE_PASSWORD',
+    'DATABASE_NAME',
+    'NODE_ENV',
+  ];
+  return Object.fromEntries(keys.map((k) => [k, config.get(k)?.toString()]));
+}

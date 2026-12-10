@@ -21,10 +21,10 @@ import {
   MediaSource,
   MediaType,
   MediaUsage,
-} from '../database/entities/media.entity';
-import { ACCEPTED, detectFile } from './file-signature';
-import { MediaConfig } from './media.config';
-import { StorageService } from './storage.service';
+} from '../database/entities/media.entity.js';
+import { ACCEPTED, detectFile } from './file-signature.js';
+import { MediaConfig } from './media.config.js';
+import { StorageService } from './storage.service.js';
 
 export const UPLOAD_TMP_DIR = join(tmpdir(), 'flowedu-media-uploads');
 

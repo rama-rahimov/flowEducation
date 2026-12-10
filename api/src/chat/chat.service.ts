@@ -6,18 +6,18 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Not, Repository } from 'typeorm';
-import { Entitlement } from '../database/entities/access.entity';
+import { Entitlement } from '../database/entities/access.entity.js';
 import {
   Conversation,
   ConversationType,
   Message,
   MessageRead,
-} from '../database/entities/chat.entity';
-import { Group, GroupMember } from '../database/entities/access.entity';
-import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity';
-import { User, UserRole } from '../database/entities/user.entity';
-import { SendMessageDto } from './dto/send-message.dto';
-import { CHAT_EVENTS, ChatGateway } from './chat.gateway';
+} from '../database/entities/chat.entity.js';
+import { Group, GroupMember } from '../database/entities/access.entity.js';
+import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
+import { User, UserRole } from '../database/entities/user.entity.js';
+import { SendMessageDto } from './dto/send-message.dto.js';
+import { CHAT_EVENTS, ChatGateway } from './chat.gateway.js';
 
 interface Participant {
   id: string;

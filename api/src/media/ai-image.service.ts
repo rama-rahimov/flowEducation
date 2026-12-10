@@ -8,7 +8,7 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { MediaConfig } from './media.config';
+import { MediaConfig } from './media.config.js';
 
 /** Never let an API key (or part of one) reach the logs. */
 function redact(text: string) {

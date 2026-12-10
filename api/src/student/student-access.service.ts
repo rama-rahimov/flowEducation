@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { dateKeyIn, validTimeZone } from './schedule-utils';
+import { dateKeyIn, validTimeZone } from './schedule-utils.js';
 
 export interface GroupRow {
   id: string;

@@ -13,11 +13,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { UserRole } from '../database/entities/user.entity';
-import { ClassMaterialsService } from './class-materials.service';
+import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../database/entities/user.entity.js';
+import { ClassMaterialsService } from './class-materials.service.js';
 import {
   AddWordDto,
   CreateAssignmentDto,
@@ -29,11 +29,11 @@ import {
   SaveScheduleDto,
   UpdateAssignmentDto,
   UpdateWordDto,
-} from './dto/student.dto';
-import { LearningService } from './learning.service';
-import { ScheduleService } from './schedule.service';
-import { StudentService } from './student.service';
-import { WordsService } from './words.service';
+} from './dto/student.dto.js';
+import { LearningService } from './learning.service.js';
+import { ScheduleService } from './schedule.service.js';
+import { StudentService } from './student.service.js';
+import { WordsService } from './words.service.js';
 
 /** Student Cabinet. Every route is for students only and returns only the caller's data. */
 @Controller('student')

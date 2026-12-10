@@ -16,14 +16,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { extname } from 'node:path';
 import type { Response } from 'express';
-import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { MediaSource, MediaType } from '../database/entities/media.entity';
-import { UserRole } from '../database/entities/user.entity';
-import { AiImageService } from './ai-image.service';
+import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { MediaSource, MediaType } from '../database/entities/media.entity.js';
+import { UserRole } from '../database/entities/user.entity.js';
+import { AiImageService } from './ai-image.service.js';
 import {
   CreateYoutubeDto,
   GenerateImageDto,
@@ -31,14 +32,13 @@ import {
   SyncUsageDto,
   UpdateMediaDto,
   YoutubeResolveDto,
-} from './dto/media.dto';
-import { ImageSearchService } from './image-search.service';
-import { MediaService, UPLOAD_TMP_DIR } from './media.service';
-import { YoutubeService } from './youtube.service';
+} from './dto/media.dto.js';
+import { ImageSearchService } from './image-search.service.js';
+import { MediaService, UPLOAD_TMP_DIR } from './media.service.js';
+import { YoutubeService } from './youtube.service.js';
 
 // multer ships with @nestjs/platform-express.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const multer: any = require('multer');
+const multer: any = createRequire(import.meta.url)('multer');
 
 interface UploadedTempFile {
   path: string;

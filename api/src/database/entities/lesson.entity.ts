@@ -6,8 +6,8 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { Group } from './access.entity';
-import type { StudentProfile, TeacherProfile } from './profile.entity';
+import type { Group } from './access.entity.js';
+import type { StudentProfile, TeacherProfile } from './profile.entity.js';
 
 export enum LessonType {
   GROUP = 'group',

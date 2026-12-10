@@ -8,15 +8,15 @@ import {
   PlanOffer,
   TeacherPlan,
   TeacherSubscription,
-} from './entities/billing.entity';
-import { CallSession } from './entities/call.entity';
+} from './entities/billing.entity.js';
+import { CallSession } from './entities/call.entity.js';
 import {
   Conversation,
   ConversationClear,
   Message,
   MessageHidden,
   MessageRead,
-} from './entities/chat.entity';
+} from './entities/chat.entity.js';
 import {
   CatalogItem,
   Material,
@@ -25,24 +25,24 @@ import {
   Word,
   WordCapture,
   WordProgress,
-} from './entities/content.entity';
+} from './entities/content.entity.js';
 import {
   Entitlement,
   EntitlementEvent,
   Group,
   GroupMember,
-} from './entities/access.entity';
+} from './entities/access.entity.js';
 import {
   Lesson,
   LessonOccurrence,
   Participation,
-} from './entities/lesson.entity';
-import { MediaAsset, MediaUsage } from './entities/media.entity';
-import { PasswordResetToken } from './entities/password-reset.entity';
+} from './entities/lesson.entity.js';
+import { MediaAsset, MediaUsage } from './entities/media.entity.js';
+import { PasswordResetToken } from './entities/password-reset.entity.js';
 import {
   StudentProfile,
   TeacherProfile,
-} from './entities/profile.entity';
+} from './entities/profile.entity.js';
 import {
   Assignment,
   ClassMaterial,
@@ -51,8 +51,8 @@ import {
   StudentActivityDay,
   StudentWord,
   TeacherSchedule,
-} from './entities/student.entity';
-import { User } from './entities/user.entity';
+} from './entities/student.entity.js';
+import { User } from './entities/user.entity.js';
 
 const entities = [
   User,

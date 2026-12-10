@@ -7,8 +7,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { Group } from './access.entity';
-import type { User } from './user.entity';
+import type { Group } from './access.entity.js';
+import type { User } from './user.entity.js';
 
 export enum CallSessionStatus {
   CALLING = 'calling',

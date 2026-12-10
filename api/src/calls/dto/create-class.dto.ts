@@ -5,7 +5,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { LessonType } from '../../database/entities/access.entity';
+import { LessonType } from '../../database/entities/access.entity.js';
 
 export class CreateClassDto {
   @IsString()

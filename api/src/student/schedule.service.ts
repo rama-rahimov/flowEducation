@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { TeacherSchedule } from '../database/entities/student.entity';
-import { expandSchedule, Occurrence, validTimeZone, weeklyPattern } from './schedule-utils';
-import { StudentAccessService } from './student-access.service';
+import { TeacherSchedule } from '../database/entities/student.entity.js';
+import { expandSchedule, Occurrence, validTimeZone, weeklyPattern } from './schedule-utils.js';
+import { StudentAccessService } from './student-access.service.js';
 
 const MAX_SCHEDULE_BYTES = 2 * 1024 * 1024;
 

@@ -2,14 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MediaAsset, MediaUsage } from '../database/entities/media.entity';
-import { AiImageService } from './ai-image.service';
-import { ImageSearchService } from './image-search.service';
-import { MediaConfig } from './media.config';
-import { MediaController } from './media.controller';
-import { MediaService } from './media.service';
-import { StorageService } from './storage.service';
-import { YoutubeService } from './youtube.service';
+import { MediaAsset, MediaUsage } from '../database/entities/media.entity.js';
+import { AiImageService } from './ai-image.service.js';
+import { ImageSearchService } from './image-search.service.js';
+import { MediaConfig } from './media.config.js';
+import { MediaController } from './media.controller.js';
+import { MediaService } from './media.service.js';
+import { StorageService } from './storage.service.js';
+import { YoutubeService } from './youtube.service.js';
 
 @Module({
   imports: [

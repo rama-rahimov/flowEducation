@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { Material, MaterialScope, Whiteboard } from '../database/entities/content.entity';
-import { ClassMaterial } from '../database/entities/student.entity';
-import { UserRole } from '../database/entities/user.entity';
-import { StudentAccessService } from './student-access.service';
+import { Material, MaterialScope, Whiteboard } from '../database/entities/content.entity.js';
+import { ClassMaterial } from '../database/entities/student.entity.js';
+import { UserRole } from '../database/entities/user.entity.js';
+import { StudentAccessService } from './student-access.service.js';
 
 const KIND_LABELS: Record<string, string> = {
   lesson: 'Lesson',

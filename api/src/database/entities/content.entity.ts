@@ -8,9 +8,9 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { LessonOccurrence } from './lesson.entity';
-import type { StudentProfile, TeacherProfile } from './profile.entity';
-import type { User } from './user.entity';
+import type { LessonOccurrence } from './lesson.entity.js';
+import type { StudentProfile, TeacherProfile } from './profile.entity.js';
+import type { User } from './user.entity.js';
 
 export enum MaterialKind {
   FILE = 'file',

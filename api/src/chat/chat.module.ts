@@ -2,20 +2,20 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from '../auth/auth.module';
-import { Entitlement, Group, GroupMember } from '../database/entities/access.entity';
+import { AuthModule } from '../auth/auth.module.js';
+import { Entitlement, Group, GroupMember } from '../database/entities/access.entity.js';
 import {
   Conversation,
   ConversationClear,
   Message,
   MessageHidden,
   MessageRead,
-} from '../database/entities/chat.entity';
-import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity';
-import { User } from '../database/entities/user.entity';
-import { ChatController } from './chat.controller';
-import { ChatGateway } from './chat.gateway';
-import { ChatService } from './chat.service';
+} from '../database/entities/chat.entity.js';
+import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
+import { User } from '../database/entities/user.entity.js';
+import { ChatController } from './chat.controller.js';
+import { ChatGateway } from './chat.gateway.js';
+import { ChatService } from './chat.service.js';
 
 @Module({
   imports: [

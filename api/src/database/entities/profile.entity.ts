@@ -8,8 +8,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { User } from './user.entity';
-import type { TeacherPlan } from './billing.entity';
+import type { User } from './user.entity.js';
+import type { TeacherPlan } from './billing.entity.js';
 
 export enum SubscriptionStatus {
   TRIAL = 'trial',

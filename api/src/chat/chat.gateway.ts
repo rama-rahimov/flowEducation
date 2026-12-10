@@ -6,7 +6,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import type { AuthPayload } from '../auth/jwt-auth.guard';
+import type { AuthPayload } from '../auth/jwt-auth.guard.js';
 
 // Same cookie the Next.js app sets on login (src/lib/auth.js). The browser
 // reaches this gateway through the Next.js /socket.io rewrite, so the httpOnly

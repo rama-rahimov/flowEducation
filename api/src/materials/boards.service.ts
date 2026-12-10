@@ -1,10 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
-import { titleKeyOf, Whiteboard } from '../database/entities/content.entity';
-import { TeacherProfile } from '../database/entities/profile.entity';
-import { CreateBoardDto, LegacyBoardDto, UpdateBoardDto } from './dto/material.dto';
-import { cleanCoverUrl, isUniqueViolation, requireTitle } from './material-utils';
+import { titleKeyOf, Whiteboard } from '../database/entities/content.entity.js';
+import { TeacherProfile } from '../database/entities/profile.entity.js';
+import { CreateBoardDto, LegacyBoardDto, UpdateBoardDto } from './dto/material.dto.js';
+import { cleanCoverUrl, isUniqueViolation, requireTitle } from './material-utils.js';
 
 const EMPTY_TITLE = 'Please enter board name.';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Material, Whiteboard } from '../database/entities/content.entity';
+import { Material, Whiteboard } from '../database/entities/content.entity.js';
 import {
   Assignment,
   ClassMaterial,
@@ -11,19 +11,19 @@ import {
   StudentActivityDay,
   StudentWord,
   TeacherSchedule,
-} from '../database/entities/student.entity';
-import { ClassMaterialsService } from './class-materials.service';
-import { LearningService } from './learning.service';
-import { ScheduleService } from './schedule.service';
-import { StudentAccessService } from './student-access.service';
+} from '../database/entities/student.entity.js';
+import { ClassMaterialsService } from './class-materials.service.js';
+import { LearningService } from './learning.service.js';
+import { ScheduleService } from './schedule.service.js';
+import { StudentAccessService } from './student-access.service.js';
 import {
   ClassMaterialsController,
   StudentController,
   TeacherAssignmentsController,
   TeacherScheduleController,
-} from './student.controller';
-import { StudentService } from './student.service';
-import { WordsService } from './words.service';
+} from './student.controller.js';
+import { StudentService } from './student.service.js';
+import { WordsService } from './words.service.js';
 
 @Module({
   imports: [

@@ -5,8 +5,8 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { StudentProfile } from './profile.entity';
-import type { TeacherProfile } from './profile.entity';
+import type { StudentProfile } from './profile.entity.js';
+import type { TeacherProfile } from './profile.entity.js';
 
 /**
  * Roles are stored as numbers in PostgreSQL.

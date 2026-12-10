@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
-import { UserRole } from '../../database/entities/user.entity';
+import { UserRole } from '../../database/entities/user.entity.js';
 
 export class RegisterDto {
   @IsEmail()

@@ -1,0 +1,68 @@
+# FlowEdu — памятка для Claude
+
+Этот файл Claude Code читает автоматически в начале каждой сессии.
+Здесь кратко описан проект, чтобы не перечитывать весь код. Журнал изменений ведётся в [CHANGELOG.md](CHANGELOG.md).
+
+## Правила работы
+- Сначала прочитай этот файл и последние записи в `CHANGELOG.md`, и только потом открывай код, который нужен для задачи. Весь проект не перечитывай.
+- После каждого изменения в коде добавь запись **в начало** `CHANGELOG.md` (формат описан там).
+- Если меняется архитектура, модули, роли, команды или переменные окружения, обнови и этот файл.
+- Пользователь пишет на русском или азербайджанском, отвечай на том же языке.
+
+## Что это
+FlowEdu — платформа для изучения языков. Учитель управляет классами, материалами, расписанием и домашними заданиями. Ученик проходит уроки, учит слова и сдаёт задания. Админ ведёт каталог материалов.
+
+## Стек и структура
+- `src/` — фронтенд на Next.js 16 и React 19, JavaScript, Bootstrap 5, FontAwesome. Алиас `@/` указывает на `src/`.
+- `api/` — бэкенд на NestJS 12, TypeORM и PostgreSQL, TypeScript. Подключён как npm workspace. Собирается как **ES-модули** (`"type": "module"`, `module: nodenext`): относительные импорты пишутся с расширением `.js`, вместо `__dirname`/`require` — `import.meta.dirname`/`createRequire`.
+- `docker/` — compose-стек `flowedu`: postgres на хост-порту **5433**, api на 3001, web на 3000.
+- Подключение к БД собирается в `api/src/database/db-options.ts`: если задан `DATABASE_URL` (БД на Render), используется он с SSL; иначе `DATABASE_HOST/PORT/...`. `synchronize` включён только для локальной БД вне production.
+- `api/src/database/migrations/` — миграции TypeORM (первая, `InitialSchema`, создаёт всю схему). CLI работает через `api/src/database/data-source.ts`.
+- `api/src/database/sql/` — старые ручные SQL-миграции (история, для новой БД не нужны).
+- `backups/` — дампы БД.
+
+## Команды
+- `npm run dev` — запускает web и api вместе.
+- `npm run docker:up`, `docker:down`, `docker:logs`; `docker:db` поднимает только Postgres.
+- `npm run seed:demo` — загружает демо-данные.
+- `npm run migration:generate --workspace api -- src/database/migrations/<Имя>` — сгенерировать миграцию по изменениям сущностей; `migration:run`, `migration:revert`, `migration:show` — применить/откатить/посмотреть (БД из `.env`).
+- `npm run build` — собирает api и затем Next.js.
+- Переменные окружения лежат в корневом `.env` (шаблон — `.env.example`). Их проверяет `api/src/config/env.validation.ts`.
+
+## Как устроены запросы
+- Браузер не обращается к API напрямую. Он ходит в Next.js `/api/*` → [src/app/api/[...slug]/route.js](src/app/api/[...slug]/route.js), который проксирует запрос в `API_URL/api/*`.
+- JWT хранится в httpOnly cookie `flowedu_token`; прокси подставляет его в заголовок `Authorization: Bearer`.
+- Логин, логаут и регистрация выполняются отдельными route-обработчиками в `src/app/api/auth/*`, они же ставят cookie.
+- Для медиа есть потоковый прокси `src/app/api/media/[...path]/route.js`: он пропускает multipart, range-запросы и редиректы.
+- Серверные компоненты получают пользователя через `getCurrentUser()` из `src/lib/auth.js`. Клиентские запросы делаются через `src/lib/client-api.js`.
+- Realtime работает на Socket.IO: `api/src/chat/chat.gateway.ts` авторизует по той же cookie, каждый пользователь попадает в свою комнату, Next делает rewrite `/socket.io`. Клиенты только слушают события, а все изменения идут через REST.
+
+## Роли
+В `users.role` хранится число: `1` — студент, `2` — учитель, `3` — админ. Админ создаётся только напрямую в БД. На бэкенде доступ проверяют `JwtAuthGuard`, `RolesGuard` и `@Roles(...)`. На фронте layout-ы `teacher/` и `student/` перенаправляют пользователя по роли.
+
+## Модули бэкенда (`api/src/`)
+| Модуль | Маршруты | Суть |
+|---|---|---|
+| `auth` | `/auth/*` | регистрация, логин, `me`, приглашение студента (пароль генерируется и уходит на почту), сброс пароля по одноразовому токену на 1 час |
+| `chat` | `/conversations/*` | личные, групповые и support-чаты; редактирование в течение 5 минут, удаление «для всех» и «для себя», очистка, прочтения, ответы |
+| `calls` | `/classes/*`, `/calls/*` | CRUD классов и участников, звонки; LiveKit выключен через `LIVEKIT_ENABLED` |
+| `materials` | `/materials`, `/admin/materials`, `/boards` | материалы учителя, каталог админа, доски |
+| `media` | `/media/*` | загрузка в S3 или локальную папку, поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
+| `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя; ДЗ и их проверка |
+| `mail` | — | Gmail SMTP; без учётных данных письма только пишутся в лог |
+| `health` | `/health` | — |
+
+Сущности лежат в `api/src/database/entities/`, все зарегистрированы в `database.module.ts`.
+
+## Фронтенд (`src/`)
+- `app/(app)/teacher/*` — dashboard, classes, students, schedule, materials (lessons, catalog, boards), assignments и review.
+- `app/(app)/student/*` — dashboard, classes, lessons, words, assignments, schedule, settings.
+- `app/(app)/admin/*` — рабочий раздел только `catalog`, остальные пока заглушки. Несуществующие пути ловит `[...slug]`.
+- `components/` — крупные компоненты: `LessonPlayer`, `MessageThread`, `ScheduleView`, `BoardEditor`, `LessonBuilder`, а также папки `material-builder/`, `student/`, `teacher/`, `media/`, `materials/`, `admin/`.
+- `lib/` — утилиты и логика контента (`lesson-content.js`, `homework.js`, `schedule.js` и др.).
+- Стили: `app/globals.css` (большой файл) и `app/responsive.css`.
+
+## Известные моменты
+- В git лежат дампы `backups/*.dump`: в них могут быть email-ы и хеши паролей.
+- Docker-API запускается с `NODE_ENV=development`, поэтому `synchronize` включён и там.
+- README местами устарел: realtime-чат и расписание в БД уже сделаны.

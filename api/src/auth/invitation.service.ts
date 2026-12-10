@@ -7,19 +7,19 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AccessMode } from '../database/entities/billing.entity';
+import { AccessMode } from '../database/entities/billing.entity.js';
 import {
   AccessSource,
   Entitlement,
   EntitlementStatus,
-} from '../database/entities/access.entity';
-import { TeacherProfile } from '../database/entities/profile.entity';
-import { User, UserRole } from '../database/entities/user.entity';
-import { MAIL_SENDER, MailSender } from '../mail/mail-sender';
-import { ProfilesService } from '../profiles/profiles.service';
-import { UsersService } from '../users/users.service';
-import { InviteStudentDto } from './dto/invite-student.dto';
-import { PasswordService } from './password.service';
+} from '../database/entities/access.entity.js';
+import { TeacherProfile } from '../database/entities/profile.entity.js';
+import { User, UserRole } from '../database/entities/user.entity.js';
+import { MAIL_SENDER, MailSender } from '../mail/mail-sender.js';
+import { ProfilesService } from '../profiles/profiles.service.js';
+import { UsersService } from '../users/users.service.js';
+import { InviteStudentDto } from './dto/invite-student.dto.js';
+import { PasswordService } from './password.service.js';
 
 @Injectable()
 export class InvitationService {

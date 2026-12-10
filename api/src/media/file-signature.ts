@@ -1,4 +1,4 @@
-import { MediaType } from '../database/entities/media.entity';
+import { MediaType } from '../database/entities/media.entity.js';
 
 export interface DetectedFile {
   mime: string;

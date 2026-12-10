@@ -12,13 +12,13 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { Group, GroupMember } from '../database/entities/access.entity';
-import { CallSession, CallSessionStatus } from '../database/entities/call.entity';
-import { Conversation, ConversationType } from '../database/entities/chat.entity';
-import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity';
-import { User, UserRole } from '../database/entities/user.entity';
-import { CreateClassDto } from './dto/create-class.dto';
-import { UpdateClassDto } from './dto/update-class.dto';
+import { Group, GroupMember } from '../database/entities/access.entity.js';
+import { CallSession, CallSessionStatus } from '../database/entities/call.entity.js';
+import { Conversation, ConversationType } from '../database/entities/chat.entity.js';
+import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
+import { User, UserRole } from '../database/entities/user.entity.js';
+import { CreateClassDto } from './dto/create-class.dto.js';
+import { UpdateClassDto } from './dto/update-class.dto.js';
 
 export interface CallResponse {
   id?: string;

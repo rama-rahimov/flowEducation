@@ -2,22 +2,22 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Entitlement } from '../database/entities/access.entity';
-import { PasswordResetToken } from '../database/entities/password-reset.entity';
+import { Entitlement } from '../database/entities/access.entity.js';
+import { PasswordResetToken } from '../database/entities/password-reset.entity.js';
 import {
   StudentProfile,
   TeacherProfile,
-} from '../database/entities/profile.entity';
-import { MailModule } from '../mail/mail.module';
-import { ProfilesModule } from '../profiles/profiles.module';
-import { UsersModule } from '../users/users.module';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { InvitationService } from './invitation.service';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { PasswordResetService } from './password-reset.service';
-import { PasswordService } from './password.service';
-import { RolesGuard } from './roles.guard';
+} from '../database/entities/profile.entity.js';
+import { MailModule } from '../mail/mail.module.js';
+import { ProfilesModule } from '../profiles/profiles.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { InvitationService } from './invitation.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { PasswordResetService } from './password-reset.service.js';
+import { PasswordService } from './password.service.js';
+import { RolesGuard } from './roles.guard.js';
 
 @Module({
   imports: [

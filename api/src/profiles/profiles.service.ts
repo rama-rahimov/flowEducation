@@ -5,8 +5,8 @@ import {
   StudentProfile,
   SubscriptionStatus,
   TeacherProfile,
-} from '../database/entities/profile.entity';
-import { User } from '../database/entities/user.entity';
+} from '../database/entities/profile.entity.js';
+import { User } from '../database/entities/user.entity.js';
 
 @Injectable()
 export class ProfilesService {

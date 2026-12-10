@@ -9,9 +9,9 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { Group } from './access.entity';
-import type { Material, Whiteboard } from './content.entity';
-import type { User } from './user.entity';
+import type { Group } from './access.entity.js';
+import type { Material, Whiteboard } from './content.entity.js';
+import type { User } from './user.entity.js';
 
 /**
  * Student Cabinet tables (2026-12-08). Migration:

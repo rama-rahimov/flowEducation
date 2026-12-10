@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import { UserRole } from '../database/entities/user.entity';
+import { UserRole } from '../database/entities/user.entity.js';
 
 export interface AuthPayload {
   sub: string;

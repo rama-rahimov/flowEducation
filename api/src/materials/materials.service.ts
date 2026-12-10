@@ -13,12 +13,12 @@ import {
   MaterialScope,
   MaterialStatus,
   titleKeyOf,
-} from '../database/entities/content.entity';
-import { TeacherProfile } from '../database/entities/profile.entity';
-import { UserRole } from '../database/entities/user.entity';
-import { MediaService } from '../media/media.service';
-import { CreateMaterialDto, LegacyMaterialDto, UpdateMaterialDto } from './dto/material.dto';
-import { cleanCoverUrl, collectMediaIds, isUniqueViolation, requireTitle } from './material-utils';
+} from '../database/entities/content.entity.js';
+import { TeacherProfile } from '../database/entities/profile.entity.js';
+import { UserRole } from '../database/entities/user.entity.js';
+import { MediaService } from '../media/media.service.js';
+import { CreateMaterialDto, LegacyMaterialDto, UpdateMaterialDto } from './dto/material.dto.js';
+import { cleanCoverUrl, collectMediaIds, isUniqueViolation, requireTitle } from './material-utils.js';
 
 export interface Actor {
   id: string;

@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { StudentWord, StudentWordStatus } from '../database/entities/student.entity';
-import { addDays, dateKeyIn } from './schedule-utils';
-import { StudentAccessService } from './student-access.service';
+import { StudentWord, StudentWordStatus } from '../database/entities/student.entity.js';
+import { addDays, dateKeyIn } from './schedule-utils.js';
+import { StudentAccessService } from './student-access.service.js';
 
 /** Days until the next review after each correct answer; the last step makes a word learned. */
 const INTERVAL_DAYS = [0, 1, 3, 7, 14];

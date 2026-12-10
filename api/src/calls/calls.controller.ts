@@ -9,11 +9,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard';
-import { CallsService } from './calls.service';
-import { AddMemberDto } from './dto/add-member.dto';
-import { CreateClassDto } from './dto/create-class.dto';
-import { UpdateClassDto } from './dto/update-class.dto';
+import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard.js';
+import { CallsService } from './calls.service.js';
+import { AddMemberDto } from './dto/add-member.dto.js';
+import { CreateClassDto } from './dto/create-class.dto.js';
+import { UpdateClassDto } from './dto/update-class.dto.js';
 
 @Controller('classes')
 @UseGuards(JwtAuthGuard)

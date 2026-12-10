@@ -2,28 +2,24 @@ import { join } from 'node:path';
 import * as bcrypt from 'bcryptjs';
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
-import { AccessMode } from './entities/billing.entity';
+import { connectionOptions } from './db-options.js';
+import { AccessMode } from './entities/billing.entity.js';
 import {
   AccessSource,
   EntitlementStatus,
   Group,
   GroupMember,
   Entitlement,
-} from './entities/access.entity';
-import { Conversation, ConversationType, Message } from './entities/chat.entity';
-import { StudentProfile, TeacherProfile, SubscriptionStatus } from './entities/profile.entity';
-import { User, UserRole } from './entities/user.entity';
+} from './entities/access.entity.js';
+import { Conversation, ConversationType, Message } from './entities/chat.entity.js';
+import { StudentProfile, TeacherProfile, SubscriptionStatus } from './entities/profile.entity.js';
+import { User, UserRole } from './entities/user.entity.js';
 
 loadEnv();
 
 const dataSource = new DataSource({
-  type: 'postgres',
-  host: process.env.DATABASE_HOST ?? 'localhost',
-  port: Number(process.env.DATABASE_PORT ?? 5433),
-  username: process.env.DATABASE_USER ?? 'flowedu',
-  password: process.env.DATABASE_PASSWORD ?? 'flowedu',
-  database: process.env.DATABASE_NAME ?? 'flowedu',
-  entities: [join(__dirname, '**', '*.entity.js')],
+  ...connectionOptions(),
+  entities: [join(import.meta.dirname, 'entities', '*.entity.js')],
   synchronize: false,
 });
 

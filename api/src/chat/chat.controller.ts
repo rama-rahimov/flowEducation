@@ -11,11 +11,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard';
-import { ChatService } from './chat.service';
-import { EditMessageDto } from './dto/edit-message.dto';
-import { MarkReadDto } from './dto/mark-read.dto';
-import { SendMessageDto } from './dto/send-message.dto';
+import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard.js';
+import { ChatService } from './chat.service.js';
+import { EditMessageDto } from './dto/edit-message.dto.js';
+import { MarkReadDto } from './dto/mark-read.dto.js';
+import { SendMessageDto } from './dto/send-message.dto.js';
 
 @Controller('conversations')
 @UseGuards(JwtAuthGuard)

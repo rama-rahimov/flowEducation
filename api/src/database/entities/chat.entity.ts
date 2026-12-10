@@ -8,10 +8,10 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import type { Group } from './access.entity';
-import type { LessonOccurrence } from './lesson.entity';
-import type { StudentProfile, TeacherProfile } from './profile.entity';
-import type { User } from './user.entity';
+import type { Group } from './access.entity.js';
+import type { LessonOccurrence } from './lesson.entity.js';
+import type { StudentProfile, TeacherProfile } from './profile.entity.js';
+import type { User } from './user.entity.js';
 
 export enum ConversationType {
   DIRECT = 'direct',

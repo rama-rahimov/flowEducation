@@ -8,10 +8,10 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { AccessMode } from './billing.entity';
-import type { PlanOffer } from './billing.entity';
-import type { StudentProfile, TeacherProfile } from './profile.entity';
-import type { User } from './user.entity';
+import type { AccessMode } from './billing.entity.js';
+import type { PlanOffer } from './billing.entity.js';
+import type { StudentProfile, TeacherProfile } from './profile.entity.js';
+import type { User } from './user.entity.js';
 
 export enum EntitlementStatus {
   OFFERED = 'offered',

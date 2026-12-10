@@ -7,8 +7,8 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { StudentProfile, TeacherProfile } from './profile.entity';
-import type { User } from './user.entity';
+import type { StudentProfile, TeacherProfile } from './profile.entity.js';
+import type { User } from './user.entity.js';
 
 export enum SettlementType {
   PLATFORM = 'platform',

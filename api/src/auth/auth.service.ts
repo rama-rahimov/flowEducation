@@ -5,13 +5,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { User, UserRole } from '../database/entities/user.entity';
-import { ProfilesService } from '../profiles/profiles.service';
-import { UsersService } from '../users/users.service';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { PasswordService } from './password.service';
+import { User, UserRole } from '../database/entities/user.entity.js';
+import { ProfilesService } from '../profiles/profiles.service.js';
+import { UsersService } from '../users/users.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { PasswordService } from './password.service.js';
 
 @Injectable()
 export class AuthService {

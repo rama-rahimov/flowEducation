@@ -1,17 +1,17 @@
 import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { UserRole } from '../database/entities/user.entity';
-import { AuthService } from './auth.service';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { InviteStudentDto } from './dto/invite-student.dto';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { InvitationService } from './invitation.service';
-import { JwtAuthGuard, RequestWithUser } from './jwt-auth.guard';
-import { PasswordResetService } from './password-reset.service';
-import { Roles } from './roles.decorator';
-import { RolesGuard } from './roles.guard';
+import { UserRole } from '../database/entities/user.entity.js';
+import { AuthService } from './auth.service.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { InviteStudentDto } from './dto/invite-student.dto.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { InvitationService } from './invitation.service.js';
+import { JwtAuthGuard, RequestWithUser } from './jwt-auth.guard.js';
+import { PasswordResetService } from './password-reset.service.js';
+import { Roles } from './roles.decorator.js';
+import { RolesGuard } from './roles.guard.js';
 
 @Controller('auth')
 export class AuthController {

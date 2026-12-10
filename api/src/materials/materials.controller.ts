@@ -9,11 +9,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { UserRole } from '../database/entities/user.entity';
-import { BoardsService } from './boards.service';
+import { JwtAuthGuard, RequestWithUser } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../database/entities/user.entity.js';
+import { BoardsService } from './boards.service.js';
 import {
   CopyCatalogMaterialDto,
   CreateBoardDto,
@@ -22,8 +22,8 @@ import {
   ImportMaterialsDto,
   UpdateBoardDto,
   UpdateMaterialDto,
-} from './dto/material.dto';
-import { Actor, MaterialsService } from './materials.service';
+} from './dto/material.dto.js';
+import { Actor, MaterialsService } from './materials.service.js';
 
 function actorOf(request: RequestWithUser): Actor {
   return { id: request.user!.sub, role: request.user!.role };

@@ -1,5 +1,5 @@
 import { BadGatewayException, BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MediaConfig } from './media.config';
+import { MediaConfig } from './media.config.js';
 
 export interface ImageSearchResult {
   provider: string;

@@ -3,12 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
-import { PasswordResetToken } from '../database/entities/password-reset.entity';
-import { MAIL_SENDER, MailSender } from '../mail/mail-sender';
-import { UsersService } from '../users/users.service';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
-import { PasswordService } from './password.service';
+import { PasswordResetToken } from '../database/entities/password-reset.entity.js';
+import { MAIL_SENDER, MailSender } from '../mail/mail-sender.js';
+import { UsersService } from '../users/users.service.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { PasswordService } from './password.service.js';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 

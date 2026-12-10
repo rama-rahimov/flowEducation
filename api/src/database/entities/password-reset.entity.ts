@@ -6,7 +6,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { User } from './user.entity';
+import type { User } from './user.entity.js';
 
 @Entity('password_reset_tokens')
 export class PasswordResetToken {

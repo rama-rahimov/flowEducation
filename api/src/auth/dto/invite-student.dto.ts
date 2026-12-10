@@ -5,7 +5,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { SUPPORTED_TIMEZONES } from '../timezones';
+import { SUPPORTED_TIMEZONES } from '../timezones.js';
 
 export class InviteStudentDto {
   @IsString()

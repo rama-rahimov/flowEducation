@@ -9,7 +9,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
-import type { User } from './user.entity';
+import type { User } from './user.entity.js';
 
 export enum MediaType {
   IMAGE = 'image',

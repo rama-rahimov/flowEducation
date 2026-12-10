@@ -7,11 +7,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
-import { Material, MaterialKind, MaterialScope } from '../database/entities/content.entity';
-import { Assignment, AssignmentRecipient, AttemptStatus, LessonAttempt } from '../database/entities/student.entity';
-import { ClassMaterialsService, materialCard } from './class-materials.service';
-import { finalScore, lessonSections, pendingManual, scoreLesson, sectionsOf } from './lesson-scoring';
-import { personName, StudentAccessService } from './student-access.service';
+import { Material, MaterialKind, MaterialScope } from '../database/entities/content.entity.js';
+import { Assignment, AssignmentRecipient, AttemptStatus, LessonAttempt } from '../database/entities/student.entity.js';
+import { ClassMaterialsService, materialCard } from './class-materials.service.js';
+import { finalScore, lessonSections, pendingManual, scoreLesson, sectionsOf } from './lesson-scoring.js';
+import { personName, StudentAccessService } from './student-access.service.js';
 
 const MAX_ANSWERS_BYTES = 8 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
