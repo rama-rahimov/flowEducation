@@ -76,10 +76,10 @@ export class ChatService {
     await this.ensureConversations(viewer);
 
     const groupIds = await this.visibleGroupIds(viewer);
-    const primaryTeacher = await this.primaryTeacher(viewer);
+    const linkedIds = await this.linkedProfileIds(viewer);
 
     const items = await this.conversations.find({
-      where: this.buildConversationWhere(viewer, groupIds, primaryTeacher, await this.classTeacherIds(viewer)),
+      where: this.buildConversationWhere(viewer, groupIds, linkedIds),
       relations: {
         teacher: { user: true },
         student: { user: true },
@@ -128,9 +128,9 @@ export class ChatService {
     const viewer = await this.getViewer(userId);
     await this.ensureConversations(viewer);
     const groupIds = await this.visibleGroupIds(viewer);
-    const primaryTeacher = await this.primaryTeacher(viewer);
+    const linkedIds = await this.linkedProfileIds(viewer);
     const items = await this.conversations.find({
-      where: this.buildConversationWhere(viewer, groupIds, primaryTeacher, await this.classTeacherIds(viewer)),
+      where: this.buildConversationWhere(viewer, groupIds, linkedIds),
       select: { id: true, type: true },
     });
     const counts = await this.unreadCounts(items.map((item) => item.id), viewer.user.id);
@@ -568,39 +568,40 @@ export class ChatService {
   private buildConversationWhere(
     viewer: ViewerProfiles,
     groupIds: string[],
-    primaryTeacher?: TeacherProfile,
-    classTeacherIds: string[] = [],
+    linkedIds: string[],
   ) {
     if (viewer.user.role === UserRole.ADMIN) {
       return { type: ConversationType.DIRECT, admin: { id: viewer.user.id } };
     }
 
     if (viewer.teacher) {
-      return [
-        { teacher: { id: viewer.teacher.id } },
+      // Private chats only with the teacher's own students, class chats of the
+      // teacher's classes and the teacher's support chat with the admin.
+      const conditions: Record<string, unknown>[] = [
         { type: ConversationType.DIRECT, teacher: { id: viewer.teacher.id }, admin: { id: Not(IsNull()) } },
       ];
+      if (linkedIds.length) {
+        conditions.push({
+          type: ConversationType.DIRECT,
+          teacher: { id: viewer.teacher.id },
+          student: { id: In(linkedIds) },
+          admin: IsNull(),
+        });
+      }
+      if (groupIds.length) conditions.push({ group: { id: In(groupIds) } });
+      return conditions;
     }
 
-    if (!viewer.student) return {};
+    if (!viewer.student) return { id: IsNull() };
 
     const conditions: Record<string, unknown>[] = [];
 
-    if (primaryTeacher) {
+    // Private chats only with the student's own teachers.
+    if (linkedIds.length) {
       conditions.push({
         type: ConversationType.DIRECT,
         student: { id: viewer.student.id },
-        teacher: { id: primaryTeacher.id },
-        admin: IsNull(),
-      });
-    }
-
-    const otherTeachers = classTeacherIds.filter((id) => id !== primaryTeacher?.id);
-    if (otherTeachers.length) {
-      conditions.push({
-        type: ConversationType.DIRECT,
-        student: { id: viewer.student.id },
-        teacher: { id: In(otherTeachers) },
+        teacher: { id: In(linkedIds) },
         admin: IsNull(),
       });
     }
@@ -612,27 +613,44 @@ export class ChatService {
     // it opens only from the Support Chat button (GET /conversations/support).
     // Direct chats here are with teachers only (admin IS NULL).
 
-    return conditions;
+    // An empty OR-list would match every row: match none instead.
+    return conditions.length ? conditions : { id: IsNull() };
   }
 
-  private async primaryTeacher(viewer: ViewerProfiles) {
-    if (!viewer.student) return undefined;
+  /**
+   * The other side of the teacher–student link. A student belongs to the
+   * teacher who invited them (an access record) and to the teachers of the
+   * classes they are in; nobody else. For a teacher: student profile ids,
+   * for a student: teacher profile ids.
+   */
+  private async linkedProfileIds(viewer: ViewerProfiles): Promise<string[]> {
+    const ids = new Set<string>();
 
-    const entitlements = await this.entitlements.find({
-      where: { student: { id: viewer.student.id } },
-      relations: { teacher: true },
-      order: { createdAt: 'DESC' },
-    });
+    if (viewer.teacher) {
+      const [records, members] = await Promise.all([
+        this.entitlements.find({
+          where: { teacher: { id: viewer.teacher.id } },
+          relations: { student: true },
+        }),
+        this.groupMembers.find({
+          where: { group: { teacher: { id: viewer.teacher.id } } },
+          relations: { student: true },
+        }),
+      ]);
+      for (const item of [...records, ...members]) if (item.student?.id) ids.add(item.student.id);
+      return [...ids];
+    }
 
-    if (entitlements[0]?.teacher) return entitlements[0].teacher;
+    if (viewer.student) {
+      const records = await this.entitlements.find({
+        where: { student: { id: viewer.student.id } },
+        relations: { teacher: true },
+      });
+      for (const record of records) if (record.teacher?.id) ids.add(record.teacher.id);
+      for (const id of await this.classTeacherIds(viewer)) ids.add(id);
+    }
 
-    const teachers = await this.teacherProfiles.find({
-      order: { createdAt: 'ASC' },
-      take: 1,
-      relations: { user: true },
-    });
-
-    return teachers[0];
+    return [...ids];
   }
 
   private async visibleGroupIds(viewer: ViewerProfiles) {
@@ -656,29 +674,17 @@ export class ChatService {
   private async ensureConversations(viewer: ViewerProfiles) {
     if (viewer.user.role === UserRole.ADMIN) return;
 
-    if (viewer.teacher) {
-      const studentRecords = await this.entitlements.find({
-        where: { teacher: { id: viewer.teacher.id } },
-        relations: { student: true },
-      });
-      const seen = new Set<string>();
+    const linkedIds = await this.linkedProfileIds(viewer);
 
-      for (const record of studentRecords) {
-        if (record.student && !seen.has(record.student.id)) {
-          seen.add(record.student.id);
-          await this.ensureDirect(viewer.teacher, record.student);
-        }
+    if (viewer.teacher) {
+      for (const studentId of linkedIds) {
+        await this.ensureDirect(viewer.teacher, { id: studentId } as StudentProfile);
       }
     }
 
     if (viewer.student) {
-      const teacher = await this.primaryTeacher(viewer);
-      if (teacher) await this.ensureDirect(teacher, viewer.student);
-      // A private chat with the teacher of every class the student is in.
-      for (const teacherId of await this.classTeacherIds(viewer)) {
-        if (teacherId === teacher?.id) continue;
-        const classTeacher = await this.teacherProfiles.findOne({ where: { id: teacherId } });
-        if (classTeacher) await this.ensureDirect(classTeacher, viewer.student);
+      for (const teacherId of linkedIds) {
+        await this.ensureDirect({ id: teacherId } as TeacherProfile, viewer.student);
       }
     }
 
@@ -792,6 +798,16 @@ export class ChatService {
 
     if (!isTeacher && !isStudent && !isGroupMember && !isAdmin) {
       throw new ForbiddenException('Conversation is not available');
+    }
+
+    // A private teacher–student chat stays open only while they are linked
+    // (older data may hold chats with someone else's teacher or student).
+    if (conversation.type === ConversationType.DIRECT && !conversation.admin && !conversation.group) {
+      const otherId = viewer.teacher ? conversation.student?.id : conversation.teacher?.id;
+      const linked = await this.linkedProfileIds(viewer);
+      if (!otherId || !linked.includes(otherId)) {
+        throw new ForbiddenException('Conversation is not available');
+      }
     }
 
     return conversation;

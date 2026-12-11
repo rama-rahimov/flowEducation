@@ -85,13 +85,21 @@ export class CallsService {
     return Promise.all(groups.map((group) => this.classSummary(group)));
   }
 
+  /** Students the teacher may put in a class: only the ones this teacher invited. */
   async listStudents(userId: string) {
-    await this.assertTeacher(userId);
+    const teacher = await this.teacherForUser(userId);
 
-    const students = await this.users.find({
-      where: { role: UserRole.STUDENT },
+    const records = await this.entitlements.find({
+      where: { teacher: { id: teacher.id } },
+      relations: { student: { user: true } },
       order: { createdAt: 'ASC' },
     });
+    const byId = new Map<string, User>();
+    for (const record of records) {
+      const user = record.student?.user;
+      if (user && !byId.has(user.id)) byId.set(user.id, user);
+    }
+    const students = [...byId.values()];
 
     return students.map((student) => ({
       id: student.id,
@@ -219,6 +227,12 @@ export class CallsService {
       where: { user: { id: studentId } },
     });
     if (!student) throw new NotFoundException('Student profile not found');
+
+    // A teacher can add only a student they invited (an access record with them).
+    const linked = await this.entitlements.exists({
+      where: { teacher: { id: group.teacher.id }, student: { id: student.id } },
+    });
+    if (!linked) throw new ForbiddenException('This student is not your student');
 
     const existing = await this.groupMembers.findOne({
       where: { group: { id: classId }, student: { id: student.id } },

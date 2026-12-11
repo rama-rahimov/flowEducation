@@ -48,9 +48,10 @@ export default function ChatView() {
         // Latest conversation first.
         list.sort((a, b) => String(b.lastMessage?.createdAt ?? '').localeCompare(String(a.lastMessage?.createdAt ?? '')));
         setConversations(list);
-        const initial = list.find((item) => item.id === wanted) ?? list[0];
+        // Nothing is opened by default: only a chat asked for in the link (?c=id).
+        const initial = wanted ? list.find((item) => item.id === wanted) : null;
         setSelectedId(initial?.id ?? null);
-        if (wanted && initial?.id === wanted) setMobileThreadOpen(true);
+        if (initial) setMobileThreadOpen(true);
       })
       .catch(() => {
         setConversations([]);
