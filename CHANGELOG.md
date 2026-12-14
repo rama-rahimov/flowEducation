@@ -11,6 +11,16 @@
 
 ---
 
+## 2026-12-14 — Новая главная, вход по ролям, регистрация только для учителя
+- Главная `/` (`components/landing/LandingPage.jsx`): шапка, главный экран с карточками ролей «I'm a teacher» / «I'm a student», блоки возможностей для учителя и ученика, «How it works», призыв к действию и подвал. Без выдуманных отзывов и цифр. Вошедший пользователь сразу уходит в свой кабинет. `/home` — второй адрес главной (редирект на `/`).
+- Роли для входа описаны в `lib/roles.js` (`ENTRY_ROLES`, `homePathFor`): новую роль (например, руководителя школы) можно добавить на главную одной записью. Админа на главной нет, он входит через общую форму.
+- Вход: одна форма для всех, `/login?as=teacher|student` меняет только заголовок и подсказку; роль берётся из аккаунта. Вошедших `/login` и `/register` отправляют в кабинет.
+- Регистрация только для учителя: из формы убран выбор роли; API (`RegisterDto`, `AuthService.register`) создаёт только учителя, роль студента отклоняется с понятным сообщением. Студенты попадают в систему по приглашению учителя (`POST /auth/invite`), поэтому всегда к нему привязаны. Уже зарегистрированные сами студенты остаются.
+- Проверки разделов: `teacher/` без входа ведёт на `/login?as=teacher` (раньше пускал), новый `admin/layout.jsx` пускает только админа, `student/` без входа ведёт на `/login?as=student`.
+- На публичных страницах кнопки в цвете бренда (индиго); в приложении остались прежние.
+- Затронутые файлы: `src/app/page.jsx`, `src/app/home/page.jsx`, `src/app/login/page.jsx`, `src/app/register/page.jsx`, `src/components/AuthForm.jsx`, `src/components/landing/*`, `src/lib/roles.js`, `src/app/(app)/teacher/layout.jsx`, `src/app/(app)/admin/layout.jsx`, `src/app/(app)/student/layout.jsx`, `src/app/globals.css`, `api/src/auth/dto/register.dto.ts`, `api/src/auth/auth.service.ts`.
+- Проверено: `next build`, `tsc --noEmit` для api; в браузере (только Next, без API) главная на десктопе и телефоне, тёмная тема, `/home` → `/`, `/login?as=student`, `/register`, редиректы `/teacher/*`, `/admin/*`, `/student/*` на вход. Регистрация и вход с настоящим API не проверялись. Миграций нет.
+
 ## 2026-12-14 — Хранилище медиа в Cloudinary
 - Новый драйвер `STORAGE_DRIVER=cloudinary` в `StorageService`: загрузка и удаление через подписанные запросы REST API Cloudinary (без SDK), выдача файла — редирект на `res.cloudinary.com`. Public id = ключ без расширения, картинки и видео — свои resource type. Раньше поддерживались только S3 и локальная папка, поэтому на Render без `S3_*` файлы лежали на временном диске и пропадали.
 - Настройка: `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>` (или `CLOUDINARY_CLOUD_NAME`/`_API_KEY`/`_API_SECRET`). Без `STORAGE_DRIVER` Cloudinary выбирается сам, если нет `S3_BUCKET`. Бесплатный план: картинки до 10 МБ, видео до 100 МБ (`MEDIA_MAX_VIDEO_MB=100`).

@@ -1,9 +1,12 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
+import { ROLE, homePathFor } from '@/lib/roles';
 
-// Students have no access to teacher pages; they are sent to their own cabinet.
+// Teacher pages need a signed-in teacher (or admin); students go to their own cabinet.
+// The API checks the role again on every request.
 export default async function TeacherLayout({ children }) {
   const user = await getCurrentUser();
-  if (user && Number(user.role) === 1) redirect('/student/dashboard');
+  if (!user) redirect('/login?as=teacher');
+  if (Number(user.role) === ROLE.STUDENT) redirect(homePathFor(user.role));
   return children;
 }

@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ROLE, homePathFor } from '@/lib/roles';
 
-export default function AuthForm({ mode }) {
+/** Sign-in form, or the teacher sign-up form (students are invited by their teacher). */
+export default function AuthForm({ mode, title }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +23,7 @@ export default function AuthForm({ mode }) {
 
     const payload = { email, password };
     if (isRegister) {
-      payload.role = role;
+      payload.role = ROLE.TEACHER;
       payload.displayName = displayName || undefined;
     }
 
@@ -40,14 +41,7 @@ export default function AuthForm({ mode }) {
         return;
       }
 
-      const nextPath =
-        data.user.role === 2
-          ? '/teacher/dashboard'
-          : data.user.role === 3
-            ? '/admin/catalog'
-            : '/student/dashboard';
-
-      router.push(nextPath);
+      router.push(homePathFor(data.user.role));
       router.refresh();
     } catch {
       setError('Could not reach the server');
@@ -57,7 +51,7 @@ export default function AuthForm({ mode }) {
 
   return (
     <form onSubmit={handleSubmit} className="flow-card p-4 p-md-5">
-      <h2 className="mb-4">{isRegister ? 'Create account' : 'Sign in'}</h2>
+      <h1 className="h2 mb-4">{title ?? (isRegister ? 'Create a teacher account' : 'Sign in')}</h1>
 
       {error && <div className="alert alert-danger">{error}</div>}
 
@@ -71,18 +65,6 @@ export default function AuthForm({ mode }) {
               onChange={(event) => setDisplayName(event.target.value)}
               placeholder="Elena"
             />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label">Role</label>
-            <select
-              className="form-select"
-              value={role}
-              onChange={(event) => setRole(Number(event.target.value))}
-            >
-              <option value={1}>Student</option>
-              <option value={2}>Teacher</option>
-            </select>
           </div>
         </>
       )}

@@ -30,11 +30,12 @@ export class AuthService {
     }
 
     const passwordHash = await this.passwords.hash(dto.password);
-    const timezone = dto.role === UserRole.TEACHER ? 'Europe/Moscow' : 'Asia/Baku';
+    // Self sign-up is for teachers only (see RegisterDto); students are invited.
+    const timezone = 'Europe/Moscow';
     const user = await this.users.create({
       email,
       passwordHash,
-      role: dto.role,
+      role: UserRole.TEACHER,
       displayName: dto.displayName,
       timezone,
     });

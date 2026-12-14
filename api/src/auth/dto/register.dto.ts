@@ -9,9 +9,14 @@ export class RegisterDto {
   @MinLength(8)
   password!: string;
 
+  /**
+   * Only teachers sign up themselves. Students get their account from the teacher who
+   * invites them (POST /auth/invite), so they are always linked to a teacher.
+   */
+  @IsOptional()
   @Type(() => Number)
-  @IsIn([UserRole.STUDENT, UserRole.TEACHER])
-  role!: UserRole;
+  @IsIn([UserRole.TEACHER], { message: 'Students cannot sign up themselves: your teacher creates your account and sends the password by email.' })
+  role?: UserRole;
 
   @IsOptional()
   @IsString()
