@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { playChime } from '@/components/student/useStudentAlerts';
+import { messageSoundOn, playChime } from '@/lib/chime';
 import { patchJson } from '@/lib/client-api';
 import { COUNTRIES } from '@/lib/countries';
 import { TIMEZONES } from '@/lib/timezones';
@@ -189,6 +189,8 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
   }
 
   const isStudent = Number(user.role) === 1;
+  // Message alerts are for the cabinets that have chats: students and teachers.
+  const hasMessageAlerts = isStudent || Number(user.role) === 2;
   // Preferences change on screen at once; each save touches only its own setting.
   const [preferences, setPreferences] = useState(initialUser.preferences ?? {});
   const preferencesRef = useRef(preferences);
@@ -485,9 +487,9 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
 
       <SessionsCard />
 
-      {isStudent && (
+      {hasMessageAlerts && (
         <div className="flow-card p-4 mt-3">
-          <h2 className="h5 mb-4">Notifications and language</h2>
+          <h2 className="h5 mb-4">{isStudent ? 'Notifications and language' : 'Notifications'}</h2>
           <div className="row g-3">
             <div className="col-md-6">
               <div className="form-check form-switch">
@@ -505,7 +507,9 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
               <div className="small text-secondary mt-1">
                 {permission === 'unsupported'
                   ? 'This browser does not support notifications.'
-                  : 'New messages from your teachers and classes when FlowEdu is in the background.'}
+                  : (isStudent
+                    ? 'New messages from your teachers and classes when FlowEdu is in the background.'
+                    : 'New messages from your students and classes when FlowEdu is in the background.')}
               </div>
             </div>
             <div className="col-md-6">
@@ -515,12 +519,14 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
                   type="checkbox"
                   role="switch"
                   id="profile-notify-sound"
-                  checked={Boolean(notifications.sound)}
+                  checked={messageSoundOn(preferences)}
                   onChange={(event) => toggleSound(event.target.checked)}
                 />
                 <label className="form-check-label" htmlFor="profile-notify-sound">Sound for new messages</label>
               </div>
+              <div className="small text-secondary mt-1">Plays unless that chat is already open in front of you.</div>
             </div>
+            {isStudent && (
             <div className="col-md-6">
               <label className="flow-label" htmlFor="profile-language">Interface language</label>
               <select
@@ -533,6 +539,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
               </select>
               <div className="small text-secondary mt-1">The interface is in English for now; your choice is saved for when other languages arrive.</div>
             </div>
+            )}
           </div>
         </div>
       )}

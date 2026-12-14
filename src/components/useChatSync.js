@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
+import { acquireChatSocket, markConversationOpen, releaseChatSocket } from '@/lib/chat-socket';
 import { apiRequest, deleteJson, patchJson, postJson } from '@/lib/client-api';
 
 function nowTime() {
@@ -70,8 +70,10 @@ function dropPendingCopy(list, incoming) {
  * clear chat) and the confirmation they need, which MessageThread shows.
  *
  * kind: 'direct' or 'group' (group chats offer "Message info").
+ * onScreen: false while the chat is mounted but hidden (a closed widget), so
+ * its new messages still play the sound.
  */
-export default function useChatSync({ conversationId, setMessages, kind = 'direct', enabled = true }) {
+export default function useChatSync({ conversationId, setMessages, kind = 'direct', enabled = true, onScreen = true }) {
   const live = Boolean(enabled && conversationId);
   const conversationRef = useRef(conversationId);
   const lastSeenAtRef = useRef(0);
@@ -107,6 +109,9 @@ export default function useChatSync({ conversationId, setMessages, kind = 'direc
     setConfirm(null);
     setReplyTo(null);
   }, [conversationId]);
+
+  // While this chat is on screen, its new messages need no sound.
+  useEffect(() => (live && onScreen ? markConversationOpen(conversationId) : undefined), [live, onScreen, conversationId]);
 
   useEffect(() => {
     if (!live) return undefined;

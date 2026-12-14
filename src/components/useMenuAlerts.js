@@ -2,55 +2,34 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
+import { acquireChatSocket, isConversationOpen, releaseChatSocket } from '@/lib/chat-socket';
+import { claimChime, messageSoundOn, playChime } from '@/lib/chime';
 import { apiRequest } from '@/lib/client-api';
 
-/** A short, soft two-tone chime made with Web Audio (no sound files needed). */
-export function playChime() {
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const context = new AudioContext();
-    [880, 1320].forEach((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const start = context.currentTime + index * 0.12;
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.25);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.26);
-    });
-    window.setTimeout(() => context.close().catch(() => {}), 800);
-  } catch {
-    // Sound is optional.
-  }
-}
+const TITLE_COUNT = /^\(\d+\+?\) /;
 
 /**
- * Menu badges and new-message alerts for the Student Cabinet: unread messages
- * (live through the chat socket) and assignments that still need work. Browser
- * notifications and the sound follow the student's Settings.
+ * Menu badges and new-message alerts for students and teachers: unread
+ * messages (live through the chat socket), the count in the tab title, and
+ * for students the assignments that still need work.
+ *
+ * A new message plays a sound (on by default, can be turned off in Settings)
+ * unless that very chat is open in a visible tab. Browser notifications follow
+ * the same rule when the user turned them on.
  */
-export default function useStudentAlerts(user) {
-  const enabled = Number(user?.role) === 1;
+export default function useMenuAlerts(user) {
+  const role = Number(user?.role);
+  const enabled = role === 1 || role === 2;
+  const isStudent = role === 1;
   const pathname = usePathname();
-  // Private chats with teachers (Messages) and class chats (My Classes) are counted apart.
+  // Private chats (Messages) and class chats (classes page) are counted apart.
   const [unread, setUnread] = useState({ direct: 0, group: 0 });
   const [openAssignments, setOpenAssignments] = useState(0);
   const prefsRef = useRef(user?.preferences ?? {});
-  const pathRef = useRef(pathname);
 
   useEffect(() => {
     prefsRef.current = user?.preferences ?? {};
   }, [user?.preferences]);
-
-  useEffect(() => {
-    pathRef.current = pathname;
-  }, [pathname]);
 
   const refreshUnread = useCallback(() => {
     if (!enabled) return;
@@ -87,12 +66,11 @@ export default function useStudentAlerts(user) {
       // Let the open chat mark it read first, then count.
       window.setTimeout(refreshUnread, 1200);
 
-      const prefs = prefsRef.current?.notifications ?? {};
-      const onMessages = pathRef.current?.startsWith('/messages') || pathRef.current?.startsWith('/student/classes/');
-      const inBackground = document.hidden || !onMessages;
-      if (!inBackground) return;
-      if (prefs.sound) playChime();
-      if (prefs.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const watching = !document.hidden && isConversationOpen(payload.conversationId);
+      if (watching) return;
+      const prefs = prefsRef.current ?? {};
+      if (messageSoundOn(prefs) && claimChime(message.id)) playChime();
+      if (prefs.notifications?.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         const text = message.body || (message.attachments?.length ? 'Sent an attachment' : 'New message');
         try {
           const notice = new Notification(message.senderName || 'New message', {
@@ -121,16 +99,29 @@ export default function useStudentAlerts(user) {
   }, [enabled, refreshUnread]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!isStudent) return;
     apiRequest('/api/student/assignments')
       .then((items) => {
         const list = Array.isArray(items) ? items : [];
         setOpenAssignments(list.filter((item) => ['not_started', 'in_progress', 'overdue'].includes(item.state)).length);
       })
       .catch(() => {});
-  }, [enabled, pathname]);
+  }, [isStudent, pathname]);
 
-  return enabled
+  // "(3) FlowEdu": unread messages in the tab title, visible from other tabs.
+  const total = unread.direct + unread.group;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    // After navigation Next sets the page title; apply the count on top of it.
+    const timer = window.setTimeout(() => {
+      const base = document.title.replace(TITLE_COUNT, '');
+      document.title = total > 0 ? `(${total > 99 ? '99+' : total}) ${base}` : base;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [enabled, total, pathname]);
+
+  if (!enabled) return {};
+  return isStudent
     ? { '/messages': unread.direct, '/student/classes': unread.group, '/student/assignments': openAssignments }
-    : {};
+    : { '/messages': unread.direct, '/teacher/classes': unread.group };
 }

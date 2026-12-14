@@ -37,3 +37,22 @@ export function releaseChatSocket() {
     }
   }, 2000);
 }
+
+// Chats currently open on screen in this tab (a chat page, a class chat panel,
+// the support widget). A new message in one of them needs no sound while the
+// tab is visible: the user is already looking at it.
+const openConversations = new Map();
+
+export function markConversationOpen(conversationId) {
+  if (!conversationId) return () => {};
+  openConversations.set(conversationId, (openConversations.get(conversationId) ?? 0) + 1);
+  return () => {
+    const count = (openConversations.get(conversationId) ?? 1) - 1;
+    if (count > 0) openConversations.set(conversationId, count);
+    else openConversations.delete(conversationId);
+  };
+}
+
+export function isConversationOpen(conversationId) {
+  return openConversations.has(conversationId);
+}

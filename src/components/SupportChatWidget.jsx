@@ -30,7 +30,7 @@ export default function SupportChatWidget({ user }) {
   const [draft, setDraft] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [error, setError] = useState('');
-  const chat = useChatSync({ conversationId: conversation?.id, setMessages, kind: 'direct', enabled: user?.role !== 3 });
+  const chat = useChatSync({ conversationId: conversation?.id, setMessages, kind: 'direct', enabled: user?.role !== 3, onScreen: open });
 
   useEffect(() => {
     if (!open || user?.role === 3) return;

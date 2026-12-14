@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import useStudentAlerts from '@/components/student/useStudentAlerts';
+import useMenuAlerts from '@/components/useMenuAlerts';
 
 const MENUS = {
   teacher: [
@@ -62,7 +62,7 @@ export default function Sidebar({ user }) {
   const role = ROLE_KEYS[user?.role] ?? roleFromPath(pathname);
   const items = MENUS[role] ?? MENUS.student;
   const [mobileOpen, setMobileOpen] = useState(false);
-  const badges = useStudentAlerts(user);
+  const badges = useMenuAlerts(user);
 
   useEffect(() => {
     setMobileOpen(false);
