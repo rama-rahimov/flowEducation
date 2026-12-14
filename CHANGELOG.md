@@ -11,6 +11,12 @@
 
 ---
 
+## 2026-12-14 — Письма через Mailjet
+- Новый драйвер почты `mailjet` (Send API v3.1 по HTTPS, бесплатно 6000 писем в месяц) — альтернатива Brevo на Render. Ключи `MAILJET_API_KEY` и `MAILJET_SECRET_KEY` (пара из Mailjet → Account settings → API keys). Без `MAIL_DRIVER` выбирается Brevo, если задан его ключ, иначе Mailjet, иначе SMTP, иначе лог; явно — `MAIL_DRIVER=mailjet`. `MAIL_FROM` должен быть подтверждённым отправителем в Mailjet.
+- Ошибки Mailjet (неверные ключи, неподтверждённый отправитель) возвращают 503, а подробности пишутся в лог API.
+- Затронутые файлы: `api/src/mail/mail.service.ts`, `api/src/config/env.validation.ts`, `.env.example`, `render.yaml`, `CLAUDE.md`.
+- Проверено: `tsc` и сборка api; на собранном коде с подменённым `fetch` — запрос (адрес, Basic-авторизация, отправитель, тема, текст и HTML), ошибки 400 и 401. С настоящим аккаунтом Mailjet не проверялось. Новые переменные .env: `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`.
+
 ## 2026-12-14 — Письма через Brevo; приглашение ученика с паролем
 - Почему письма не доходили: на бесплатном Render исходящие SMTP-порты 25/465/587 закрыты, поэтому Gmail SMTP там не работает. Добавлен драйвер Brevo (HTTP API на порту 443, бесплатно 300 писем в день). `MAIL_DRIVER=brevo|smtp|log`; по умолчанию Brevo при `BREVO_API_KEY`, иначе SMTP при `MAIL_USER`/`MAIL_PASSWORD`, иначе лог. `MAIL_FROM` должен быть подтверждённым отправителем в Brevo.
 - Ошибка отправки теперь возвращает 503 с понятным текстом, а причина (неверный ключ, неподтверждённый отправитель) пишется в лог API.

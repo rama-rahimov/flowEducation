@@ -30,10 +30,14 @@ services:
       # (CORS Socket.IO и ссылки в письмах).
       - key: WEB_ORIGIN
         sync: false
-      # Письма: на бесплатном Render SMTP-порты закрыты, поэтому Brevo (HTTP API,
-      # 300 писем в день бесплатно). MAIL_FROM — подтверждённый в Brevo отправитель,
-      # например "FlowEdu <you@gmail.com>".
+      # Письма: на бесплатном Render SMTP-порты закрыты, поэтому HTTP API — Brevo
+      # (300 писем в день бесплатно) или Mailjet (6000 в месяц). Задайте ключи одного из них.
+      # MAIL_FROM — подтверждённый там отправитель, например "FlowEdu <you@gmail.com>".
       - key: BREVO_API_KEY
+        sync: false
+      - key: MAILJET_API_KEY
+        sync: false
+      - key: MAILJET_SECRET_KEY
         sync: false
       - key: MAIL_FROM
         sync: false

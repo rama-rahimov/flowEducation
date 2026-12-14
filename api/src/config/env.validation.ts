@@ -37,6 +37,14 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  MAILJET_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  MAILJET_SECRET_KEY?: string;
+
+  @IsOptional()
+  @IsString()
   MAIL_HOST?: string;
 
   @IsOptional()
