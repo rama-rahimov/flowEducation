@@ -11,6 +11,13 @@
 
 ---
 
+## 2026-12-14 — Хранилище медиа в Cloudinary
+- Новый драйвер `STORAGE_DRIVER=cloudinary` в `StorageService`: загрузка и удаление через подписанные запросы REST API Cloudinary (без SDK), выдача файла — редирект на `res.cloudinary.com`. Public id = ключ без расширения, картинки и видео — свои resource type. Раньше поддерживались только S3 и локальная папка, поэтому на Render без `S3_*` файлы лежали на временном диске и пропадали.
+- Настройка: `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>` (или `CLOUDINARY_CLOUD_NAME`/`_API_KEY`/`_API_SECRET`). Без `STORAGE_DRIVER` Cloudinary выбирается сам, если нет `S3_BUCKET`. Бесплатный план: картинки до 10 МБ, видео до 100 МБ (`MEDIA_MAX_VIDEO_MB=100`).
+- Файлы, которые уже пропали с диска Render, не вернуть; картинки из поиска восстанавливаются сами (см. запись от 2026-12-12).
+- Затронутые файлы: `api/src/media/storage.service.ts`, `api/src/media/media.config.ts`, `api/src/config/env.validation.ts`, `.env.example`, `render.yaml`, `CLAUDE.md`, `README.md`.
+- Проверено: `tsc --noEmit` для api; подпись совпадает с примером из документации Cloudinary. С реальным аккаунтом Cloudinary не проверялось. Новые переменные .env: `CLOUDINARY_URL` (и альтернативные `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`).
+
 ## 2026-12-12 — Карточка «Add material» нужного размера; картинки из поиска не пропадают
 - My materials: карточка «Add material» всегда высотой с карточку материала (обложка 3:4 + текст), даже когда материалов нет. Сделано через container query units (`cqw`) у `.flow-material-create`.
 - Пустые картинки в Media Library: при `STORAGE_DRIVER=local` (на Render, если не заданы `S3_*`) файлы лежат на временном диске и пропадают при деплое или перезапуске, а записи в БД остаются. Теперь `GET /media/:id/file` проверяет, есть ли файл (`StorageService.exists`), и для картинки из поиска (Openverse/Pexels) заново скачивает её у провайдера в тот же ключ (`MediaService.restoreFromSource`; параллельные запросы качают один раз). Загруженные вручную и AI-картинки так не восстановить, для них по-прежнему нужен S3.

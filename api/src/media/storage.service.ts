@@ -1,16 +1,19 @@
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
-import { createReadStream, promises as fs } from 'node:fs';
+import { createReadStream, openAsBlob, promises as fs } from 'node:fs';
 import * as http from 'node:http';
 import * as https from 'node:https';
 import { dirname, join, normalize, sep } from 'node:path';
 import type { Request, Response } from 'express';
+import { ACCEPTED } from './file-signature.js';
 import { MediaConfig } from './media.config.js';
 
 /**
  * Object storage for media files.
  *  - "s3": any S3-compatible storage (AWS S3, Cloudflare R2, Yandex Object Storage,
  *    MinIO...). Requests are signed with AWS Signature V4, no SDK needed.
+ *  - "cloudinary": a Cloudinary account (signed REST uploads, no SDK needed). Files are
+ *    delivered from Cloudinary's public CDN URLs.
  *  - "local": a folder on the API server, for local development only.
  */
 @Injectable()
@@ -19,8 +22,9 @@ export class StorageService {
 
   constructor(private readonly config: MediaConfig) {
     if (config.storageDriver === 'local' && process.env.NODE_ENV === 'production') {
-      this.logger.warn('STORAGE_DRIVER=local in production: media files are kept on the API server disk. Configure S3_* for object storage.');
+      this.logger.warn('STORAGE_DRIVER=local in production: media files are kept on the API server disk. Configure S3_* or CLOUDINARY_URL for object storage.');
     }
+    if (config.storageDriver === 'cloudinary') this.assertCloudinary();
   }
 
   get driver() {
@@ -32,6 +36,13 @@ export class StorageService {
       const target = this.localPath(key);
       await fs.mkdir(dirname(target), { recursive: true });
       await fs.copyFile(filePath, target);
+      return;
+    }
+    if (this.driver === 'cloudinary') {
+      const { publicId } = cloudinaryAsset(key);
+      const form = this.cloudinaryForm({ public_id: publicId, overwrite: 'true' });
+      form.append('file', await openAsBlob(filePath, { type: contentType }));
+      await this.cloudinaryCall(key, 'upload', form);
       return;
     }
     const url = this.presign('PUT', key, 900);
@@ -58,6 +69,11 @@ export class StorageService {
       await fs.rm(this.localPath(key), { force: true });
       return;
     }
+    if (this.driver === 'cloudinary') {
+      const { publicId } = cloudinaryAsset(key);
+      await this.cloudinaryCall(key, 'destroy', this.cloudinaryForm({ public_id: publicId, invalidate: 'true' }));
+      return;
+    }
     const status = await this.send('DELETE', this.presign('DELETE', key, 300), {});
     if (status >= 300 && status !== 404) {
       throw new ServiceUnavailableException(`Object storage refused to delete the file (HTTP ${status}).`);
@@ -66,6 +82,13 @@ export class StorageService {
 
   /** Sends the file to the client: a redirect to a signed URL (S3) or a ranged stream (local). */
   async serve(key: string, contentType: string, request: Request, response: Response) {
+    if (this.driver === 'cloudinary') {
+      const { cloudName } = this.assertCloudinary();
+      const { publicId, resourceType, ext } = cloudinaryAsset(key);
+      response.setHeader('Cache-Control', 'private, max-age=86400');
+      response.redirect(302, `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/${resourceType}/upload/${encodeKey(publicId)}${ext ? `.${ext}` : ''}`);
+      return;
+    }
     if (this.driver === 's3') {
       const { publicBaseUrl, urlTtlSeconds } = this.config.s3;
       const target = publicBaseUrl
@@ -111,6 +134,52 @@ export class StorageService {
     const target = normalize(join(root, ...key.split('/')));
     if (!target.startsWith(root + sep)) throw new NotFoundException('File not found');
     return target;
+  }
+
+  private assertCloudinary() {
+    const account = this.config.cloudinary;
+    if (!account.cloudName || !account.apiKey || !account.apiSecret) {
+      throw new ServiceUnavailableException('Cloudinary is not configured (CLOUDINARY_URL).');
+    }
+    return account;
+  }
+
+  /** Form fields of a signed Cloudinary API call (signature = SHA-1 of sorted params + secret). */
+  private cloudinaryForm(params: Record<string, string>) {
+    const { apiKey, apiSecret } = this.assertCloudinary();
+    const signed: Record<string, string> = { ...params, timestamp: String(Math.floor(Date.now() / 1000)) };
+    const toSign = Object.keys(signed)
+      .sort()
+      .map((name) => `${name}=${signed[name]}`)
+      .join('&');
+    const form = new FormData();
+    Object.entries(signed).forEach(([name, value]) => form.append(name, value));
+    form.append('api_key', apiKey);
+    form.append('signature', createHash('sha1').update(toSign + apiSecret).digest('hex'));
+    return form;
+  }
+
+  private async cloudinaryCall(key: string, action: 'upload' | 'destroy', form: FormData) {
+    const { cloudName } = this.assertCloudinary();
+    const { resourceType } = cloudinaryAsset(key);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/${action}`, {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(10 * 60 * 1000),
+      });
+    } catch (error) {
+      this.logger.error(`Cloudinary ${action} failed: ${(error as Error).message}`);
+      throw new ServiceUnavailableException('Cloudinary is not reachable.');
+    }
+    const body = (await response.json().catch(() => ({}))) as { error?: { message?: string }; result?: string };
+    if (!response.ok) {
+      const message = body.error?.message ?? `HTTP ${response.status}`;
+      this.logger.error(`Cloudinary ${action} of ${key} rejected: ${message}`);
+      throw new ServiceUnavailableException(`Cloudinary rejected the ${action === 'upload' ? 'upload' : 'deletion'}: ${message}`);
+    }
+    return body;
   }
 
   private assertS3() {
@@ -191,4 +260,13 @@ function encodeRfc3986(value: string) {
 
 function encodeKey(key: string) {
   return key.split('/').map(encodeRfc3986).join('/');
+}
+
+/** Cloudinary keeps the extension apart from the public id, and images apart from videos. */
+function cloudinaryAsset(key: string) {
+  const match = /^(.*)\.([A-Za-z0-9]+)$/.exec(key);
+  const publicId = match ? match[1] : key;
+  const ext = match ? match[2].toLowerCase() : '';
+  const resourceType = ACCEPTED.video.extensions.includes(ext) ? 'video' : 'image';
+  return { publicId, ext, resourceType };
 }

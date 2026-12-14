@@ -34,10 +34,33 @@ export class MediaConfig {
     return num(this.get('MEDIA_ORPHAN_GRACE_HOURS'), 168);
   }
 
-  get storageDriver(): 'local' | 's3' {
+  get storageDriver(): 'local' | 's3' | 'cloudinary' {
     const driver = (this.get('STORAGE_DRIVER') ?? '').toLowerCase();
-    if (driver === 's3' || driver === 'local') return driver;
-    return this.get('S3_BUCKET') ? 's3' : 'local';
+    if (driver === 's3' || driver === 'local' || driver === 'cloudinary') return driver;
+    if (this.get('S3_BUCKET')) return 's3';
+    return this.cloudinary.cloudName ? 'cloudinary' : 'local';
+  }
+
+  /**
+   * Cloudinary account: either CLOUDINARY_URL (cloudinary://<api_key>:<api_secret>@<cloud_name>,
+   * as shown in the Cloudinary console) or the three separate variables.
+   */
+  get cloudinary() {
+    let cloudName = this.get('CLOUDINARY_CLOUD_NAME') ?? '';
+    let apiKey = this.get('CLOUDINARY_API_KEY') ?? '';
+    let apiSecret = this.get('CLOUDINARY_API_SECRET') ?? '';
+    const url = this.get('CLOUDINARY_URL');
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        cloudName = cloudName || parsed.hostname;
+        apiKey = apiKey || decodeURIComponent(parsed.username);
+        apiSecret = apiSecret || decodeURIComponent(parsed.password);
+      } catch {
+        // Invalid URL: the separate variables (if any) are used.
+      }
+    }
+    return { cloudName, apiKey, apiSecret };
   }
 
   get localDir() {

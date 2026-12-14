@@ -108,6 +108,22 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  CLOUDINARY_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  CLOUDINARY_CLOUD_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  CLOUDINARY_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  CLOUDINARY_API_SECRET?: string;
+
+  @IsOptional()
+  @IsString()
   S3_ENDPOINT?: string;
 
   @IsOptional()

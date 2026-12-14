@@ -60,7 +60,7 @@ In the material builder every section and every exercise has an **Images and vid
 - Images: upload from the device, search openly licensed images (Openverse, optionally Pexels) or generate with AI (OpenAI Images API). Author, license and source are kept and shown under the image.
 - Video: upload a file or paste a YouTube link (checked through YouTube oEmbed and played with the embedded YouTube player; the video is never downloaded).
 - **Media Library** (Materials → Media Library) keeps images and videos in separate tabs. Saving to the library is optional: the `Save to Media Library` switch is off by default.
-- Files live in object storage (`STORAGE_DRIVER=s3`, any S3-compatible service) or, for development, in a local folder (`STORAGE_DRIVER=local`). PostgreSQL keeps only metadata: `media_assets` (one row per physical file or YouTube video) and `media_usages` (which material uses which file).
+- Files live in object storage (`STORAGE_DRIVER=s3`, any S3-compatible service) or Cloudinary (`STORAGE_DRIVER=cloudinary`, `CLOUDINARY_URL`), or, for development, in a local folder (`STORAGE_DRIVER=local`). PostgreSQL keeps only metadata: `media_assets` (one row per physical file or YouTube video) and `media_usages` (which material uses which file).
 - Removing a file from the library never breaks lessons: a file is deleted from storage only when it is not in the library, no material uses it, and `MEDIA_ORPHAN_GRACE_HOURS` have passed.
 - All settings are in `.env.example` (limits, storage, `PEXELS_API_KEY`, `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL`). Put keys in the root `.env`; the API logs at startup whether AI image generation is on. For production, where TypeORM `synchronize` is off, run `api/src/database/sql/2026-12-04-media-library.sql` once.
 

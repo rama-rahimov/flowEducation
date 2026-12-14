@@ -34,7 +34,10 @@ services:
         sync: false
       - key: MAIL_PASSWORD
         sync: false
-      # Диск Render временный: без S3 (S3_BUCKET) загруженные файлы пропадут при деплое.
+      # Диск Render временный: без S3 (S3_BUCKET) или Cloudinary (CLOUDINARY_URL)
+      # загруженные файлы пропадут при деплое. Для бесплатного Cloudinary: MEDIA_MAX_VIDEO_MB=100.
+      - key: CLOUDINARY_URL
+        sync: false
       - key: S3_ENDPOINT
         sync: false
       - key: S3_REGION

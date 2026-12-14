@@ -27,7 +27,7 @@ FlowEdu — платформа для изучения языков. Учите�
 - `npm run migration:generate --workspace api -- src/database/migrations/<Имя>` — сгенерировать миграцию по изменениям сущностей; `migration:run`, `migration:revert`, `migration:show` — применить/откатить/посмотреть (БД из `.env`).
 - `npm run build` — собирает api и затем Next.js.
 - Переменные окружения лежат в корневом `.env` (шаблон — `.env.example`). Их проверяет `api/src/config/env.validation.ts`; обязательна только `JWT_SECRET`.
-- Деплой на Render описан в `render.yaml` (Blueprint): сборка `npm ci --include=dev && npm run build`, один сервис запускает `npm start` (web + api), health check `/api/health`. Без `synchronize` API при старте сам применяет новые миграции (`migrationsRun`). `WEB_ORIGIN` = публичный URL сервиса; медиа — только через S3 (диск Render временный). Render задаёт `PORT` для Next.js; API `PORT` не использует и слушает `API_PORT`, иначе порт из `API_URL`, иначе 3001. `npm start` (concurrently `--kill-others-on-fail`) гасит оба процесса, если один упал. Node закреплён на 22 (`.node-version`, `engines`). Переменные задаются в Environment сервиса: `.env` в git не попадает.
+- Деплой на Render описан в `render.yaml` (Blueprint): сборка `npm ci --include=dev && npm run build`, один сервис запускает `npm start` (web + api), health check `/api/health`. Без `synchronize` API при старте сам применяет новые миграции (`migrationsRun`). `WEB_ORIGIN` = публичный URL сервиса; медиа — только через S3 или Cloudinary (`CLOUDINARY_URL`; диск Render временный). Render задаёт `PORT` для Next.js; API `PORT` не использует и слушает `API_PORT`, иначе порт из `API_URL`, иначе 3001. `npm start` (concurrently `--kill-others-on-fail`) гасит оба процесса, если один упал. Node закреплён на 22 (`.node-version`, `engines`). Переменные задаются в Environment сервиса: `.env` в git не попадает.
 
 ## Как устроены запросы
 - Браузер не обращается к API напрямую. Он ходит в Next.js `/api/*` → [src/app/api/[...slug]/route.js](src/app/api/[...slug]/route.js), который проксирует запрос в `API_URL/api/*`.
@@ -49,7 +49,7 @@ FlowEdu — платформа для изучения языков. Учите�
 | `chat` | `/conversations/*` | личные, групповые и support-чаты; редактирование в течение 5 минут, удаление «для всех» и «для себя», очистка, прочтения, ответы |
 | `calls` | `/classes/*`, `/calls/*` | CRUD классов и участников, `GET /classes/roster` (студенты учителя с доступом и классами), звонки; LiveKit выключен через `LIVEKIT_ENABLED` |
 | `materials` | `/materials`, `/admin/materials`, `/boards` | материалы учителя, каталог админа, доски |
-| `media` | `/media/*` | загрузка в S3 или локальную папку, поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
+| `media` | `/media/*` | загрузка в S3, Cloudinary или локальную папку (`STORAGE_DRIVER`), поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
 | `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя; ДЗ и их проверка |
 | `mail` | — | Gmail SMTP; без учётных данных письма только пишутся в лог |
 | `health` | `/health` | — |
