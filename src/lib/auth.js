@@ -1,8 +1,13 @@
 import { cookies } from 'next/headers';
 import { API_URL } from './api';
+import { TOKEN_COOKIE } from './session';
 
-export const TOKEN_COOKIE = 'flowedu_token';
+export { REFRESH_COOKIE, TOKEN_COOKIE } from './session';
 
+/**
+ * The signed-in user for server components. An expired access token was already
+ * renewed by src/proxy.js before rendering, so the cookie here is fresh.
+ */
 export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(TOKEN_COOKIE)?.value;

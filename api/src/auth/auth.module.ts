@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Entitlement } from '../database/entities/access.entity.js';
+import { ActivationToken, UserSession } from '../database/entities/auth.entity.js';
+import { User } from '../database/entities/user.entity.js';
 import { PasswordResetToken } from '../database/entities/password-reset.entity.js';
 import {
   StudentProfile,
@@ -11,13 +13,17 @@ import {
 import { MailModule } from '../mail/mail.module.js';
 import { ProfilesModule } from '../profiles/profiles.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { ActivationService } from './activation.service.js';
+import { AdminUsersController } from './admin-users.controller.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { InvitationService } from './invitation.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { PasswordService } from './password.service.js';
+import { RateLimitGuard } from './rate-limit.guard.js';
 import { RolesGuard } from './roles.guard.js';
+import { ACCESS_TOKEN_TTL_SECONDS, SessionService } from './session.service.js';
 
 @Module({
   imports: [
@@ -26,6 +32,9 @@ import { RolesGuard } from './roles.guard.js';
       StudentProfile,
       Entitlement,
       PasswordResetToken,
+      ActivationToken,
+      UserSession,
+      User,
     ]),
     UsersModule,
     ProfilesModule,
@@ -35,11 +44,12 @@ import { RolesGuard } from './roles.guard.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '7d' },
+        // Access tokens: 15 minutes (see SessionService); refresh tokens live in user_sessions.
+        signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AdminUsersController],
   providers: [
     AuthService,
     InvitationService,
@@ -47,7 +57,10 @@ import { RolesGuard } from './roles.guard.js';
     PasswordService,
     JwtAuthGuard,
     RolesGuard,
+    RateLimitGuard,
+    SessionService,
+    ActivationService,
   ],
-  exports: [AuthService, JwtAuthGuard],
+  exports: [AuthService, JwtAuthGuard, SessionService],
 })
 export class AuthModule {}

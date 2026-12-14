@@ -18,6 +18,16 @@ export interface UserPreferences {
   notifications?: { browser?: boolean; sound?: boolean };
 }
 
+/**
+ * Account state. A student invited by a teacher exists from the start but stays
+ * pending (no password) until they open the activation link and choose one.
+ */
+export enum UserStatus {
+  PENDING_ACTIVATION = 'pending_activation',
+  ACTIVE = 'active',
+  BLOCKED = 'blocked',
+}
+
 export enum UserRole {
   STUDENT = 1,
   TEACHER = 2,
@@ -32,8 +42,23 @@ export class User {
   @Column({ unique: true })
   email!: string;
 
-  @Column()
-  passwordHash!: string;
+  /** Null while the account waits for activation. */
+  @Column({ type: 'varchar', nullable: true })
+  passwordHash!: string | null;
+
+  @Column({ type: 'varchar', length: 32, default: UserStatus.ACTIVE })
+  status!: UserStatus;
+
+  /** When the student set their own password through the activation link. */
+  @Column({ type: 'timestamp', nullable: true })
+  activatedAt?: Date | null;
+
+  /** The first successful sign-in with email and password (not the activation itself). */
+  @Column({ type: 'timestamp', nullable: true })
+  firstLoginAt?: Date | null;
+
+  @Column({ type: 'timestamp', nullable: true })
+  lastLoginAt?: Date | null;
 
   @Column({ type: 'int', default: UserRole.STUDENT })
   role!: UserRole;

@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ROLE, homePathFor } from '@/lib/roles';
+import { rememberEmail, takeRememberedEmail } from '@/lib/prefill';
 
 /** Sign-in form, or the teacher sign-up form (students are invited by their teacher). */
 export default function AuthForm({ mode, title }) {
@@ -12,14 +13,22 @@ export default function AuthForm({ mode, title }) {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState('');
   const [loading, setLoading] = useState(false);
 
   const isRegister = mode === 'register';
+
+  // Filled in after activation (kept out of the URL on purpose).
+  useEffect(() => {
+    const remembered = takeRememberedEmail();
+    if (remembered) setEmail(remembered);
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setLoading(true);
     setError('');
+    setErrorCode('');
 
     const payload = { email, password };
     if (isRegister) {
@@ -37,6 +46,7 @@ export default function AuthForm({ mode, title }) {
 
       if (!response.ok) {
         setError(data.message ?? 'Something went wrong');
+        setErrorCode(data.code ?? '');
         setLoading(false);
         return;
       }
@@ -53,7 +63,18 @@ export default function AuthForm({ mode, title }) {
     <form onSubmit={handleSubmit} className="flow-card p-4 p-md-5">
       <h1 className="h2 mb-4">{title ?? (isRegister ? 'Create a teacher account' : 'Sign in')}</h1>
 
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+          {errorCode === 'ACCOUNT_NOT_ACTIVATED' && (
+            <div className="mt-2">
+              <Link href="/activate" className="alert-link" onClick={() => rememberEmail(email)}>
+                Send me a new activation link
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       {isRegister && (
         <>

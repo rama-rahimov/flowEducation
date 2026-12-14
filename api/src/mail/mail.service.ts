@@ -88,7 +88,12 @@ export class MailService implements MailSender {
       }
       return;
     }
-    this.logger.warn(`[mail:log] To: ${message.to}\nSubject: ${message.subject}\n${message.text}`);
+    // Local development needs the links from the log; in production one-time tokens are hidden.
+    const text =
+      process.env.NODE_ENV === 'production'
+        ? message.text.replace(/([?&]token=)[^\s&]+/g, '$1[hidden]')
+        : message.text;
+    this.logger.warn(`[mail:log] To: ${message.to}\nSubject: ${message.subject}\n${text}`);
   }
 
   private async sendBrevo(message: MailMessage) {

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import type { AuthPayload } from '../auth/jwt-auth.guard.js';
+import { revokedAccess } from '../auth/revoked-access.js';
 
 // Same cookie the Next.js app sets on login (src/lib/auth.js). The browser
 // reaches this gateway through the Next.js /socket.io rewrite, so the httpOnly
@@ -71,6 +72,7 @@ export class ChatGateway implements OnGatewayConnection {
 
     try {
       const payload = await this.jwt.verifyAsync<AuthPayload>(token);
+      if (revokedAccess.isRevoked(payload)) throw new Error('revoked');
       client.data.userId = payload.sub;
       await client.join(this.userRoom(payload.sub));
       client.emit(CHAT_EVENTS.ready, { at: new Date().toISOString() });

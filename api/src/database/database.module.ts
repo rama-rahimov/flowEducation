@@ -9,6 +9,7 @@ import {
   TeacherPlan,
   TeacherSubscription,
 } from './entities/billing.entity.js';
+import { ActivationToken, UserSession } from './entities/auth.entity.js';
 import { CallSession } from './entities/call.entity.js';
 import {
   Conversation,
@@ -86,6 +87,8 @@ const entities = [
   ConversationClear,
   CallSession,
   PasswordResetToken,
+  ActivationToken,
+  UserSession,
   MediaAsset,
   MediaUsage,
   ClassMaterial,

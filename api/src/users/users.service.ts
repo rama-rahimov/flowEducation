@@ -35,4 +35,15 @@ export class UsersService {
   update(user: User) {
     return this.users.save(user);
   }
+
+  /** firstLoginAt is set once, lastLoginAt on every successful sign-in. */
+  async recordLogin(userId: string, at: Date) {
+    await this.users
+      .createQueryBuilder()
+      .update(User)
+      .set({ firstLoginAt: () => 'COALESCE("firstLoginAt", :at)', lastLoginAt: at })
+      .where('id = :userId', { userId })
+      .setParameter('at', at)
+      .execute();
+  }
 }

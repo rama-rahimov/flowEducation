@@ -131,6 +131,9 @@ export class CallsService {
       id: string;
       name: string;
       email: string;
+      /** pending_activation | active | blocked */
+      accountStatus: string;
+      lastLoginAt: Date | null;
       classes: { id: string; name: string }[];
       access: {
         mode: string;
@@ -144,7 +147,15 @@ export class CallsService {
     const rowFor = (user: User) => {
       let row = rows.get(user.id);
       if (!row) {
-        row = { id: user.id, name: this.studentDisplayName(user), email: user.email, classes: [], access: null };
+        row = {
+          id: user.id,
+          name: this.studentDisplayName(user),
+          email: user.email,
+          accountStatus: user.status,
+          lastLoginAt: user.lastLoginAt ?? null,
+          classes: [],
+          access: null,
+        };
         rows.set(user.id, row);
       }
       return row;

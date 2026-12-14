@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { API_URL } from '@/lib/api';
-import { TOKEN_COOKIE } from '@/lib/auth';
+import { TOKEN_COOKIE, clientHeaders } from '@/lib/session';
 
 async function proxy(request, context) {
   const { slug } = await context.params;
@@ -14,6 +14,8 @@ async function proxy(request, context) {
     method,
     headers: {
       'Content-Type': 'application/json',
+      // Client address and browser, for the API's rate limits and session list.
+      ...clientHeaders(request),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body,

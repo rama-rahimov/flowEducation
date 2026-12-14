@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { API_URL } from '@/lib/api';
-import { TOKEN_COOKIE } from '@/lib/auth';
+import { clientHeaders, setSessionCookies } from '@/lib/session';
 
+/** Teacher sign-up signs in at once: the API returns an access + refresh token pair, stored in httpOnly cookies. */
 export async function POST(request) {
   try {
     const body = await request.json();
 
     const upstream = await fetch(`${API_URL}/api/auth/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...clientHeaders(request) },
       body: JSON.stringify(body),
       cache: 'no-store',
     });
@@ -20,14 +21,7 @@ export async function POST(request) {
     }
 
     const response = NextResponse.json({ user: data.user });
-    response.cookies.set(TOKEN_COOKIE, data.accessToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
+    setSessionCookies(response.cookies, data);
     return response;
   } catch {
     return NextResponse.json({ message: 'API unavailable' }, { status: 502 });

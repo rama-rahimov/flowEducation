@@ -3,7 +3,7 @@ import PublicHeader from '@/components/landing/PublicHeader';
 import { ENTRY_ROLES } from '@/lib/roles';
 
 const TEACHER_FEATURES = [
-  { icon: 'fa-users', title: 'Classes and students', text: 'Group and one-to-one classes. Invite students by email: they get their password in the invitation.' },
+  { icon: 'fa-users', title: 'Classes and students', text: 'Group and one-to-one classes. Invite students by email: they activate the account and choose their own password.' },
   { icon: 'fa-layer-group', title: 'Lesson builder', text: 'Lessons made of sections and exercises: words, matching, fill in the blanks, word order, speaking cards, with images and video.' },
   { icon: 'fa-book', title: 'Materials catalog', text: 'Ready-made materials from the FlowEdu team. Copy one to your materials and change it as you like.' },
   { icon: 'fa-calendar-days', title: 'Schedule', text: 'Plan lessons for each class and see your day at a glance.' },
@@ -23,7 +23,7 @@ const STUDENT_FEATURES = [
 const STEPS = [
   { title: 'The teacher signs up', text: 'Create a teacher account in a minute.' },
   { title: 'Prepare classes and lessons', text: 'Make a class, build lessons or take them from the catalog.' },
-  { title: 'Invite students', text: 'Students get an email with their password and start learning.' },
+  { title: 'Invite students', text: 'Students get an activation link by email, choose a password and start learning.' },
 ];
 
 function RoleCard({ item }) {

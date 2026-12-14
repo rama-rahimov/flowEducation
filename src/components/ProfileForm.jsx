@@ -7,6 +7,7 @@ import { COUNTRIES } from '@/lib/countries';
 import { TIMEZONES } from '@/lib/timezones';
 import { planLabel } from '@/lib/plan';
 import Avatar from '@/components/Avatar';
+import SessionsCard from '@/components/SessionsCard';
 
 function fullName(user) {
   return [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
@@ -244,7 +245,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
     try {
       await patchJson('/api/auth/me', { password: passwords.next, currentPassword: passwords.current });
       setPasswords({ current: '', next: '', confirm: '' });
-      showNotice('Password changed.');
+      showNotice('Password changed. Other devices were signed out.');
     } catch (requestError) {
       setPasswordError(requestError.message);
     } finally {
@@ -481,6 +482,8 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
           </button>
         </div>
       </form>
+
+      <SessionsCard />
 
       {isStudent && (
         <div className="flow-card p-4 mt-3">

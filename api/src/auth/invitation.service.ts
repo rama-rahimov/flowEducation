@@ -1,10 +1,9 @@
 import {
   ConflictException,
   ForbiddenException,
-  Inject,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { AccessMode } from '../database/entities/billing.entity.js';
@@ -14,52 +13,55 @@ import {
   EntitlementStatus,
 } from '../database/entities/access.entity.js';
 import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
-import { User, UserRole } from '../database/entities/user.entity.js';
-import { MAIL_SENDER, MailSender } from '../mail/mail-sender.js';
-import { renderMail } from '../mail/mail-template.js';
+import { User, UserRole, UserStatus } from '../database/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { ActivationService } from './activation.service.js';
 import { InviteStudentDto } from './dto/invite-student.dto.js';
-import { PasswordService } from './password.service.js';
 
 @Injectable()
 export class InvitationService {
   constructor(
     private readonly users: UsersService,
-    private readonly passwords: PasswordService,
+    private readonly activation: ActivationService,
     private readonly dataSource: DataSource,
-    private readonly config: ConfigService,
-    @Inject(MAIL_SENDER) private readonly mail: MailSender,
     @InjectRepository(TeacherProfile)
     private readonly teachers: Repository<TeacherProfile>,
+    @InjectRepository(Entitlement)
+    private readonly entitlements: Repository<Entitlement>,
   ) {}
 
+  /**
+   * Creates the student's account right away (status pending_activation, no
+   * password) linked to this teacher, and emails a 24-hour activation link.
+   * Inviting the same email again resends the link instead of creating a duplicate.
+   */
   async invite(teacherUserId: string, dto: InviteStudentDto) {
     const email = dto.email.trim().toLowerCase();
     const name = dto.name.trim();
+    const teacher = await this.teacherFor(teacherUserId);
 
-    if (await this.users.findByEmail(email)) {
-      throw new ConflictException('Email already registered');
+    const existing = await this.users.findByEmail(email);
+    if (existing) {
+      const ownPending =
+        existing.role === UserRole.STUDENT &&
+        existing.status === UserStatus.PENDING_ACTIVATION &&
+        (await this.isLinked(teacher, existing.id));
+      if (!ownPending) throw new ConflictException('Email already registered');
+
+      const { expiresAt } = await this.activation.issue(existing, 'invitation', {
+        teacherName: teacherName(teacher),
+      });
+      return this.summary(existing, 'Invitation resent', expiresAt);
     }
 
-    const teacher = await this.teachers.findOne({
-      where: { user: { id: teacherUserId } },
-      relations: { user: true },
-    });
-
-    if (!teacher) {
-      throw new ForbiddenException('Only teachers can invite students');
-    }
-
-    const password = this.passwords.generate();
-    const passwordHash = await this.passwords.hash(password);
-
-    // The account is saved only if the email with the password was sent: otherwise
-    // the transaction rolls back and the teacher can simply try again.
-    const user = await this.dataSource.transaction(async (manager) => {
+    // Saved only if the email went out: otherwise the transaction rolls back and
+    // the teacher can simply try again.
+    const result = await this.dataSource.transaction(async (manager) => {
       const created = await manager.save(
         manager.create(User, {
           email,
-          passwordHash,
+          passwordHash: null,
+          status: UserStatus.PENDING_ACTIVATION,
           role: UserRole.STUDENT,
           displayName: name,
           timezone: dto.timezone,
@@ -78,43 +80,62 @@ export class InvitationService {
           accessSource: AccessSource.TEACHER_MANUAL,
         }),
       );
-
-      await this.mail.send({
-        to: email,
-        subject: `${teacherName(teacher)} invited you to FlowEdu`,
-        ...this.invitationMail(name, email, password, teacherName(teacher)),
-      });
-      return created;
+      const { expiresAt } = await this.activation.issue(
+        created,
+        'invitation',
+        { teacherName: teacherName(teacher) },
+        manager,
+      );
+      return { created, expiresAt };
     });
 
-    return {
-      id: user.id,
-      name,
-      email,
-      timezone: dto.timezone,
-      status: 'Invited',
-    };
+    return this.summary(result.created, 'Invited', result.expiresAt);
   }
 
-  private invitationMail(name: string, email: string, password: string, teacher: string) {
-    const origin = (this.config.get<string>('WEB_ORIGIN') ?? 'http://localhost:3000').replace(/\/+$/, '');
-    return renderMail({
-      title: 'Your student account is ready',
-      greeting: `Hello ${name},`,
-      paragraphs: [
-        `${teacher} invited you to FlowEdu, where you will find your lessons, words, homework and schedule.`,
-        'Sign in to your student cabinet with these details:',
-      ],
-      details: [
-        { label: 'Email', value: email },
-        { label: 'Password', value: password },
-      ],
-      button: { label: 'Sign in to FlowEdu', url: `${origin}/login?as=student` },
-      footer: [
-        'You can change the password after signing in, in Settings.',
-        'If you did not expect this email, you can ignore it.',
-      ],
+  /** "Resend invitation" from the teacher's student list. */
+  async resend(teacherUserId: string, studentUserId: string) {
+    const teacher = await this.teacherFor(teacherUserId);
+    const student = await this.users.findById(studentUserId);
+    if (!student || student.role !== UserRole.STUDENT || !(await this.isLinked(teacher, student.id))) {
+      throw new NotFoundException('Student not found');
+    }
+    if (student.status === UserStatus.ACTIVE) {
+      throw new ConflictException('This student has already activated the account.');
+    }
+    if (student.status !== UserStatus.PENDING_ACTIVATION) {
+      throw new ConflictException('This account is blocked.');
+    }
+    const { expiresAt } = await this.activation.issue(student, 'resend', {
+      teacherName: teacherName(teacher),
     });
+    return this.summary(student, 'Invitation resent', expiresAt);
+  }
+
+  private async teacherFor(teacherUserId: string) {
+    const teacher = await this.teachers.findOne({
+      where: { user: { id: teacherUserId } },
+      relations: { user: true },
+    });
+    if (!teacher) throw new ForbiddenException('Only teachers can invite students');
+    return teacher;
+  }
+
+  private async isLinked(teacher: TeacherProfile, studentUserId: string) {
+    return this.entitlements.exists({
+      where: { teacher: { id: teacher.id }, student: { user: { id: studentUserId } } },
+    });
+  }
+
+  private summary(user: User, status: string, activationExpiresAt: Date) {
+    return {
+      id: user.id,
+      name: user.displayName ?? '',
+      email: user.email,
+      timezone: user.timezone ?? null,
+      status,
+      accountStatus: UserStatus.PENDING_ACTIVATION,
+      activationExpiresAt,
+    };
   }
 }
 

@@ -31,7 +31,7 @@ export const ENTRY_ROLES = [
     text: 'Take lessons, learn words, do homework and talk to your teacher.',
     signInTitle: 'Sign in as a student',
     canRegister: false,
-    note: 'Your teacher creates your account. The invitation with your password comes by email.',
+    note: 'Your teacher creates your account. Open the activation link from the invitation email and choose your password.',
   },
 ];
 

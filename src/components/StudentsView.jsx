@@ -74,6 +74,8 @@ export default function StudentsView() {
   const [inviteError, setInviteError] = useState('');
   const [inviteLoading, setInviteLoading] = useState(false);
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [resendingId, setResendingId] = useState('');
 
   const load = useCallback(() => {
     return apiRequest('/api/classes/roster')
@@ -135,12 +137,30 @@ export default function StudentsView() {
       await load();
       setView('active');
       setQuery('');
-      setNotice(`Invitation sent to ${created.email}.`);
+      setNotice(
+        created.status === 'Invitation resent'
+          ? `${created.email} is already invited and not activated yet: a new activation link was sent.`
+          : `Invitation sent to ${created.email}.`,
+      );
       closeInvite();
     } catch (error) {
       setInviteError(error.message ?? 'Could not send the invitation');
     } finally {
       setInviteLoading(false);
+    }
+  }
+
+  async function resendInvitation(student) {
+    setActionError('');
+    setResendingId(student.id);
+    try {
+      await postJson(`/api/auth/invite/${student.id}/resend`);
+      setNotice(`A new activation link was sent to ${student.email}. It works for 24 hours.`);
+    } catch (error) {
+      setActionError(error.message ?? 'Could not resend the invitation');
+      if (error.status === 409) load();
+    } finally {
+      setResendingId('');
     }
   }
 
@@ -163,6 +183,12 @@ export default function StudentsView() {
       {notice && (
         <div className="alert alert-success py-2" role="status">
           {notice}
+        </div>
+      )}
+      {actionError && (
+        <div className="alert alert-danger py-2 d-flex justify-content-between align-items-center" role="alert">
+          <span>{actionError}</span>
+          <button type="button" className="btn-close" aria-label="Close" onClick={() => setActionError('')}></button>
         </div>
       )}
 
@@ -214,7 +240,7 @@ export default function StudentsView() {
               </button>
             }
           >
-            Invite a student by email: they get their login details, and you can add them to a class and give them access.
+            Invite a student by email: they get an activation link, and you can add them to a class and give them access.
           </EmptyState>
         ) : (
         <div className="table-responsive">
@@ -249,6 +275,12 @@ export default function StudentsView() {
                     <td>
                       <div className="fw-semibold">{student.name}</div>
                       <div className="text-secondary small">{student.email}</div>
+                      {student.accountStatus === 'pending_activation' && (
+                        <span className="badge rounded-pill bg-warning text-dark mt-1">Pending activation</span>
+                      )}
+                      {student.accountStatus === 'blocked' && (
+                        <span className="badge rounded-pill bg-danger mt-1">Blocked</span>
+                      )}
                     </td>
                     <td data-label="Classes">
                       {student.classes?.length
@@ -271,6 +303,16 @@ export default function StudentsView() {
                       </span>
                     </td>
                     <td className="text-end flow-table-stack-actions">
+                      {student.accountStatus === 'pending_activation' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary me-2"
+                          disabled={resendingId === student.id}
+                          onClick={() => resendInvitation(student)}
+                        >
+                          {resendingId === student.id ? 'Sending…' : 'Resend invite'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-secondary"
@@ -293,7 +335,7 @@ export default function StudentsView() {
         <ModalShell title="Invite student" onClose={closeInvite}>
           <form onSubmit={handleInvite} className="p-4">
             <p className="text-secondary small">
-              A student account will be created and the login details will be sent by email.
+              A student account will be created right away. The student gets an email with a link to choose a password; the link works for 24 hours.
             </p>
 
             {inviteError && <div className="alert alert-danger">{inviteError}</div>}

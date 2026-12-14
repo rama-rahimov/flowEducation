@@ -1,15 +1,19 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { PasswordResetToken } from '../database/entities/password-reset.entity.js';
+import { UserStatus } from '../database/entities/user.entity.js';
 import { MAIL_SENDER, MailSender } from '../mail/mail-sender.js';
 import { renderMail } from '../mail/mail-template.js';
 import { UsersService } from '../users/users.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { ActivationService } from './activation.service.js';
 import { PasswordService } from './password.service.js';
+import { revokedAccess } from './revoked-access.js';
+import { SessionService } from './session.service.js';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 
@@ -19,6 +23,8 @@ export class PasswordResetService {
     private readonly users: UsersService,
     private readonly passwords: PasswordService,
     private readonly config: ConfigService,
+    private readonly sessions: SessionService,
+    private readonly activation: ActivationService,
     @Inject(MAIL_SENDER) private readonly mail: MailSender,
     @InjectRepository(PasswordResetToken)
     private readonly tokens: Repository<PasswordResetToken>,
@@ -28,7 +34,16 @@ export class PasswordResetService {
     const email = dto.email.trim().toLowerCase();
     const user = await this.users.findByEmail(email);
 
-    if (!user) return { message: 'If the email exists, a reset link has been sent.' };
+    const generic = { message: 'If the email exists, a reset link has been sent.' };
+    if (!user || user.status === UserStatus.BLOCKED) return generic;
+
+    // A student who never activated has no password to reset: send the activation link again.
+    if (user.status === UserStatus.PENDING_ACTIVATION) {
+      await this.activation.issue(user, 'resend').catch((error: unknown) => {
+        if (!(error instanceof HttpException && error.getStatus() === 429)) throw error;
+      });
+      return generic;
+    }
 
     await this.tokens.update(
       { user: { id: user.id }, usedAt: IsNull() },
@@ -62,7 +77,7 @@ export class PasswordResetService {
       }),
     });
 
-    return { message: 'If the email exists, a reset link has been sent.' };
+    return generic;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -72,7 +87,12 @@ export class PasswordResetService {
       relations: { user: true },
     });
 
-    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+    if (
+      !record ||
+      record.usedAt ||
+      record.expiresAt.getTime() < Date.now() ||
+      record.user.status !== UserStatus.ACTIVE
+    ) {
       throw new BadRequestException('This reset link is invalid or expired');
     }
 
@@ -82,6 +102,10 @@ export class PasswordResetService {
 
     record.usedAt = new Date();
     await this.tokens.save(record);
+
+    // Whoever knew the old password is signed out everywhere.
+    await this.sessions.revokeAll(user.id, 'password_changed');
+    revokedAccess.revokeUser(user.id);
 
     // Only a notice: the password is already changed, so a mail error must not fail the request.
     await this.mail
