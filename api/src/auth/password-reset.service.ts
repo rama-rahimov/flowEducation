@@ -5,6 +5,7 @@ import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { PasswordResetToken } from '../database/entities/password-reset.entity.js';
 import { MAIL_SENDER, MailSender } from '../mail/mail-sender.js';
+import { renderMail } from '../mail/mail-template.js';
 import { UsersService } from '../users/users.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
@@ -49,16 +50,16 @@ export class PasswordResetService {
     await this.mail.send({
       to: email,
       subject: 'Choose a new FlowEdu password',
-      text: [
-        'Hello,',
-        '',
-        'We received a request to reset your FlowEdu password.',
-        `Choose a new password here: ${resetUrl}`,
-        'This link works for one hour and can be used once.',
-        'If you did not request this, you can ignore this email.',
-        '',
-        'FlowEdu',
-      ].join('\n'),
+      ...renderMail({
+        title: 'Reset your password',
+        greeting: 'Hello,',
+        paragraphs: ['We received a request to reset your FlowEdu password.'],
+        button: { label: 'Choose a new password', url: resetUrl },
+        footer: [
+          'This link works for one hour and can be used once.',
+          'If you did not request this, you can ignore this email.',
+        ],
+      }),
     });
 
     return { message: 'If the email exists, a reset link has been sent.' };
@@ -82,18 +83,19 @@ export class PasswordResetService {
     record.usedAt = new Date();
     await this.tokens.save(record);
 
-    await this.mail.send({
-      to: user.email,
-      subject: 'Your FlowEdu password was changed',
-      text: [
-        'Hello,',
-        '',
-        'Your FlowEdu password has been changed successfully.',
-        'If you did not do this, contact your teacher or support.',
-        '',
-        'FlowEdu',
-      ].join('\n'),
-    });
+    // Only a notice: the password is already changed, so a mail error must not fail the request.
+    await this.mail
+      .send({
+        to: user.email,
+        subject: 'Your FlowEdu password was changed',
+        ...renderMail({
+          title: 'Your password was changed',
+          greeting: 'Hello,',
+          paragraphs: ['Your FlowEdu password has been changed successfully.'],
+          footer: ['If you did not do this, contact your teacher or support.'],
+        }),
+      })
+      .catch(() => undefined);
 
     return { message: 'Password updated.' };
   }

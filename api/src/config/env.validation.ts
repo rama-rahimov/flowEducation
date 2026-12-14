@@ -29,6 +29,14 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  MAIL_DRIVER?: string;
+
+  @IsOptional()
+  @IsString()
+  BREVO_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
   MAIL_HOST?: string;
 
   @IsOptional()

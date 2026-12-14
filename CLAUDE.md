@@ -51,7 +51,7 @@ FlowEdu — платформа для изучения языков. Учите�
 | `materials` | `/materials`, `/admin/materials`, `/boards` | материалы учителя, каталог админа, доски |
 | `media` | `/media/*` | загрузка в S3, Cloudinary или локальную папку (`STORAGE_DRIVER`), поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
 | `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя; ДЗ и их проверка |
-| `mail` | — | Gmail SMTP; без учётных данных письма только пишутся в лог |
+| `mail` | — | Brevo (HTTP API, нужен на Render: SMTP-порты там закрыты) или SMTP (Gmail); без ключей письма только пишутся в лог. Общий шаблон — `mail-template.ts` |
 | `health` | `/health` | — |
 
 Сущности лежат в `api/src/database/entities/`, все зарегистрированы в `database.module.ts`.
