@@ -5292,6 +5292,20 @@ button.flow-word-chip:hover:not(:disabled) {
   object-fit: cover;
 }
 
+.flow-media-thumb-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--flow-muted);
+  font-size: 0.75rem;
+}
+
+.flow-media-thumb-missing i {
+  font-size: 1.4rem;
+  opacity: 0.6;
+}
+
 .flow-media-thumb-badge {
   position: absolute;
   right: 0.4rem;
@@ -5820,8 +5834,14 @@ small {
   padding: 0 1rem 1rem;
 }
 
+/* The "Add material" card is as tall as a material card (3:4 cover + text below)
+   even when it is alone in the grid. */
+.flow-material-grid > .flow-material-col {
+  container-type: inline-size;
+}
+
 .flow-material-create {
-  min-height: 100%;
+  min-height: calc(133.333cqw + 5.25rem);
   border-radius: 16px;
 }
 

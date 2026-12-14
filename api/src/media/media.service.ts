@@ -23,6 +23,7 @@ import {
   MediaUsage,
 } from '../database/entities/media.entity.js';
 import { ACCEPTED, detectFile } from './file-signature.js';
+import { ImageSearchService } from './image-search.service.js';
 import { MediaConfig } from './media.config.js';
 import { StorageService } from './storage.service.js';
 
@@ -62,12 +63,15 @@ function clip(value: unknown, max: number) {
 export class MediaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MediaService.name);
   private cleanupTimer?: NodeJS.Timeout;
+  /** Restores in progress, by storage key, so parallel requests download once. */
+  private readonly restoring = new Map<string, Promise<boolean>>();
 
   constructor(
     @InjectRepository(MediaAsset) private readonly assets: Repository<MediaAsset>,
     @InjectRepository(MediaUsage) private readonly usages: Repository<MediaUsage>,
     private readonly storage: StorageService,
     private readonly config: MediaConfig,
+    private readonly search: ImageSearchService,
   ) {}
 
   onModuleInit() {
@@ -342,7 +346,52 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   async serveFile(id: string, request: Request, response: Response) {
     const asset = await this.assets.findOne({ where: { id } }).catch(() => null);
     if (!asset || asset.deletedAt || !asset.storageKey) throw new NotFoundException('Media not found');
+    if (!(await this.storage.exists(asset.storageKey))) await this.restoreFromSource(asset);
     await this.storage.serve(asset.storageKey, asset.mimeType ?? 'application/octet-stream', request, response);
+  }
+
+  /**
+   * An image imported from image search whose file is gone (e.g. the server's temporary
+   * disk was wiped) is downloaded again from the provider into the same storage key.
+   * Uploaded and AI images cannot be restored. Returns whether the file is back.
+   */
+  private restoreFromSource(asset: MediaAsset): Promise<boolean> {
+    const key = asset.storageKey;
+    if (!key || asset.source !== MediaSource.SEARCH || !asset.provider || !asset.externalId) return Promise.resolve(false);
+    let job = this.restoring.get(key);
+    if (!job) {
+      job = this.downloadAgain(asset, key)
+        .catch((error) => {
+          this.logger.warn(`Could not restore media ${asset.id}: ${(error as Error).message}`);
+          return false;
+        })
+        .finally(() => this.restoring.delete(key));
+      this.restoring.set(key, job);
+    }
+    return job;
+  }
+
+  private async downloadAgain(asset: MediaAsset, key: string) {
+    const item = await this.search.resolveForImport(asset.provider!, asset.externalId!);
+    let data: Buffer;
+    try {
+      data = await this.downloadImage(item.downloadUrl);
+    } catch (error) {
+      if (!item.fallbackUrl) throw error;
+      data = await this.downloadImage(item.fallbackUrl);
+    }
+    const detected = detectFile(data.subarray(0, 64));
+    if (!detected || detected.type !== MediaType.IMAGE) throw new Error('the provider returned no image');
+    const path = join(UPLOAD_TMP_DIR, `${randomUUID()}.bin`);
+    await fs.mkdir(UPLOAD_TMP_DIR, { recursive: true });
+    try {
+      await fs.writeFile(path, data);
+      await this.storage.put(key, path, detected.mime, data.length);
+    } finally {
+      await fs.rm(path, { force: true }).catch(() => undefined);
+    }
+    this.logger.log(`Restored media ${asset.id} from ${asset.provider}.`);
+    return true;
   }
 
   /**

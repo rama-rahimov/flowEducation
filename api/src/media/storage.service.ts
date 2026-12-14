@@ -44,6 +44,15 @@ export class StorageService {
     }
   }
 
+  /**
+   * Whether the file is still there. Only the local driver can lose files (a temporary
+   * server disk is wiped on redeploy/restart); S3 is assumed to keep them.
+   */
+  async exists(key: string) {
+    if (this.driver !== 'local') return true;
+    return Boolean(await fs.stat(this.localPath(key)).catch(() => null));
+  }
+
   async remove(key: string) {
     if (this.driver === 'local') {
       await fs.rm(this.localPath(key), { force: true });

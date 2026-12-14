@@ -13,7 +13,16 @@ const SOURCE_LABELS = {
 };
 
 function MediaThumb({ item }) {
-  if (item.thumbnailUrl) return <img src={item.thumbnailUrl} alt="" loading="lazy" />;
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="flow-media-thumb-missing" title="The file is not available">
+        <i className="fa-solid fa-image" aria-hidden="true"></i>
+        <span>Not available</span>
+      </span>
+    );
+  }
+  if (item.thumbnailUrl) return <img src={item.thumbnailUrl} alt="" loading="lazy" onError={() => setFailed(true)} />;
   if (item.type === 'video' && item.url) return <video src={`${item.url}#t=0.5`} preload="metadata" muted playsInline />;
   return <i className={`fa-solid ${item.type === 'video' ? 'fa-film' : 'fa-image'}`} aria-hidden="true"></i>;
 }
