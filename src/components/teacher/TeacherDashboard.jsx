@@ -64,7 +64,7 @@ export default function TeacherDashboard({ user }) {
     () => (schedule ? lessonsOnDay(schedule, todayKey, timeZone) : []),
     [schedule, todayKey, timeZone],
   );
-  const activeToday = today.filter((lesson) => lesson.status !== LESSON_STATUSES.CANCELED);
+  const activeToday = today.filter((lesson) => lesson.status !== LESSON_STATUSES.CANCELLED);
 
   // Next lesson: the first one that has not started yet, looking a week ahead.
   const nextLesson = useMemo(() => {
@@ -190,7 +190,7 @@ export default function TeacherDashboard({ user }) {
                           className={`badge rounded-pill ${
                             lesson.status === LESSON_STATUSES.COMPLETED
                               ? 'bg-success'
-                              : lesson.status === LESSON_STATUSES.CANCELED
+                              : lesson.status !== LESSON_STATUSES.SCHEDULED
                                 ? 'bg-secondary'
                                 : 'bg-info text-dark'
                           }`}

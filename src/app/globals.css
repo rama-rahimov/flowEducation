@@ -684,6 +684,16 @@ h6 {
   background: var(--flow-hover);
 }
 
+/* Past slots: lessons stay visible, new ones cannot be added. */
+.flow-schedule-cell.past {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(148, 163, 184, 0.08) 6px 12px
+  );
+  cursor: default;
+}
+
 .flow-schedule-cell:focus-visible {
   outline: 2px solid var(--bs-primary);
   outline-offset: -2px;
@@ -715,10 +725,17 @@ h6 {
   color: #065f46;
 }
 
-.flow-schedule-lesson.status-canceled {
+.flow-schedule-lesson.status-cancelled {
   border-left-color: var(--bs-danger);
   background: #fef2f2;
   color: #991b1b;
+}
+
+.flow-schedule-lesson.status-no_show,
+.flow-schedule-lesson.status-teacher_absent {
+  border-left-color: var(--bs-secondary);
+  background: #f1f5f9;
+  color: #475569;
 }
 
 .flow-schedule-lesson-title {
@@ -769,9 +786,15 @@ h6 {
   color: #065f46;
 }
 
-.flow-schedule-status.status-canceled {
+.flow-schedule-status.status-cancelled {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.flow-schedule-status.status-no_show,
+.flow-schedule-status.status-teacher_absent {
+  background: #e2e8f0;
+  color: #475569;
 }
 
 .flow-schedule-comments {
@@ -803,7 +826,7 @@ h6 {
   color: #6ee7b7;
 }
 
-[data-theme='dark'] .flow-schedule-lesson.status-canceled {
+[data-theme='dark'] .flow-schedule-lesson.status-cancelled {
   background: rgba(239, 68, 68, 0.14);
   color: #fca5a5;
 }
@@ -818,9 +841,17 @@ h6 {
   color: #6ee7b7;
 }
 
-[data-theme='dark'] .flow-schedule-status.status-canceled {
+[data-theme='dark'] .flow-schedule-status.status-cancelled {
   background: rgba(239, 68, 68, 0.18);
   color: #fca5a5;
+}
+
+[data-theme='dark'] .flow-schedule-lesson.status-no_show,
+[data-theme='dark'] .flow-schedule-lesson.status-teacher_absent,
+[data-theme='dark'] .flow-schedule-status.status-no_show,
+[data-theme='dark'] .flow-schedule-status.status-teacher_absent {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
 }
 
 [data-theme='dark'] .flow-schedule-details,

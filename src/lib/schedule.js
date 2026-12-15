@@ -11,11 +11,48 @@ export const WEEKDAYS = [
 export const DEFAULT_WORK_START = '10:00';
 export const DEFAULT_WORK_END = '21:00';
 
+/** Lesson statuses. The scheduling type (one-time / regular) is a separate field. */
 export const LESSON_STATUSES = {
   SCHEDULED: 'scheduled',
   COMPLETED: 'completed',
-  CANCELED: 'canceled',
+  CANCELLED: 'cancelled',
+  NO_SHOW: 'no_show',
+  TEACHER_ABSENT: 'teacher_absent',
 };
+
+export const STATUS_LABELS = {
+  scheduled: 'Scheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  no_show: 'No-show',
+  teacher_absent: 'Teacher absent',
+};
+
+/** Statuses that make sense only once the lesson has started (the API checks it too). */
+export const AFTER_START_STATUSES = [
+  LESSON_STATUSES.COMPLETED,
+  LESSON_STATUSES.NO_SHOW,
+  LESSON_STATUSES.TEACHER_ABSENT,
+];
+
+export const LESSON_TYPES = {
+  ONE_TIME: 'one_time',
+  REGULAR: 'regular',
+};
+
+/** Maps old values ("canceled") onto the current statuses. */
+export function normalizeStatus(value) {
+  const raw = String(value ?? '').toLowerCase();
+  if (STATUS_LABELS[raw]) return raw;
+  if (raw === 'canceled' || raw.startsWith('canceled_')) return LESSON_STATUSES.CANCELLED;
+  if (raw === 'no_show_student') return LESSON_STATUSES.NO_SHOW;
+  if (raw === 'no_show_teacher') return LESSON_STATUSES.TEACHER_ABSENT;
+  return LESSON_STATUSES.SCHEDULED;
+}
+
+export function typeLabel(type) {
+  return type === LESSON_TYPES.REGULAR ? 'Regular' : 'One-time';
+}
 
 const formatterCache = new Map();
 
@@ -201,53 +238,106 @@ export function uid() {
 }
 
 export function statusLabel(status) {
-  if (status === LESSON_STATUSES.COMPLETED) return 'Completed';
-  if (status === LESSON_STATUSES.CANCELED) return 'Canceled';
-  return 'Scheduled';
+  return STATUS_LABELS[normalizeStatus(status)];
+}
+
+/** Whether a weekly series has a lesson on `dateKey` (it may start later or end earlier). */
+export function seriesActiveOn(series, dateKey) {
+  if (series?.startsOn && dateKey < series.startsOn) return false;
+  if (series?.endsBefore && dateKey >= series.endsBefore) return false;
+  return true;
 }
 
 /**
- * Lessons of one day (in the given time zone) from a saved schedule
- * `{ lessons, series, overrides }`: one-time lessons plus weekly ones,
- * with per-day overrides applied, sorted by time.
+ * Lessons between two days (inclusive, in the given time zone) from a saved
+ * schedule `{ lessons, series, overrides }`: one-time lessons, weekly ones
+ * within their start/end dates, and weekly lessons moved on their own (at
+ * their new time). Same rules as expandSchedule in the API.
  */
-export function lessonsOnDay(raw, dateKey, timeZone) {
+export function scheduleOccurrences(raw, fromKey, toKey, timeZone) {
   const schedule = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const overrides = schedule.overrides && typeof schedule.overrides === 'object' ? schedule.overrides : {};
+  const allSeries = (Array.isArray(schedule.series) ? schedule.series : []).filter(
+    (series) => series?.time && Number.isInteger(series.weekday),
+  );
   const result = [];
 
   for (const lesson of Array.isArray(schedule.lessons) ? schedule.lessons : []) {
     if (!lesson?.startsAt) continue;
     const parts = zonedParts(lesson.startsAt, timeZone);
-    if (parts.dateKey !== dateKey) continue;
+    if (parts.dateKey < fromKey || parts.dateKey > toKey) continue;
     result.push({
+      ...lesson,
       key: lesson.id ?? `${lesson.startsAt}-${lesson.classId}`,
+      source: 'once',
+      type: LESSON_TYPES.ONE_TIME,
+      typeLabel: typeLabel(LESSON_TYPES.ONE_TIME),
+      dateKey: parts.dateKey,
       time: parts.time,
-      startsAt: lesson.startsAt,
       classId: lesson.classId ?? null,
       className: lesson.className ?? 'Lesson',
       durationMin: Number(lesson.durationMin) || 30,
-      status: lesson.status ?? LESSON_STATUSES.SCHEDULED,
-      typeLabel: 'One-time',
+      status: normalizeStatus(lesson.status),
+      comments: Array.isArray(lesson.comments) ? lesson.comments : [],
+      history: Array.isArray(lesson.history) ? lesson.history : [],
     });
   }
 
-  const weekday = weekdayIndexOf(dateKey);
-  for (const series of Array.isArray(schedule.series) ? schedule.series : []) {
-    if (!series?.time || series.weekday !== weekday) continue;
-    const key = `${series.id}|${dateKey}|${series.time}`;
-    const override = overrides[key] ?? {};
-    result.push({
+  function seriesItem(series, originalDate, startsAt, override) {
+    const parts = zonedParts(startsAt, timeZone);
+    const key = `${series.id}|${originalDate}|${series.time}`;
+    return {
+      ...series,
       key,
-      time: series.time,
-      startsAt: zonedTimeToUtc(dateKey, series.time, timeZone),
+      overrideKey: key,
+      seriesId: series.id,
+      originalDate,
+      source: 'series',
+      type: LESSON_TYPES.REGULAR,
+      typeLabel: typeLabel(LESSON_TYPES.REGULAR),
+      moved: Boolean(override.movedTo),
+      startsAt,
+      dateKey: parts.dateKey,
+      time: parts.time,
       classId: series.classId ?? null,
       className: series.className ?? 'Lesson',
-      durationMin: Number(series.durationMin) || 30,
-      status: override.status ?? series.status ?? LESSON_STATUSES.SCHEDULED,
-      typeLabel: 'Regular',
-    });
+      durationMin: Number(override.durationMin) || Number(series.durationMin) || 30,
+      status: normalizeStatus(override.status ?? series.status),
+      comments: override.comments ?? series.comments ?? [],
+      // A series' own history (a "this and following" move) is shown on the series that continues it.
+      history: [
+        ...(series.continuedFrom && Array.isArray(series.history) ? series.history : []),
+        ...(override.history ?? []),
+      ],
+    };
   }
 
-  return result.sort((a, b) => a.time.localeCompare(b.time));
+  for (let day = fromKey; day <= toKey; day = addDays(day, 1)) {
+    const weekday = weekdayIndexOf(day);
+    for (const series of allSeries) {
+      if (series.weekday !== weekday || !seriesActiveOn(series, day)) continue;
+      const override = overrides[`${series.id}|${day}|${series.time}`] ?? {};
+      if (override.movedTo) continue;
+      result.push(seriesItem(series, day, zonedTimeToUtc(day, series.time, timeZone), override));
+    }
+  }
+
+  const seriesById = new Map(allSeries.map((series) => [series.id, series]));
+  for (const [key, override] of Object.entries(overrides)) {
+    if (!override?.movedTo) continue;
+    const [seriesId, originalDate, time] = key.split('|');
+    const series = seriesById.get(seriesId);
+    if (!series || series.time !== time || weekdayIndexOf(originalDate) !== series.weekday) continue;
+    if (!seriesActiveOn(series, originalDate)) continue;
+    const moved = zonedParts(override.movedTo, timeZone);
+    if (moved.dateKey < fromKey || moved.dateKey > toKey) continue;
+    result.push(seriesItem(series, originalDate, override.movedTo, override));
+  }
+
+  return result.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Lessons of one day (in the given time zone), sorted by time. */
+export function lessonsOnDay(raw, dateKey, timeZone) {
+  return scheduleOccurrences(raw, dateKey, dateKey, timeZone);
 }

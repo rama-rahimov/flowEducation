@@ -4,9 +4,11 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import ModalShell from '@/components/ModalShell';
 import { apiRequest } from '@/lib/client-api';
 import {
+  AFTER_START_STATUSES,
   DEFAULT_WORK_END,
   DEFAULT_WORK_START,
   LESSON_STATUSES,
+  STATUS_LABELS,
   WEEKDAYS,
   addDays,
   buildTimeSlots,
@@ -16,17 +18,37 @@ import {
   formatWeekRange,
   minutesFromTime,
   mondayOf,
+  normalizeStatus,
+  scheduleOccurrences,
   statusLabel,
   timeFromMinutes,
   timezoneLabel,
   uid,
-  weekdayIndexOf,
   zonedParts,
   zonedTimeToUtc,
 } from '@/lib/schedule';
 
 const DURATIONS = [15, 30, 45, 60, 90];
 const TIME_OPTIONS = Array.from({ length: 24 }, (_, index) => timeFromMinutes(index * 60));
+const STATUS_BUTTONS = [
+  { status: LESSON_STATUSES.SCHEDULED, icon: 'fa-regular fa-calendar', tone: 'primary' },
+  { status: LESSON_STATUSES.COMPLETED, icon: 'fa-solid fa-check', tone: 'success' },
+  { status: LESSON_STATUSES.CANCELLED, icon: 'fa-solid fa-xmark', tone: 'danger' },
+  { status: LESSON_STATUSES.NO_SHOW, icon: 'fa-solid fa-user-slash', tone: 'warning' },
+  { status: LESSON_STATUSES.TEACHER_ABSENT, icon: 'fa-solid fa-person-walking-arrow-right', tone: 'secondary' },
+];
+
+function formatMoment(iso, timeZone) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(iso));
+}
 
 function emptySchedule() {
   return { lessons: [], series: [], overrides: {} };
@@ -49,6 +71,7 @@ function normalizeSchedule(raw, timeZone) {
           startsAt: zonedTimeToUtc(addDays(weekStart, weekday), item.time, timeZone),
           durationMin: Number.parseInt(item.duration, 10) || 30,
           status: LESSON_STATUSES.SCHEDULED,
+          type: 'one_time',
           comments: [],
         };
       })
@@ -62,16 +85,18 @@ function normalizeSchedule(raw, timeZone) {
       .filter((lesson) => lesson?.startsAt)
       .map((lesson) => ({
         ...lesson,
+        type: 'one_time',
         durationMin: Number(lesson.durationMin) || 30,
-        status: lesson.status ?? LESSON_STATUSES.SCHEDULED,
+        status: normalizeStatus(lesson.status),
         comments: Array.isArray(lesson.comments) ? lesson.comments : [],
       })),
     series: (Array.isArray(raw.series) ? raw.series : [])
       .filter((series) => series?.time && Number.isInteger(series.weekday))
       .map((series) => ({
         ...series,
+        type: 'regular',
         durationMin: Number(series.durationMin) || 30,
-        status: series.status ?? LESSON_STATUSES.SCHEDULED,
+        status: normalizeStatus(series.status),
         comments: Array.isArray(series.comments) ? series.comments : [],
       })),
     overrides: raw.overrides && typeof raw.overrides === 'object' ? raw.overrides : {},
@@ -105,6 +130,10 @@ export default function ScheduleView({ user }) {
   });
   const [activeLesson, setActiveLesson] = useState(null);
   const [commentDraft, setCommentDraft] = useState('');
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [moveDraft, setMoveDraft] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
   const [notice, setNotice] = useState('');
   const [showHoursModal, setShowHoursModal] = useState(false);
   const [hoursDraft, setHoursDraft] = useState({ start: DEFAULT_WORK_START, end: DEFAULT_WORK_END });
@@ -162,10 +191,7 @@ export default function ScheduleView({ user }) {
         if (saved?.data) {
           const nextSchedule = normalizeSchedule(saved.data, timeZone);
           const nextSettings = serverSettings ?? { start: DEFAULT_WORK_START, end: DEFAULT_WORK_END };
-          serverSync.current = {
-            enabled: true,
-            last: JSON.stringify({ data: nextSchedule, settings: nextSettings }),
-          };
+          serverSync.current = { enabled: true, last: JSON.stringify(nextSettings) };
           apply(nextSchedule, nextSettings);
           return;
         }
@@ -173,10 +199,22 @@ export default function ScheduleView({ user }) {
         const { localSchedule, localSettings } = readLocal();
         serverSync.current = { enabled: true, last: '' };
         apply(localSchedule, localSettings ?? serverSettings);
+        if (localSchedule && (localSchedule.lessons.length || localSchedule.series.length)) {
+          apiRequest('/api/schedule', {
+            method: 'PUT',
+            body: JSON.stringify({ data: localSchedule, timeZone }),
+          })
+            .then((result) => {
+              if (active && result?.data) setSchedule(normalizeSchedule(result.data, timeZone));
+            })
+            .catch(() => {
+              // The schedule stays on screen; lessons are saved one by one from now on.
+            });
+        }
       })
       .catch(() => {
         if (!active) return;
-        setSyncError('Could not load your schedule from the server. Changes are kept in this browser only.');
+        setSyncError('Could not load your schedule from the server. Reload the page to make changes.');
         const { localSchedule, localSettings } = readLocal();
         apply(localSchedule, localSettings);
       });
@@ -195,24 +233,31 @@ export default function ScheduleView({ user }) {
   }, [settings, loaded, settingsKey]);
 
   useEffect(() => {
+    // Only working hours are saved this way; lessons go through the lesson routes below.
     if (!loaded || !serverSync.current.enabled) return undefined;
-    const payload = JSON.stringify({ data: schedule, settings });
+    const payload = JSON.stringify(settings);
     if (payload === serverSync.current.last) return undefined;
     const timeout = setTimeout(() => {
       apiRequest('/api/schedule', {
         method: 'PUT',
-        body: JSON.stringify({ data: schedule, settings, timeZone }),
+        body: JSON.stringify({ settings, timeZone }),
       })
         .then(() => {
           serverSync.current.last = payload;
           setSyncError('');
         })
         .catch((error) => {
-          setSyncError(error?.message ? `Schedule was not saved: ${error.message}` : 'Schedule was not saved.');
+          setSyncError(error?.message ? `Working hours were not saved: ${error.message}` : 'Working hours were not saved.');
         });
     }, 600);
     return () => clearTimeout(timeout);
-  }, [schedule, settings, loaded, timeZone]);
+  }, [settings, loaded, timeZone]);
+
+  // Slots turn unavailable as time passes.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -256,51 +301,41 @@ export default function ScheduleView({ user }) {
 
   const lessonsBySlot = useMemo(() => {
     const map = new Map();
-    const weekKeys = new Set(weekDays.map((day) => day.dateKey));
+    if (!weekStart) return map;
     const slotSet = new Set(timeSlots);
 
-    function add(dateKey, time, lesson) {
-      const key = `${dateKey}|${time}`;
-      const current = map.get(key) ?? [];
-      current.push(lesson);
-      map.set(key, current);
-    }
-
-    schedule.lessons.forEach((lesson) => {
-      const parts = zonedParts(lesson.startsAt, timeZone);
-      if (weekKeys.has(parts.dateKey) && slotSet.has(parts.time)) {
-        add(parts.dateKey, parts.time, {
-          ...lesson,
-          key: lesson.id,
-          source: 'once',
-          typeLabel: 'One-time',
-        });
-      }
-    });
-
-    schedule.series.forEach((series) => {
-      if (!slotSet.has(series.time)) return;
-
-      weekDays
-        .filter((day) => day.index === series.weekday)
-        .forEach((day) => {
-          const overrideKey = `${series.id}|${day.dateKey}|${series.time}`;
-          const override = schedule.overrides[overrideKey] ?? {};
-          add(day.dateKey, series.time, {
-            ...series,
-            key: overrideKey,
-            overrideKey,
-            startsAt: zonedTimeToUtc(day.dateKey, series.time, timeZone),
-            source: 'series',
-            typeLabel: 'Regular',
-            status: override.status ?? series.status ?? LESSON_STATUSES.SCHEDULED,
-            comments: override.comments ?? series.comments ?? [],
-          });
-        });
+    scheduleOccurrences(schedule, weekStart, addDays(weekStart, 6), timeZone).forEach((lesson) => {
+      if (!slotSet.has(lesson.time)) return;
+      const key = `${lesson.dateKey}|${lesson.time}`;
+      map.set(key, [...(map.get(key) ?? []), lesson]);
     });
 
     return map;
-  }, [schedule, weekDays, timeSlots, timeZone]);
+  }, [schedule, weekStart, timeSlots, timeZone]);
+
+  function isPastSlot(dateKey, time) {
+    return new Date(zonedTimeToUtc(dateKey, time, timeZone)).getTime() <= now;
+  }
+
+  /** Sends one lesson change to the API; the answer is the whole updated schedule. */
+  async function changeLessons(path, body) {
+    setBusy(true);
+    setFormError('');
+    try {
+      const result = await apiRequest(`/api/schedule/lessons${path}`, {
+        method: 'POST',
+        body: JSON.stringify({ ...body, timeZone }),
+      });
+      if (result?.data) setSchedule(normalizeSchedule(result.data, timeZone));
+      setSyncError('');
+      return result;
+    } catch (error) {
+      setFormError(error?.message || 'The change was not saved.');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function shiftWeek(amount) {
     setWeekStart((current) => (current ? addDays(current, amount * 7) : current));
@@ -335,9 +370,10 @@ export default function ScheduleView({ user }) {
   }
 
   function openNewLesson(dateKey, time) {
-    if (!isTeacher) return;
+    if (!isTeacher || isPastSlot(dateKey, time)) return;
     setActiveLesson(null);
     setCommentDraft('');
+    setFormError('');
     setForm({
       classId: classes[0]?.id ?? '',
       durationMin: 30,
@@ -348,43 +384,28 @@ export default function ScheduleView({ user }) {
 
   function closeNewLesson() {
     setNewLesson(null);
+    setFormError('');
   }
 
-  function createLesson(event) {
+  async function createLesson(event) {
     event.preventDefault();
-    if (!newLesson) return;
+    if (!newLesson || busy) return;
 
     const selectedClass = classes.find((item) => item.id === form.classId) ?? classes[0];
     if (!selectedClass) return;
-
-    const common = {
-      classId: selectedClass.id,
-      className: selectedClass.name,
-      durationMin: Number(form.durationMin),
-    };
-
-    if (form.regular) {
-      const series = {
-        id: uid(),
-        ...common,
-        weekday: weekdayIndexOf(newLesson.dateKey),
-        time: newLesson.time,
-        status: LESSON_STATUSES.SCHEDULED,
-        comments: [],
-        createdAt: new Date().toISOString(),
-      };
-      setSchedule((current) => ({ ...current, series: [...current.series, series] }));
-    } else {
-      const lesson = {
-        id: uid(),
-        ...common,
-        startsAt: zonedTimeToUtc(newLesson.dateKey, newLesson.time, timeZone),
-        status: LESSON_STATUSES.SCHEDULED,
-        comments: [],
-        createdAt: new Date().toISOString(),
-      };
-      setSchedule((current) => ({ ...current, lessons: [...current.lessons, lesson] }));
+    if (isPastSlot(newLesson.dateKey, newLesson.time)) {
+      setFormError('This time has already passed. Choose a later slot.');
+      return;
     }
+
+    const result = await changeLessons('', {
+      classId: selectedClass.id,
+      type: form.regular ? 'regular' : 'one_time',
+      date: newLesson.dateKey,
+      time: newLesson.time,
+      durationMin: Number(form.durationMin),
+    });
+    if (!result) return;
 
     closeNewLesson();
     setNotice('Lesson scheduled.');
@@ -393,88 +414,98 @@ export default function ScheduleView({ user }) {
   function openLesson(lesson) {
     setNewLesson(null);
     setCommentDraft('');
+    setFormError('');
+    setMoveDraft(null);
     setActiveLesson({ ...lesson, comments: [...(lesson.comments ?? [])] });
   }
 
   function closeLesson() {
     setActiveLesson(null);
     setCommentDraft('');
+    setFormError('');
+    setMoveDraft(null);
   }
 
-  function saveComment() {
+  /** The open lesson as it is in the schedule now (after a change), by its key. */
+  function refreshActive(data, key) {
+    if (!data || !key) return;
+    const fresh = normalizeSchedule(data, timeZone);
+    const days = [];
+    if (key.includes('|')) {
+      days.push(key.split('|')[1]);
+      const movedTo = fresh.overrides[key]?.movedTo;
+      if (movedTo) days.push(zonedParts(movedTo, timeZone).dateKey);
+    } else {
+      const found = fresh.lessons.find((item) => item.id === key);
+      if (found) days.push(zonedParts(found.startsAt, timeZone).dateKey);
+    }
+    const lesson = days
+      .map((day) => scheduleOccurrences(fresh, day, day, timeZone).find((item) => item.key === key))
+      .find(Boolean);
+    if (lesson) setActiveLesson({ ...lesson, comments: [...(lesson.comments ?? [])] });
+    else closeLesson();
+  }
+
+  async function saveComment() {
     const text = commentDraft.trim();
-    if (!text || !activeLesson) return;
+    if (!text || !activeLesson || busy) return;
 
-    const roleLabel = isTeacher ? 'Teacher' : 'Student';
-    const comment = {
-      id: uid(),
-      authorRole: roleLabel,
-      authorName: authorName(user, roleLabel),
-      text,
-      createdAt: new Date().toISOString(),
-    };
-
-    setSchedule((current) => {
-      if (activeLesson.source === 'series') {
-        const key = activeLesson.overrideKey;
-        const existing = current.overrides[key] ?? {
-          status: activeLesson.status,
-          comments: activeLesson.comments ?? [],
-        };
-
-        return {
-          ...current,
-          overrides: {
-            ...current.overrides,
-            [key]: { ...existing, comments: [...(existing.comments ?? []), comment] },
-          },
-        };
-      }
-
-      return {
-        ...current,
-        lessons: current.lessons.map((lesson) =>
-          lesson.id === activeLesson.id
-            ? { ...lesson, comments: [...(lesson.comments ?? []), comment] }
-            : lesson,
-        ),
-      };
-    });
-
-    setActiveLesson((current) =>
-      current ? { ...current, comments: [...(current.comments ?? []), comment] } : current,
-    );
+    const result = await changeLessons('/comments', { key: activeLesson.key, text });
+    if (!result) return;
+    refreshActive(result.data, activeLesson.key);
     setCommentDraft('');
     setNotice('Comment saved.');
   }
 
-  function updateLessonStatus(status) {
-    if (!activeLesson) return;
+  function statusBlocked(status, lesson = activeLesson) {
+    return AFTER_START_STATUSES.includes(status) && new Date(lesson.startsAt).getTime() > now;
+  }
 
-    setSchedule((current) => {
-      if (activeLesson.source === 'series') {
-        const key = activeLesson.overrideKey;
-        const existing = current.overrides[key] ?? {
-          status: activeLesson.status,
-          comments: activeLesson.comments ?? [],
-        };
+  async function updateLessonStatus(status) {
+    if (!activeLesson || busy || status === activeLesson.status) return;
+    if (statusBlocked(status)) {
+      setFormError(`"${STATUS_LABELS[status]}" can be set only after the lesson has started.`);
+      return;
+    }
 
-        return {
-          ...current,
-          overrides: { ...current.overrides, [key]: { ...existing, status } },
-        };
-      }
-
-      return {
-        ...current,
-        lessons: current.lessons.map((lesson) =>
-          lesson.id === activeLesson.id ? { ...lesson, status } : lesson,
-        ),
-      };
-    });
-
-    setActiveLesson((current) => (current ? { ...current, status } : current));
+    const result = await changeLessons('/status', { key: activeLesson.key, status });
+    if (!result) return;
+    refreshActive(result.data, activeLesson.key);
     setNotice('Lesson status updated.');
+  }
+
+  function openMove() {
+    if (!activeLesson) return;
+    const parts = zonedParts(activeLesson.startsAt, timeZone);
+    const today = dateKeyInTimeZone(new Date(now), timeZone);
+    setFormError('');
+    setMoveDraft({
+      date: parts.dateKey < today ? today : parts.dateKey,
+      time: parts.time,
+      durationMin: activeLesson.durationMin,
+      scope: 'single',
+    });
+  }
+
+  async function moveLesson(event) {
+    event.preventDefault();
+    if (!activeLesson || !moveDraft || busy) return;
+    if (isPastSlot(moveDraft.date, moveDraft.time)) {
+      setFormError('This time has already passed. Choose a later date and time.');
+      return;
+    }
+
+    const result = await changeLessons('/reschedule', {
+      key: activeLesson.key,
+      date: moveDraft.date,
+      time: moveDraft.time,
+      durationMin: Number(moveDraft.durationMin),
+      scope: activeLesson.source === 'series' ? moveDraft.scope : 'single',
+    });
+    if (!result) return;
+    setMoveDraft(null);
+    refreshActive(result.data, result.key);
+    setNotice('Lesson rescheduled.');
   }
 
   return (
@@ -548,21 +579,25 @@ export default function ScheduleView({ user }) {
                     <div className="flow-schedule-time">{slotTime}</div>
                     {weekDays.map((day) => {
                       const lessons = lessonsBySlot.get(`${day.dateKey}|${slotTime}`) ?? [];
+                      // Past slots stay visible but new lessons cannot be added there.
+                      const past = isPastSlot(day.dateKey, slotTime);
+                      const editable = isTeacher && !past;
 
                       return (
                         <div
-                          className={`flow-schedule-cell ${isTeacher ? 'editable' : ''}`}
+                          className={`flow-schedule-cell ${editable ? 'editable' : ''} ${past ? 'past' : ''}`}
                           key={`${day.dateKey}-${slotTime}`}
-                          role={isTeacher ? 'button' : undefined}
-                          tabIndex={isTeacher ? 0 : undefined}
+                          role={editable ? 'button' : undefined}
+                          tabIndex={editable ? 0 : undefined}
+                          aria-disabled={isTeacher && past ? true : undefined}
                           aria-label={
-                            isTeacher
+                            editable
                               ? `Add lesson on ${dayHeading(day.dateKey)} at ${slotTime}`
                               : undefined
                           }
                           onClick={() => openNewLesson(day.dateKey, slotTime)}
                           onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
+                            if (editable && (event.key === 'Enter' || event.key === ' ')) {
                               event.preventDefault();
                               openNewLesson(day.dateKey, slotTime);
                             }
@@ -582,6 +617,8 @@ export default function ScheduleView({ user }) {
                               <span className="flow-schedule-lesson-title">{lesson.className}</span>
                               <span className="flow-schedule-lesson-meta">
                                 {lesson.durationMin} min · {lesson.typeLabel}
+                                {lesson.status !== LESSON_STATUSES.SCHEDULED ? ` · ${statusLabel(lesson.status)}` : ''}
+                                {lesson.moved || (lesson.source === 'once' && lesson.history?.length) ? ' · Moved' : ''}
                                 {lesson.comments?.length
                                   ? ` · ${lesson.comments.length} comment${lesson.comments.length === 1 ? '' : 's'}`
                                   : ''}
@@ -669,15 +706,17 @@ export default function ScheduleView({ user }) {
 
             <div className="small text-secondary mb-4">
               {form.regular
-                ? 'This lesson will repeat every week on the same day and time as Scheduled.'
-                : 'This lesson will be created only once.'}
+                ? 'Regular: this lesson will repeat every week on the same day and time, starting from this date.'
+                : 'One-time: this lesson will be created only once.'}
             </div>
+
+            {formError && <div className="alert alert-danger py-2 small">{formError}</div>}
 
             <div className="d-flex justify-content-end gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={closeNewLesson}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" disabled={classes.length === 0}>
+              <button type="submit" className="btn btn-primary" disabled={classes.length === 0 || busy}>
                 Schedule lesson
               </button>
             </div>
@@ -709,23 +748,139 @@ export default function ScheduleView({ user }) {
             </div>
 
             {isTeacher && (
-              <div className="d-flex flex-wrap gap-2 mb-4">
-                <button
-                  type="button"
-                  className={`btn btn-sm ${activeLesson.status === LESSON_STATUSES.COMPLETED ? 'btn-success' : 'btn-outline-success'}`}
-                  onClick={() => updateLessonStatus(LESSON_STATUSES.COMPLETED)}
-                >
-                  <i className="fa-solid fa-check me-1" aria-hidden="true"></i>
-                  Mark completed
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${activeLesson.status === LESSON_STATUSES.CANCELED ? 'btn-danger' : 'btn-outline-danger'}`}
-                  onClick={() => updateLessonStatus(LESSON_STATUSES.CANCELED)}
-                >
-                  <i className="fa-solid fa-xmark me-1" aria-hidden="true"></i>
-                  Cancel lesson
-                </button>
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                {STATUS_BUTTONS.map(({ status, icon, tone }) => {
+                  const current = activeLesson.status === status;
+                  const blocked = statusBlocked(status);
+                  return (
+                    <button
+                      type="button"
+                      key={status}
+                      className={`btn btn-sm ${current ? `btn-${tone}` : `btn-outline-${tone}`}`}
+                      disabled={busy || blocked}
+                      aria-pressed={current}
+                      title={blocked ? 'Available after the lesson has started' : undefined}
+                      onClick={() => updateLessonStatus(status)}
+                    >
+                      <i className={`${icon} me-1`} aria-hidden="true"></i>
+                      {STATUS_LABELS[status]}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {isTeacher && activeLesson.status === LESSON_STATUSES.SCHEDULED && !moveDraft && (
+              <button type="button" className="btn btn-sm btn-outline-secondary mb-4" onClick={openMove} disabled={busy}>
+                <i className="fa-regular fa-calendar-plus me-1" aria-hidden="true"></i>
+                Reschedule
+              </button>
+            )}
+
+            {isTeacher && moveDraft && (
+              <form className="flow-schedule-details mb-4" onSubmit={moveLesson}>
+                <h2 className="h6 mb-3">Reschedule lesson</h2>
+                <div className="row g-2 mb-3">
+                  <div className="col-sm-5">
+                    <label className="flow-label" htmlFor="move-date">New date</label>
+                    <input
+                      id="move-date"
+                      type="date"
+                      className="form-control"
+                      required
+                      min={dateKeyInTimeZone(new Date(now), timeZone)}
+                      value={moveDraft.date}
+                      onChange={(event) => setMoveDraft((current) => ({ ...current, date: event.target.value }))}
+                    />
+                  </div>
+                  <div className="col-sm-4">
+                    <label className="flow-label" htmlFor="move-time">Time</label>
+                    <select
+                      id="move-time"
+                      className="form-select"
+                      value={moveDraft.time}
+                      onChange={(event) => setMoveDraft((current) => ({ ...current, time: event.target.value }))}
+                    >
+                      {[...new Set([...TIME_OPTIONS, moveDraft.time])].sort().map((time) => (
+                        <option key={time} value={time} disabled={moveDraft.date ? isPastSlot(moveDraft.date, time) : false}>
+                          {time}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-sm-3">
+                    <label className="flow-label" htmlFor="move-duration">Duration</label>
+                    <select
+                      id="move-duration"
+                      className="form-select"
+                      value={moveDraft.durationMin}
+                      onChange={(event) =>
+                        setMoveDraft((current) => ({ ...current, durationMin: Number(event.target.value) }))
+                      }
+                    >
+                      {[...new Set([...DURATIONS, Number(moveDraft.durationMin)])].sort((x, y) => x - y).map((duration) => (
+                        <option key={duration} value={duration}>{duration} min</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {activeLesson.source === 'series' && (
+                  <div className="mb-3">
+                    <div className="form-check">
+                      <input
+                        id="move-scope-single"
+                        className="form-check-input"
+                        type="radio"
+                        name="move-scope"
+                        checked={moveDraft.scope === 'single'}
+                        onChange={() => setMoveDraft((current) => ({ ...current, scope: 'single' }))}
+                      />
+                      <label className="form-check-label small" htmlFor="move-scope-single">
+                        Only this lesson
+                      </label>
+                    </div>
+                    <div className="form-check">
+                      <input
+                        id="move-scope-following"
+                        className="form-check-input"
+                        type="radio"
+                        name="move-scope"
+                        checked={moveDraft.scope === 'following'}
+                        onChange={() => setMoveDraft((current) => ({ ...current, scope: 'following' }))}
+                      />
+                      <label className="form-check-label small" htmlFor="move-scope-following">
+                        This and all following lessons (the weekly schedule moves from this date)
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                <div className="d-flex justify-content-end gap-2">
+                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setMoveDraft(null)}>
+                    Back
+                  </button>
+                  <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !moveDraft.date}>
+                    Move lesson
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {formError && <div className="alert alert-danger py-2 small">{formError}</div>}
+
+            {activeLesson.history?.length > 0 && (
+              <div className="mb-4">
+                <h2 className="h6 mb-2">Reschedule history</h2>
+                <ul className="list-unstyled small mb-0">
+                  {activeLesson.history.map((entry, index) => (
+                    <li key={`${entry.changedAt}-${index}`} className="text-secondary">
+                      <i className="fa-solid fa-arrow-right-arrow-left me-1" aria-hidden="true"></i>
+                      {formatMoment(entry.fromStartsAt, timeZone)} → {formatMoment(entry.toStartsAt, timeZone)}
+                      {entry.scope === 'following' ? ' · this and following lessons' : ''}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
@@ -768,7 +923,7 @@ export default function ScheduleView({ user }) {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={!commentDraft.trim()}
+                disabled={!commentDraft.trim() || busy}
                 onClick={saveComment}
               >
                 Save

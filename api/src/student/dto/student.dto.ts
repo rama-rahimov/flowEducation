@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -126,6 +127,91 @@ export class SaveScheduleDto {
   @IsOptional()
   @IsObject()
   settings?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  timeZone?: string;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export class CreateScheduleLessonDto {
+  @IsUUID()
+  classId!: string;
+
+  @IsIn(['one_time', 'regular'])
+  type!: 'one_time' | 'regular';
+
+  @Matches(DATE)
+  date!: string;
+
+  @Matches(TIME)
+  time!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(600)
+  durationMin!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  timeZone?: string;
+}
+
+export class RescheduleLessonDto {
+  @IsString()
+  @MaxLength(200)
+  key!: string;
+
+  @Matches(DATE)
+  date!: string;
+
+  @Matches(TIME)
+  time!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(600)
+  durationMin?: number;
+
+  @IsOptional()
+  @IsIn(['single', 'following'])
+  scope?: 'single' | 'following';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  timeZone?: string;
+}
+
+export class SetLessonStatusDto {
+  @IsString()
+  @MaxLength(200)
+  key!: string;
+
+  @IsIn(['scheduled', 'completed', 'cancelled', 'no_show', 'teacher_absent'])
+  status!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  timeZone?: string;
+}
+
+export class AddLessonCommentDto {
+  @IsString()
+  @MaxLength(200)
+  key!: string;
+
+  @IsString()
+  @MaxLength(2000)
+  text!: string;
 
   @IsOptional()
   @IsString()

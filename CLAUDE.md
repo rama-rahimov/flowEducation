@@ -51,7 +51,7 @@ FlowEdu — платформа для изучения языков. Учите�
 | `calls` | `/classes/*`, `/calls/*` | CRUD классов и участников (в `individual`-классе — не больше одного ученика), `GET /classes/roster` (студенты учителя с доступом и классами), `GET /classes/:id/presence` (кто из учеников сейчас онлайн), звонки; LiveKit выключен через `LIVEKIT_ENABLED` |
 | `materials` | `/materials`, `/admin/materials`, `/boards` | материалы учителя, каталог админа, доски |
 | `media` | `/media/*` | загрузка в S3, Cloudinary или локальную папку (`STORAGE_DRIVER`), поиск Openverse/Pexels, генерация через OpenAI, YouTube, Media Library, учёт использований |
-| `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя; ДЗ и их проверка |
+| `student` | `/student/*`, `/schedule`, `/classes/:id/materials`, `/assignments` | кабинет студента: уроки, попытки, задания, слова (SRS), стрик; расписание учителя (jsonb в `teacher_schedules`; уроки меняются только через `/schedule/lessons*` с проверками прошлого времени, владения классом и конфликтов, `PUT /schedule` — рабочие часы); ДЗ и их проверка |
 | `mail` | — | Brevo или Mailjet (HTTP API, нужен на Render: SMTP-порты там закрыты) или SMTP (Gmail), выбор — `MAIL_DRIVER`; без ключей письма только пишутся в лог. Общий шаблон — `mail-template.ts` |
 | `health` | `/health` | — |
 
@@ -71,4 +71,5 @@ FlowEdu — платформа для изучения языков. Учите�
 - Docker-API запускается с `NODE_ENV=development`, поэтому `synchronize` включён и там.
 - Изменения схемы всё равно оформлять миграциями (Render работает только на них). Если локальная БД уже создана `synchronize`, миграция должна это выдерживать (`IF NOT EXISTS`), как `AccountActivationAndSessions`.
 - Отозванные access-токены отсекаются списком в памяти API (`auth/revoked-access.ts`): после перезапуска API такой токен может прожить до своих 15 минут. Лимиты частоты (`RateLimitGuard`) и онлайн-статус (`chat/presence.ts`: онлайн = открыто соединение Socket.IO) тоже в памяти; при нескольких экземплярах API их надо вынести в БД или Redis.
+- Расписание учителя — один jsonb `{ lessons, series, overrides }`: `lessons` — разовые (`type: one_time`), `series` — еженедельные (`type: regular`, `startsOn`/`endsBefore`), `overrides["<seriesId>|<дата>|<время>"]` — статус, комментарии, `movedTo` одного занятия. Статусы: `scheduled | completed | cancelled | no_show | teacher_absent`; переносы пишутся в `history`. Разворачивание — `expandSchedule` (api) и `scheduleOccurrences` (`src/lib/schedule.js`), правила у них одинаковые.
 - README местами устарел: realtime-чат и расписание в БД уже сделаны.

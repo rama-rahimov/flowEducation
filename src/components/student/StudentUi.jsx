@@ -108,7 +108,7 @@ export function UpcomingList({ items, timeZone, compact = false, emptyText = 'No
   return (
     <ul className="flow-st-upcoming">
       {items.map((item) => (
-        <li key={item.key} className={`flow-st-upcoming-item ${item.status === 'canceled' ? 'canceled' : ''}`}>
+        <li key={item.key} className={`flow-st-upcoming-item ${item.status === 'cancelled' ? 'canceled' : ''}`}>
           <span className="flow-st-date-tile">
             <span className="flow-st-date-day">{formatDayLabel(item.startsAt, timeZone)}</span>
             <span className="flow-st-date-time">{formatTime(item.startsAt, timeZone)}</span>
@@ -120,8 +120,8 @@ export function UpcomingList({ items, timeZone, compact = false, emptyText = 'No
               {item.regular ? ' · Weekly' : ''}
             </span>
           </span>
-          {item.status === 'canceled' ? (
-            <StatusPill tone="danger">Canceled</StatusPill>
+          {item.status === 'cancelled' ? (
+            <StatusPill tone="danger">Cancelled</StatusPill>
           ) : item.live ? (
             <Link href={`/student/classes/${item.classId}`} className="btn btn-sm btn-success">
               <i className="fa-solid fa-video me-1" aria-hidden="true"></i>

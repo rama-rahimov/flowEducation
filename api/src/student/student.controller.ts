@@ -19,14 +19,18 @@ import { RolesGuard } from '../auth/roles.guard.js';
 import { UserRole } from '../database/entities/user.entity.js';
 import { ClassMaterialsService } from './class-materials.service.js';
 import {
+  AddLessonCommentDto,
   AddWordDto,
+  CreateScheduleLessonDto,
   CreateAssignmentDto,
   ImportWordsDto,
   ReviewSubmissionDto,
+  RescheduleLessonDto,
   ReviewWordDto,
   SaveAttemptDto,
   SaveClassMaterialsDto,
   SaveScheduleDto,
+  SetLessonStatusDto,
   UpdateAssignmentDto,
   UpdateWordDto,
 } from './dto/student.dto.js';
@@ -183,6 +187,29 @@ export class TeacherScheduleController {
   @Put()
   save(@Req() request: RequestWithUser, @Body() dto: SaveScheduleDto) {
     return this.schedule.saveOwn(request.user!.sub, dto);
+  }
+
+  /** Lesson changes: each is checked here (past time, own class, conflicts) and returns the new schedule. */
+  @Post('lessons')
+  createLesson(@Req() request: RequestWithUser, @Body() dto: CreateScheduleLessonDto) {
+    return this.schedule.createLesson(request.user!.sub, dto);
+  }
+
+  @Post('lessons/reschedule')
+  @HttpCode(200)
+  reschedule(@Req() request: RequestWithUser, @Body() dto: RescheduleLessonDto) {
+    return this.schedule.reschedule(request.user!.sub, dto);
+  }
+
+  @Post('lessons/status')
+  @HttpCode(200)
+  setStatus(@Req() request: RequestWithUser, @Body() dto: SetLessonStatusDto) {
+    return this.schedule.setStatus(request.user!.sub, dto);
+  }
+
+  @Post('lessons/comments')
+  addComment(@Req() request: RequestWithUser, @Body() dto: AddLessonCommentDto) {
+    return this.schedule.addComment(request.user!.sub, dto);
   }
 }
 
