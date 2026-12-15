@@ -2,7 +2,12 @@
 
 import Avatar from '@/components/Avatar';
 
-export default function ClassParticipants({ members = [], onlineMembers = [] }) {
+/**
+ * onlineIds: user ids of the students who have the app open right now
+ * (GET /classes/:id/presence), or null while it is not known yet: then no
+ * status is shown instead of a guess.
+ */
+export default function ClassParticipants({ members = [], onlineIds = null }) {
   const normalized = members.map((member) =>
     typeof member === 'string' ? { name: member } : member,
   );
@@ -19,9 +24,8 @@ export default function ClassParticipants({ members = [], onlineMembers = [] }) 
         <div className="d-flex flex-column gap-2">
           {normalized.map((member, index) => {
             const name = member.name ?? member.title ?? 'Student';
-            const isOnline = onlineMembers.length > 0
-              ? onlineMembers.includes(name)
-              : index === 0;
+            const known = Array.isArray(onlineIds);
+            const isOnline = known && Boolean(member.id) && onlineIds.includes(member.id);
 
             return (
               <div
@@ -39,10 +43,12 @@ export default function ClassParticipants({ members = [], onlineMembers = [] }) 
                   <div className="fw-semibold">{name}</div>
                   <div className="text-secondary small">Student</div>
                 </div>
-                <span className={`flow-online-badge ${isOnline ? 'online' : ''}`}>
-                  <span className="flow-online-dot"></span>
-                  {isOnline ? 'Online' : 'Offline'}
-                </span>
+                {known && (
+                  <span className={`flow-online-badge ${isOnline ? 'online' : ''}`}>
+                    <span className="flow-online-dot"></span>
+                    {isOnline ? 'Online' : 'Offline'}
+                  </span>
+                )}
               </div>
             );
           })}

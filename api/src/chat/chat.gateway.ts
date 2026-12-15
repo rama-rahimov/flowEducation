@@ -2,12 +2,14 @@ import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   OnGatewayConnection,
+  OnGatewayDisconnect,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import type { AuthPayload } from '../auth/jwt-auth.guard.js';
 import { revokedAccess } from '../auth/revoked-access.js';
+import { presence } from './presence.js';
 
 // Same cookie the Next.js app sets on login (src/lib/auth.js). The browser
 // reaches this gateway through the Next.js /socket.io rewrite, so the httpOnly
@@ -49,7 +51,7 @@ export const CHAT_EVENTS = {
     credentials: true,
   },
 })
-export class ChatGateway implements OnGatewayConnection {
+export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(ChatGateway.name);
 
   @WebSocketServer()
@@ -75,10 +77,22 @@ export class ChatGateway implements OnGatewayConnection {
       if (revokedAccess.isRevoked(payload)) throw new Error('revoked');
       client.data.userId = payload.sub;
       await client.join(this.userRoom(payload.sub));
+      // The socket may have closed while we were verifying the token.
+      if (client.connected) {
+        presence.connect(payload.sub);
+        client.data.countedOnline = true;
+      }
       client.emit(CHAT_EVENTS.ready, { at: new Date().toISOString() });
     } catch {
       client.emit('chat:error', { message: 'Unauthorized' });
       client.disconnect(true);
+    }
+  }
+
+  handleDisconnect(client: Socket) {
+    if (client.data?.countedOnline && client.data.userId) {
+      client.data.countedOnline = false;
+      presence.disconnect(client.data.userId);
     }
   }
 

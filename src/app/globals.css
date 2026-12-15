@@ -1608,6 +1608,13 @@ body:has(.flow-class-open) .flow-support-widget {
   outline: none;
 }
 
+.flow-chat-mic {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
 .flow-chat-tool.recording {
   background: rgba(239, 68, 68, 0.12);
   color: var(--bs-danger);
@@ -2237,10 +2244,16 @@ body:has(.flow-class-open) .flow-support-widget {
 }
 
 [data-theme='dark'] .flow-student-option:hover,
-[data-theme='dark'] .flow-student-option.selected,
-[data-theme='dark'] .flow-class-option.bg-primary-subtle {
+[data-theme='dark'] .flow-student-option.selected {
   background: var(--flow-hover);
   border-color: var(--bs-primary);
+}
+
+/* Bootstrap's .bg-primary-subtle sets its light background with !important */
+[data-theme='dark'] .flow-class-option.bg-primary-subtle {
+  background: rgba(129, 140, 248, 0.16) !important;
+  border-color: var(--bs-primary) !important;
+  color: #e2e8f0;
 }
 
 [data-theme='dark'] .flow-class-header-photo,
@@ -5479,6 +5492,26 @@ small {
 
 .flow-modal .form-label {
   font-size: 0.95rem;
+}
+
+/* Dark mode: the modal (#111c2e) blended into the dark page and the light
+   backdrop barely dimmed it. A deeper backdrop, a slightly lighter panel with a
+   visible border and a strong shadow lift the window off the page. */
+[data-theme='dark'] .flow-modal-backdrop {
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+[data-theme='dark'] .flow-modal {
+  --flow-surface: #16233a;
+  background: var(--flow-surface);
+  border: 1px solid #334155;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='dark'] .flow-modal .border-bottom,
+[data-theme='dark'] .flow-modal .border-top {
+  border-color: #2a3a55 !important;
 }
 
 

@@ -885,17 +885,6 @@ export default function MessageThread({
                   <i className="fa-solid fa-paperclip" aria-hidden="true"></i>
                 </button>
               )}
-              {showAudio && (
-                <button
-                  type="button"
-                  className="flow-chat-tool"
-                  onClick={voice.start}
-                  aria-label="Record voice message"
-                  title="Record voice message"
-                >
-                  <i className="fa-solid fa-microphone" aria-hidden="true"></i>
-                </button>
-              )}
             </div>
 
             <input
@@ -927,6 +916,20 @@ export default function MessageThread({
                 disabled={savingEdit}
               >
                 <i className={`fa-solid ${savingEdit ? 'fa-spinner fa-spin' : editing ? 'fa-check' : 'fa-arrow-right'}`} aria-hidden="true"></i>
+              </button>
+            )}
+
+            {/* Like in messengers: the microphone sits on the right, where the
+                send button appears once there is something to send. */}
+            {showAudio && !canSend && (
+              <button
+                type="button"
+                className="flow-chat-tool flow-chat-mic"
+                onClick={voice.start}
+                aria-label="Record voice message"
+                title="Record voice message"
+              >
+                <i className="fa-solid fa-microphone" aria-hidden="true"></i>
               </button>
             )}
           </div>

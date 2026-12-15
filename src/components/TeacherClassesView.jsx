@@ -31,6 +31,8 @@ export default function TeacherClassesView({ initialClassId }) {
   const [showEdit, setShowEdit] = useState(false);
   const [materialCount, setMaterialCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  // Ids of the selected class's students who have the app open (null = unknown yet).
+  const [onlineIds, setOnlineIds] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -167,6 +169,33 @@ export default function TeacherClassesView({ initialClassId }) {
       active = false;
     };
   }, [selected?.id]);
+
+  // Online status of the participants: refreshed every 15 s while the
+  // Participants tab is open, and right away when the page becomes visible.
+  const presenceClassId = selected && tab === 'participants' ? selected.id : null;
+  useEffect(() => {
+    setOnlineIds(null);
+    if (!presenceClassId) return undefined;
+
+    let active = true;
+    function refresh() {
+      if (document.visibilityState === 'hidden') return;
+      apiRequest(`/api/classes/${presenceClassId}/presence`)
+        .then((data) => {
+          if (active) setOnlineIds(Array.isArray(data?.online) ? data.online : []);
+        })
+        .catch(() => {});
+    }
+
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [presenceClassId]);
 
   function startCall(kind) {
     if (!selected) return;
@@ -307,7 +336,7 @@ export default function TeacherClassesView({ initialClassId }) {
               ) : tab === 'participants' ? (
                 <ClassParticipants
                   members={selected.members ?? []}
-                  onlineMembers={selected.onlineMembers ?? []}
+                  onlineIds={onlineIds}
                 />
               ) : (
                 <MessageThread

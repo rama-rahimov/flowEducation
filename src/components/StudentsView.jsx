@@ -8,6 +8,10 @@ import { DEFAULT_STUDENT_TIMEZONE, TIMEZONES } from '@/lib/timezones';
 
 const HIDDEN_KEY = 'flowedu_hidden_students';
 
+// Row actions (Resend invite, Hide / Restore) and the Active / Hidden switch are
+// turned off for now. While off, every student is listed (nobody stays hidden).
+const SHOW_ROW_ACTIONS = false;
+
 const EMPTY_INVITE = {
   name: '',
   email: '',
@@ -113,7 +117,8 @@ export default function StudentsView() {
   const hiddenCount = students.filter((student) => hidden.has(student.id)).length;
   const needle = query.trim().toLowerCase();
   const visible = students.filter((student) => {
-    const matchesView = view === 'hidden' ? hidden.has(student.id) : !hidden.has(student.id);
+    const matchesView = !SHOW_ROW_ACTIONS
+      || (view === 'hidden' ? hidden.has(student.id) : !hidden.has(student.id));
     const matchesQuery =
       !needle ||
       student.name.toLowerCase().includes(needle) ||
@@ -193,6 +198,7 @@ export default function StudentsView() {
       )}
 
       <div className="flow-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        {SHOW_ROW_ACTIONS && (
         <div className="btn-group btn-group-sm" role="group" aria-label="Student list">
           <button
             type="button"
@@ -209,6 +215,7 @@ export default function StudentsView() {
             Hidden ({hiddenCount})
           </button>
         </div>
+        )}
         <input
           className="form-control w-auto flex-grow-1"
           style={{ minWidth: '220px' }}
@@ -219,7 +226,7 @@ export default function StudentsView() {
         />
       </div>
 
-      {view === 'hidden' && (
+      {SHOW_ROW_ACTIONS && view === 'hidden' && (
         <div className="alert alert-light border small mb-3">
           Hidden students are only hidden from your main list on this device. Restore them at any time.
         </div>
@@ -252,13 +259,13 @@ export default function StudentsView() {
                 <th>Access</th>
                 <th>Remaining</th>
                 <th>Status</th>
-                <th>Action</th>
+                {SHOW_ROW_ACTIONS && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center text-secondary py-4">
+                  <td colSpan={SHOW_ROW_ACTIONS ? 6 : 5}className="text-center text-secondary py-4">
                     {needle
                       ? 'No students match this search.'
                       : view === 'hidden'
@@ -302,6 +309,7 @@ export default function StudentsView() {
                         {info.status}
                       </span>
                     </td>
+                    {SHOW_ROW_ACTIONS && (
                     <td className="text-end flow-table-stack-actions">
                       {student.accountStatus === 'pending_activation' && (
                         <button
@@ -321,6 +329,7 @@ export default function StudentsView() {
                         {isHidden ? 'Restore' : 'Hide'}
                       </button>
                     </td>
+                    )}
                   </tr>
                   );
                 })

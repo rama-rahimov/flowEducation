@@ -18,6 +18,7 @@ import {
   GroupMember,
   LessonType,
 } from '../database/entities/access.entity.js';
+import { presence } from '../chat/presence.js';
 import { CallSession, CallSessionStatus } from '../database/entities/call.entity.js';
 import { Conversation, ConversationType } from '../database/entities/chat.entity.js';
 import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
@@ -276,6 +277,16 @@ export class CallsService {
     await this.groupMembers.save(this.groupMembers.create({ group, student }));
 
     return this.classSummary(await this.classById(classId));
+  }
+
+  /** Ids of this class's students who have the app open right now. */
+  async classPresence(userId: string, classId: string) {
+    const group = await this.ownedGroup(userId, classId);
+    const online = (group.members ?? [])
+      .map((member) => member.student.user?.id)
+      .filter((id): id is string => Boolean(id) && presence.isOnline(id!));
+
+    return { online };
   }
 
   async removeMember(userId: string, classId: string, studentId: string) {

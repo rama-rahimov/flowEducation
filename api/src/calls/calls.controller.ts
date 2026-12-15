@@ -58,6 +58,11 @@ export class ClassesController {
     return this.calls.addMember(request.user!.sub, id, dto.studentId);
   }
 
+  @Get(':id/presence')
+  presence(@Req() request: RequestWithUser, @Param('id') id: string) {
+    return this.calls.classPresence(request.user!.sub, id);
+  }
+
   @Delete(':id/members/:studentId')
   removeMember(
     @Req() request: RequestWithUser,
