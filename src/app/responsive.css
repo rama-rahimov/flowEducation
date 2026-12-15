@@ -89,7 +89,13 @@
 
   .flow-topbar {
     min-height: 56px;
-    padding: 0 1rem;
+    /* room on the left for the menu button: 0.5rem + 40px + small gap */
+    padding: 0 1rem 0 calc(0.5rem + 40px + 0.35rem);
+  }
+
+  .flow-topbar-logo {
+    font-size: 1.25rem;
+    line-height: 1;
   }
 
   .flow-main {
@@ -97,21 +103,30 @@
     padding: 1rem;
   }
 
-  /* Sidebar -> overlay drawer. It never changes the main content width. */
+  /* Sidebar -> overlay drawer. It never changes the main content width.
+     The menu button sits in the top bar just before the logo (like most apps),
+     so nothing floats at the bottom over the chat composer or page content. */
   .flow-sidebar-toggle {
     display: grid;
     place-items: center;
     position: fixed;
-    left: 1rem;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    top: 8px;
+    left: 0.5rem;
     z-index: 1032;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--bs-border-color);
-    border-radius: 14px;
-    background: var(--flow-surface);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--bs-body-color);
+    font-size: 1.2rem;
+  }
+
+  .flow-sidebar-toggle:hover,
+  .flow-sidebar-toggle:focus-visible {
+    background: var(--flow-hover);
     color: var(--bs-primary);
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
   }
 
   .flow-sidebar-backdrop {

@@ -203,7 +203,7 @@ export default function TeacherClassesView({ initialClassId }) {
     <div className="flow-card overflow-hidden">
       {error && <div className="alert alert-danger m-3 mb-0">{error}</div>}
 
-      <div className={`row g-0 flow-split ${selected ? 'is-detail-open' : ''}`} style={{ minHeight: '540px' }}>
+      <div className={`row g-0 flow-split ${selected ? 'is-detail-open flow-class-open' : ''}`} style={{ minHeight: '540px' }}>
         <ConversationList
           items={classes}
           selectedId={selectedId}

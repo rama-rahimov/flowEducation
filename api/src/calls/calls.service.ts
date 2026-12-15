@@ -12,7 +12,12 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { Entitlement, Group, GroupMember } from '../database/entities/access.entity.js';
+import {
+  Entitlement,
+  Group,
+  GroupMember,
+  LessonType,
+} from '../database/entities/access.entity.js';
 import { CallSession, CallSessionStatus } from '../database/entities/call.entity.js';
 import { Conversation, ConversationType } from '../database/entities/chat.entity.js';
 import { StudentProfile, TeacherProfile } from '../database/entities/profile.entity.js';
@@ -203,7 +208,16 @@ export class CallsService {
   }
 
   async updateClass(userId: string, classId: string, dto: UpdateClassDto) {
-    await this.ownedGroup(userId, classId);
+    const group = await this.ownedGroup(userId, classId);
+
+    if (
+      dto.lessonType === LessonType.INDIVIDUAL &&
+      (group.members?.length ?? 0) > 1
+    ) {
+      throw new BadRequestException(
+        'An individual class can have only one student. Remove extra students first.',
+      );
+    }
 
     const changes: Partial<Group> = {};
 
@@ -249,6 +263,15 @@ export class CallsService {
       where: { group: { id: classId }, student: { id: student.id } },
     });
     if (existing) throw new ConflictException('Student is already in this class');
+
+    if (
+      group.lessonType === LessonType.INDIVIDUAL &&
+      (group.members?.length ?? 0) >= 1
+    ) {
+      throw new BadRequestException(
+        'An individual class can have only one student',
+      );
+    }
 
     await this.groupMembers.save(this.groupMembers.create({ group, student }));
 

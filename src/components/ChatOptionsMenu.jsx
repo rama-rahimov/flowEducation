@@ -33,6 +33,7 @@ export default function ChatOptionsMenu({ chat }) {
         <MessageContextMenu
           anchor={anchor}
           onClose={() => setAnchor(null)}
+          className="flow-chat-options-menu"
           items={[{ label: 'Clear chat', icon: 'fa-broom', danger: true, onClick: chat.askClearChat }]}
         />
       )}

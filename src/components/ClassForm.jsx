@@ -74,12 +74,15 @@ export default function ClassForm({
     reader.readAsDataURL(file);
   }
 
+  const isIndividual = lessonType === 'individual';
+
   function toggleStudent(id) {
-    setSelectedStudents((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
+    setError('');
+    setSelectedStudents((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      // An individual class has one student: picking another replaces the choice.
+      return isIndividual ? [id] : [...current, id];
+    });
   }
 
   function validate() {
@@ -105,22 +108,30 @@ export default function ClassForm({
       return null;
     }
 
+    if (lessonType === 'individual' && selectedStudents.length > 1) {
+      setError('An individual class can have only one student. Leave one student selected.');
+      return null;
+    }
+
     return { name: cleanName, lessonType, image: image || null };
   }
 
-  async function applyMembers(classId) {
-    const original = new Set(initialIds);
+  // Removals go first, so a class switched to "individual" never has
+  // more than one student on the server while it is being saved.
+  async function removeMembers(classId) {
     const next = new Set(selectedStudents);
-
-    for (const studentId of next) {
-      if (!original.has(studentId)) {
-        await postJson(`/api/classes/${classId}/members`, { studentId });
-      }
-    }
-
-    for (const studentId of original) {
+    for (const studentId of initialIds) {
       if (!next.has(studentId)) {
         await deleteJson(`/api/classes/${classId}/members/${studentId}`);
+      }
+    }
+  }
+
+  async function addMembers(classId, original = []) {
+    const before = new Set(original);
+    for (const studentId of selectedStudents) {
+      if (!before.has(studentId)) {
+        await postJson(`/api/classes/${classId}/members`, { studentId });
       }
     }
 
@@ -141,11 +152,12 @@ export default function ClassForm({
 
       if (mode === 'create') {
         summary = await postJson('/api/classes', payload);
-        summary = (await applyMembers(summary.id)) ?? summary;
+        summary = (await addMembers(summary.id)) ?? summary;
       } else {
+        await removeMembers(initial.id);
         await patchJson(`/api/classes/${initial.id}`, payload);
         const fallback = { ...initial, ...payload };
-        summary = (await applyMembers(initial.id)) ?? fallback;
+        summary = (await addMembers(initial.id, initialIds)) ?? fallback;
       }
 
       onSuccess?.(summary);
@@ -221,6 +233,14 @@ export default function ClassForm({
       </div>
 
       <div className="flow-label mt-3">Students</div>
+      {isIndividual && students.length > 0 && (
+        <div className={`small mb-2 ${selectedStudents.length > 1 ? 'text-danger' : 'text-secondary'}`}>
+          <i className="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+          {selectedStudents.length > 1
+            ? `An individual class can have only one student. ${selectedStudents.length} are selected: uncheck the extra ones.`
+            : 'An individual class has one student.'}
+        </div>
+      )}
       {students.length === 0 ? (
         <div className="small text-secondary">
           No students yet. You can create the class now and add students later, or{" "}

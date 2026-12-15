@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
  * variant "row" lays the actions out horizontally (icon above label), the
  * quick-action bar for Copy / Reply / Edit / Delete.
  */
-export default function MessageContextMenu({ anchor, items, onClose, variant = 'list' }) {
+export default function MessageContextMenu({ anchor, items, onClose, variant = 'list', className = '' }) {
   const isRow = variant === 'row';
   const menuRef = useRef(null);
   const [style, setStyle] = useState({ top: anchor.y, left: anchor.x, visibility: 'hidden' });
@@ -63,7 +63,7 @@ export default function MessageContextMenu({ anchor, items, onClose, variant = '
   return (
     <div
       ref={menuRef}
-      className={`flow-board-dropdown flow-mb-dropdown ${isRow ? 'flow-message-actions' : 'flow-message-menu'}`}
+      className={`flow-board-dropdown flow-mb-dropdown ${isRow ? 'flow-message-actions' : 'flow-message-menu'} ${className}`.trim()}
       role="menu"
       aria-orientation={isRow ? 'horizontal' : 'vertical'}
       onKeyDown={(event) => {

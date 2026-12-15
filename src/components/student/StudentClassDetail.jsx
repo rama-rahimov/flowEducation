@@ -52,7 +52,7 @@ export default function StudentClassDetail({ classId, user }) {
   const call = incoming.call?.className === data.name || incoming.call?.state === 'active' ? incoming.call : null;
 
   return (
-    <div className="flow-st-page">
+    <div className="flow-st-page flow-class-open">
       <Link href="/student/classes" className="btn btn-link btn-sm p-0 mb-3 text-decoration-none">
         <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>My Classes
       </Link>

@@ -1478,6 +1478,12 @@ h6 {
   z-index: 1060;
 }
 
+/* Inside an open class (student and teacher) the support button would cover
+   the class content and chat, so it is hidden there. */
+body:has(.flow-class-open) .flow-support-widget {
+  display: none;
+}
+
 .flow-support-fab {
   position: relative;
   display: grid;
@@ -1741,6 +1747,19 @@ h6 {
 
 .flow-message-menu {
   min-width: 230px;
+}
+
+/* Message menus are placed by top/left; the `right: 0` of .flow-board-dropdown
+   stretched them to the right edge of the screen */
+.flow-mb-dropdown.flow-message-menu,
+.flow-mb-dropdown.flow-message-actions {
+  right: auto;
+}
+
+/* Chat "⋮" menu (Clear chat): as wide as its items, not the 230px of the message menu */
+.flow-message-menu.flow-chat-options-menu {
+  min-width: 0;
+  width: max-content;
 }
 
 .flow-message-menu .flow-board-menu-item span {
