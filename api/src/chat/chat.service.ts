@@ -748,23 +748,31 @@ export class ChatService {
   }
 
   private async ensureDirect(teacher: TeacherProfile, student: StudentProfile) {
-    const existing = await this.conversations.findOne({
-      where: {
+    const where = {
+      type: ConversationType.DIRECT,
+      teacher: { id: teacher.id },
+      student: { id: student.id },
+    };
+
+    const existing = await this.conversations.findOne({ where });
+    if (existing) return existing;
+
+    // Several requests (e.g. the first dashboard load) can get here at once.
+    // ON CONFLICT DO NOTHING lets the partial unique index UQ_direct_conversation
+    // absorb the race instead of failing with 23505; then read whichever row won.
+    await this.conversations
+      .createQueryBuilder()
+      .insert()
+      .into(Conversation)
+      .values({
         type: ConversationType.DIRECT,
         teacher: { id: teacher.id },
         student: { id: student.id },
-      },
-    });
+      })
+      .orIgnore()
+      .execute();
 
-    if (existing) return existing;
-
-    return this.conversations.save(
-      this.conversations.create({
-        type: ConversationType.DIRECT,
-        teacher,
-        student,
-      }),
-    );
+    return this.conversations.findOneOrFail({ where });
   }
 
   private async getAccessibleConversation(
