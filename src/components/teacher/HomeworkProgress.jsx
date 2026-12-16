@@ -9,24 +9,25 @@ import AssignHomeworkModal from '@/components/teacher/AssignHomeworkModal';
 import { AssignmentStatus, EmptyState, LoadingBlock, PageHeader, ProgressBar, StatusPill } from '@/components/student/StudentUi';
 import { apiRequest } from '@/lib/client-api';
 import { REVIEW_STATES, attemptsLabel, formatDue, formatDuration, formatStamp, showAnswersLabel } from '@/lib/homework';
+import { useI18n } from '@/components/I18nProvider';
 
 const TILES = [
-  { id: 'total', label: 'Total', icon: 'fa-users', tone: 'primary' },
-  { id: 'submitted', label: 'Submitted', icon: 'fa-paper-plane', tone: 'info' },
-  { id: 'inProgress', label: 'In progress', icon: 'fa-pen', tone: 'info' },
-  { id: 'notStarted', label: 'Not started', icon: 'fa-hourglass-start', tone: 'neutral' },
-  { id: 'overdue', label: 'Overdue', icon: 'fa-triangle-exclamation', tone: 'danger' },
-  { id: 'reviewed', label: 'Reviewed', icon: 'fa-circle-check', tone: 'success' },
+  { id: 'total', label: 'hw.tile.total', icon: 'fa-users', tone: 'primary' },
+  { id: 'submitted', label: 'hw.state.submitted', icon: 'fa-paper-plane', tone: 'info' },
+  { id: 'inProgress', label: 'hw.state.inProgress', icon: 'fa-pen', tone: 'info' },
+  { id: 'notStarted', label: 'hw.state.notStarted', icon: 'fa-hourglass-start', tone: 'neutral' },
+  { id: 'overdue', label: 'hw.state.overdue', icon: 'fa-triangle-exclamation', tone: 'danger' },
+  { id: 'reviewed', label: 'hw.review.reviewed', icon: 'fa-circle-check', tone: 'success' },
 ];
 
 const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'review', label: 'To review' },
-  { id: 'submitted', label: 'Submitted' },
-  { id: 'in_progress', label: 'In progress' },
-  { id: 'not_started', label: 'Not started' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'reviewed', label: 'Reviewed' },
+  { id: 'all', label: 'common.all' },
+  { id: 'review', label: 'hw.toReview' },
+  { id: 'submitted', label: 'hw.state.submitted' },
+  { id: 'in_progress', label: 'hw.state.inProgress' },
+  { id: 'not_started', label: 'hw.state.notStarted' },
+  { id: 'overdue', label: 'hw.state.overdue' },
+  { id: 'reviewed', label: 'hw.review.reviewed' },
 ];
 
 function matches(row, filter) {
@@ -36,15 +37,16 @@ function matches(row, filter) {
 }
 
 function ResultCell({ row }) {
+  const { t } = useI18n();
   if (!row.attemptId) return <span className="text-secondary">—</span>;
   const parts = [];
-  if (row.total > 0) parts.push(`${row.correct}/${row.total} correct`);
+  if (row.total > 0) parts.push(t('hw.correctOf', { correct: row.correct, total: row.total }));
   return (
     <div className="small">
       {row.finalScore !== null && row.finalScore !== undefined ? (
         <div className="fw-semibold">{row.grade ? `${row.grade} · ` : ''}{row.finalScore}%</div>
       ) : row.scorePercent !== null && row.scorePercent !== undefined ? (
-        <div className="fw-semibold">{row.scorePercent}% <span className="text-secondary fw-normal">auto</span></div>
+        <div className="fw-semibold">{row.scorePercent}% <span className="text-secondary fw-normal">{t('hw.auto')}</span></div>
       ) : null}
       {parts.length > 0 && <div className="text-secondary">{parts.join(' · ')}</div>}
     </div>
@@ -53,6 +55,7 @@ function ResultCell({ row }) {
 
 /** Teacher: one homework, every student's progress, with links to their work. */
 export default function HomeworkProgress({ assignmentId }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -100,7 +103,7 @@ export default function HomeworkProgress({ assignmentId }) {
   if (error && !data) {
     return (
       <div>
-        <Link href="/teacher/assignments" className="btn btn-link px-0 mb-2"><i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Assignments</Link>
+        <Link href="/teacher/assignments" className="btn btn-link px-0 mb-2"><i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>{t('nav.assignments')}</Link>
         <div className="alert alert-danger">{error}</div>
       </div>
     );
@@ -111,23 +114,23 @@ export default function HomeworkProgress({ assignmentId }) {
 
   return (
     <div className="flow-hw-progress">
-      <Link href="/teacher/assignments" className="btn btn-link px-0 mb-2"><i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Assignments</Link>
+      <Link href="/teacher/assignments" className="btn btn-link px-0 mb-2"><i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>{t('nav.assignments')}</Link>
       <PageHeader
         title={data.title}
         subtitle={(
           <>
-            <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop" aria-hidden="true"></i>{data.sectionTitle || 'Homework'}</span>
+            <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop" aria-hidden="true"></i>{data.sectionTitle || t('hw.homework')}</span>
             {data.material?.title && <>{data.material.title} · </>}
-            {data.className}{data.audience === 'students' ? ' · chosen students' : ''}
+            {data.className}{data.audience === 'students' ? ` · ${t('hw.chosenStudentsLower')}` : ''}
           </>
         )}
         actions={(
           <>
             <button type="button" className="btn btn-outline-primary" onClick={() => setEditing(true)}>
-              <i className="fa-solid fa-pen me-2" aria-hidden="true"></i>Edit
+              <i className="fa-solid fa-pen me-2" aria-hidden="true"></i>{t('common.edit')}
             </button>
             <button type="button" className="btn btn-outline-danger" onClick={() => setConfirmDelete(true)}>
-              <i className="fa-solid fa-trash me-2" aria-hidden="true"></i>Delete
+              <i className="fa-solid fa-trash me-2" aria-hidden="true"></i>{t('common.delete')}
             </button>
           </>
         )}
@@ -137,17 +140,17 @@ export default function HomeworkProgress({ assignmentId }) {
       {notice && <div className="alert alert-success py-2 small">{notice}</div>}
 
       <div className="flow-card p-3 mb-3 flow-hw-facts">
-        <div><span className="text-secondary small d-block">Given</span>{formatStamp(data.createdAt)}</div>
-        <div><span className="text-secondary small d-block">Deadline</span>{formatDue(data.dueAt)}</div>
-        <div><span className="text-secondary small d-block">Attempts</span>{attemptsLabel(settings)}</div>
-        <div><span className="text-secondary small d-block">Correct answers shown</span>{showAnswersLabel(settings.showAnswers)}</div>
+        <div><span className="text-secondary small d-block">{t('hw.given')}</span>{formatStamp(data.createdAt, t)}</div>
+        <div><span className="text-secondary small d-block">{t('hw.deadline')}</span>{formatDue(data.dueAt, t)}</div>
+        <div><span className="text-secondary small d-block">{t('hw.attempts')}</span>{attemptsLabel(settings, t)}</div>
+        <div><span className="text-secondary small d-block">{t('hw.answersShown')}</span>{showAnswersLabel(settings.showAnswers, t)}</div>
         {data.instructions && (
-          <div className="flow-hw-facts-wide"><span className="text-secondary small d-block">Instructions</span><span style={{ whiteSpace: 'pre-wrap' }}>{data.instructions}</span></div>
+          <div className="flow-hw-facts-wide"><span className="text-secondary small d-block">{t('hw.instructions')}</span><span style={{ whiteSpace: 'pre-wrap' }}>{data.instructions}</span></div>
         )}
         {data.materialChanged && (
           <div className="flow-hw-facts-wide small text-secondary">
             <i className="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
-            The material was edited after this homework was given. Students keep the version they got.
+            {t('hw.materialChanged')}
           </div>
         )}
       </div>
@@ -157,17 +160,17 @@ export default function HomeworkProgress({ assignmentId }) {
           <div key={tile.id} className={`flow-card flow-hw-tile ${tile.tone}`}>
             <i className={`fa-solid ${tile.icon}`} aria-hidden="true"></i>
             <span className="flow-hw-tile-value">{data.stats?.[tile.id] ?? 0}</span>
-            <span className="flow-hw-tile-label">{tile.label}</span>
+            <span className="flow-hw-tile-label">{t(tile.label)}</span>
           </div>
         ))}
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon="fa-users" title="No students yet">Students who join the class will get this homework.</EmptyState>
+        <EmptyState icon="fa-users" title={t('stu.noneTitle')}>{t('hw.joinersGet')}</EmptyState>
       ) : (
         <>
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <div className="flow-mb-chips" role="tablist" aria-label="Filter students">
+            <div className="flow-mb-chips" role="tablist" aria-label={t('hw.filterStudents')}>
               {FILTERS.map((item) => (
                 <button
                   key={item.id}
@@ -177,17 +180,17 @@ export default function HomeworkProgress({ assignmentId }) {
                   className={`flow-mb-chip ${filter === item.id ? 'active' : ''}`}
                   onClick={() => setFilter(item.id)}
                 >
-                  {item.label} · {searched.filter((row) => matches(row, item.id)).length}
+                  {t(item.label)} · {searched.filter((row) => matches(row, item.id)).length}
                 </button>
               ))}
             </div>
             <input
               type="search"
               className="form-control form-control-sm flow-st-search ms-md-auto"
-              placeholder="Search students"
+              placeholder={t('stu.search')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="Search students"
+              aria-label={t('stu.search')}
             />
           </div>
 
@@ -196,14 +199,14 @@ export default function HomeworkProgress({ assignmentId }) {
               <table className="table align-middle mb-0 flow-table-stack flow-hw-table">
                 <thead>
                   <tr>
-                    <th>Student</th>
-                    <th>Status</th>
-                    <th>Progress</th>
-                    <th>Result</th>
-                    <th>Started</th>
-                    <th>Last activity</th>
-                    <th>Submitted</th>
-                    <th>Time</th>
+                    <th>{t('tch.student')}</th>
+                    <th>{t('common.status')}</th>
+                    <th>{t('common.progress')}</th>
+                    <th>{t('hw.result')}</th>
+                    <th>{t('hw.started')}</th>
+                    <th>{t('hw.lastActivity')}</th>
+                    <th>{t('hw.state.submitted')}</th>
+                    <th>{t('common.time')}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -212,30 +215,30 @@ export default function HomeworkProgress({ assignmentId }) {
                     const review = REVIEW_STATES[row.review] ?? REVIEW_STATES.not_submitted;
                     return (
                       <tr key={row.student.id}>
-                        <td data-label="Student">
+                        <td data-label={t('tch.student')}>
                           <div className="d-flex align-items-center gap-2 flow-min-0">
                             <Avatar userId={row.student.id} name={row.student.name} photo={row.student.avatarUrl} className="flow-st-avatar-sm" />
                             <span className="fw-semibold text-truncate">{row.student.name}</span>
                           </div>
                         </td>
-                        <td data-label="Status">
+                        <td data-label={t('common.status')}>
                           <div className="d-flex flex-column align-items-start gap-1">
                             <AssignmentStatus state={row.state} late={row.late} />
                             {row.review !== 'not_submitted' && row.state !== 'reviewed' && (
-                              <StatusPill tone={review.tone}>{review.label}{row.pendingManual ? ` · ${row.pendingManual} to score` : ''}</StatusPill>
+                              <StatusPill tone={review.tone}>{t(review.label)}{row.pendingManual ? ` · ${t('hw.toScore', { n: row.pendingManual })}` : ''}</StatusPill>
                             )}
                           </div>
                         </td>
-                        <td data-label="Progress" className="flow-st-progress-cell">
+                        <td data-label={t('common.progress')} className="flow-st-progress-cell">
                           <ProgressBar value={row.progress} size="sm" tone={row.progress >= 100 ? 'success' : 'primary'} />
-                          <div className="small text-secondary mt-1">{row.progress}% · {row.exercisesDone}/{row.exercisesTotal} exercises</div>
+                          <div className="small text-secondary mt-1">{row.progress}% · {t('hw.exercisesOf', { done: row.exercisesDone, total: row.exercisesTotal })}</div>
                         </td>
-                        <td data-label="Result"><ResultCell row={row} /></td>
-                        <td data-label="Started" className="small">{formatStamp(row.startedAt)}</td>
-                        <td data-label="Last activity" className="small">{row.attemptId ? formatStamp(row.lastActivityAt) : '—'}</td>
-                        <td data-label="Submitted" className="small">{formatStamp(row.submittedAt)}</td>
-                        <td data-label="Time" className="small">
-                          {formatDuration(row.activeSeconds)}
+                        <td data-label={t('hw.result')}><ResultCell row={row} /></td>
+                        <td data-label={t('hw.started')} className="small">{formatStamp(row.startedAt, t)}</td>
+                        <td data-label={t('hw.lastActivity')} className="small">{row.attemptId ? formatStamp(row.lastActivityAt, t) : '—'}</td>
+                        <td data-label={t('hw.state.submitted')} className="small">{formatStamp(row.submittedAt, t)}</td>
+                        <td data-label={t('common.time')} className="small">
+                          {formatDuration(row.activeSeconds, t)}
                           {row.attemptCount > 1 && <div className="text-secondary">Attempt {row.attemptCount}</div>}
                         </td>
                         <td className="text-end">
@@ -244,17 +247,17 @@ export default function HomeworkProgress({ assignmentId }) {
                               href={`/teacher/assignments/${assignmentId}/review/${row.attemptId}`}
                               className={`btn btn-sm ${row.review === 'needs_review' || row.review === 'partly_reviewed' ? 'btn-primary' : 'btn-outline-primary'}`}
                             >
-                              {row.review === 'needs_review' || row.review === 'partly_reviewed' ? 'Review' : 'Open work'}
+                              {row.review === 'needs_review' || row.review === 'partly_reviewed' ? t('hw.review') : t('hw.openWork')}
                             </Link>
                           ) : (
-                            <span className="small text-secondary">Not started</span>
+                            <span className="small text-secondary">{t('hw.state.notStarted')}</span>
                           )}
                         </td>
                       </tr>
                     );
                   })}
                   {visible.length === 0 && (
-                    <tr><td colSpan={9} className="text-secondary small p-4">No students match.</td></tr>
+                    <tr><td colSpan={9} className="text-secondary small p-4">{t('stu.noMatch')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -271,17 +274,17 @@ export default function HomeworkProgress({ assignmentId }) {
           onSaved={(saved) => {
             if (saved) setData(saved);
             else load();
-            setNotice('Homework updated.');
+            setNotice(t('hw.updated'));
           }}
         />
       )}
       {confirmDelete && (
-        <ModalShell title="Delete this homework?" onClose={() => setConfirmDelete(false)}>
+        <ModalShell title={t('hw.deleteTitle')} onClose={() => setConfirmDelete(false)}>
           <div className="p-4">
-          <p className="mb-3">Students lose it from their Assignments, and their answers and results are deleted too.</p>
+          <p className="mb-3">{t('hw.deleteText')}</p>
           <div className="d-flex justify-content-end gap-2">
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setConfirmDelete(false)}>Cancel</button>
-            <button type="button" className="btn btn-danger" onClick={remove}>Delete</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</button>
+            <button type="button" className="btn btn-danger" onClick={remove}>{t('common.delete')}</button>
           </div>
           </div>
         </ModalShell>

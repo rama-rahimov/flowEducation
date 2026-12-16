@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, deleteJson } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
+import { intlLocale } from '@/lib/i18n/config';
 
-function describeAgent(agent) {
-  if (!agent) return 'Unknown device';
+function describeAgent(agent, t) {
+  if (!agent) return t('sess.unknown');
   const browser = /Edg\//.test(agent)
     ? 'Edge'
     : /OPR\//.test(agent)
@@ -16,7 +18,7 @@ function describeAgent(agent) {
           ? 'Chrome'
           : /Safari\//.test(agent)
             ? 'Safari'
-            : 'Browser';
+            : t('sess.browser');
   const system = /Android/.test(agent)
     ? 'Android'
     : /iPhone|iPad/.test(agent)
@@ -31,8 +33,8 @@ function describeAgent(agent) {
   return system ? `${browser} on ${system}` : browser;
 }
 
-function formatWhen(value) {
-  return new Date(value).toLocaleString('en-GB', {
+function formatWhen(value, t) {
+  return new Date(value).toLocaleString(intlLocale(t.locale), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -42,6 +44,7 @@ function formatWhen(value) {
 
 /** Signed-in devices (refresh-token sessions): sign out one, or all of them. */
 export default function SessionsCard() {
+  const { t } = useI18n();
   const router = useRouter();
   const [sessions, setSessions] = useState(null);
   const [error, setError] = useState('');
@@ -50,8 +53,8 @@ export default function SessionsCard() {
   const load = useCallback(() => {
     apiRequest('/api/auth/sessions')
       .then((items) => setSessions(Array.isArray(items) ? items : []))
-      .catch(() => setError('Could not load the list of devices.'));
-  }, []);
+      .catch(() => setError(t('sess.loadFailed')));
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -75,7 +78,7 @@ export default function SessionsCard() {
     setError('');
     try {
       const response = await fetch('/api/auth/logout-all', { method: 'POST' });
-      if (!response.ok) throw new Error('Could not sign out the other devices.');
+      if (!response.ok) throw new Error(t('sess.signOutFailed'));
       router.push('/login');
       router.refresh();
     } catch (requestError) {
@@ -86,15 +89,14 @@ export default function SessionsCard() {
 
   return (
     <div className="flow-card p-4 mt-3">
-      <h2 className="h5 mb-1">Signed-in devices</h2>
+      <h2 className="h5 mb-1">{t('sess.title')}</h2>
       <div className="small text-secondary mb-3">
-        You stay signed in on a device for 30 days after you last used it. Changing the password signs out
-        all other devices.
+        {t('sess.intro')}
       </div>
 
       {error && <div className="text-danger small mb-3" role="alert">{error}</div>}
 
-      {sessions === null && !error && <div className="small text-secondary">Loading…</div>}
+      {sessions === null && !error && <div className="small text-secondary">{t('common.loading')}</div>}
 
       {sessions?.length > 0 && (
         <ul className="list-group mb-3">
@@ -102,11 +104,11 @@ export default function SessionsCard() {
             <li key={item.id} className="list-group-item d-flex justify-content-between align-items-center gap-3">
               <div>
                 <div className="fw-semibold">
-                  {describeAgent(item.userAgent)}
-                  {item.current && <span className="badge rounded-pill bg-success ms-2">This device</span>}
+                  {describeAgent(item.userAgent, t)}
+                  {item.current && <span className="badge rounded-pill bg-success ms-2">{t('sess.thisDevice')}</span>}
                 </div>
                 <div className="small text-secondary">
-                  Last active {formatWhen(item.lastUsedAt)} · signed in {formatWhen(item.createdAt)}
+                  {t('sess.lastActive', { last: formatWhen(item.lastUsedAt, t), since: formatWhen(item.createdAt, t) })}
                 </div>
               </div>
               {!item.current && (
@@ -116,7 +118,7 @@ export default function SessionsCard() {
                   disabled={Boolean(busy)}
                   onClick={() => revoke(item.id)}
                 >
-                  {busy === item.id ? 'Signing out…' : 'Sign out'}
+                  {busy === item.id ? t('sess.signingOut') : t('sess.signOut')}
                 </button>
               )}
             </li>
@@ -132,7 +134,7 @@ export default function SessionsCard() {
           onClick={signOutEverywhere}
         >
           {busy === 'all' && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
-          Sign out of all devices
+          {t('sess.signOutAll')}
         </button>
       </div>
     </div>

@@ -193,3 +193,14 @@ async function runImport() {
   if (!failed) localStorage.setItem(IMPORTED_KEY, 'done');
   return moved;
 }
+
+/**
+ * A material's type ("Lesson", "Text", "Board"…) in the interface language.
+ * Types are stored in English; unknown ones are shown as they are.
+ */
+export function materialTypeLabel(type, t) {
+  if (!type || !t) return type ?? '';
+  const key = `mat.type.${String(type).toLowerCase()}`;
+  const value = t(key);
+  return value === key ? type : value;
+}

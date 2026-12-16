@@ -225,11 +225,19 @@
     border-radius: 14px;
   }
 
+  /* Phone: normal = about half the screen, large = everything above the button */
   .flow-support-panel,
   .flow-support-panel.large {
     bottom: 58px;
     width: calc(100vw - 24px);
-    height: min(560px, calc(100dvh - 56px - var(--flow-bottom-nav-height) - 90px));
+  }
+
+  .flow-support-panel {
+    height: min(440px, 58dvh);
+  }
+
+  .flow-support-panel.large {
+    height: calc(100dvh - var(--flow-bottom-nav-height) - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px) - 10px - 58px - 12px);
   }
 
   /* On phones the FAB floats above the composer, so the composer keeps its full width */

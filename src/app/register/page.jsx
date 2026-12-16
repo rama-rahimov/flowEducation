@@ -4,11 +4,13 @@ import AuthForm from '@/components/AuthForm';
 import PublicHeader from '@/components/landing/PublicHeader';
 import { getCurrentUser } from '@/lib/auth';
 import { homePathFor } from '@/lib/roles';
+import { getT } from '@/lib/i18n/server';
 
 // Only teachers sign up themselves; students get their account from their teacher.
 export default async function RegisterPage() {
   const user = await getCurrentUser();
   if (user) redirect(homePathFor(user.role));
+  const t = await getT();
 
   return (
     <div className="flow-auth-page">
@@ -19,11 +21,11 @@ export default async function RegisterPage() {
             <AuthForm mode="register" />
             <p className="flow-role-note mt-3">
               <i className="fa-solid fa-user-graduate me-2" aria-hidden="true"></i>
-              Are you a student? Your teacher creates your account and sends the password by email.{' '}
-              <Link href="/login?as=student">Sign in as a student</Link>
+              {t('auth.studentNote')}{' '}
+              <Link href="/login?as=student">{t('auth.signInStudent')}</Link>
             </p>
             <p className="text-center text-secondary mt-3">
-              Already have an account? <Link href="/login?as=teacher">Sign in</Link>
+              {t('auth.haveAccount')} <Link href="/login?as=teacher">{t('auth.signIn')}</Link>
             </p>
           </div>
         </div>

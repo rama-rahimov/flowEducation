@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import MessageContextMenu from '@/components/MessageContextMenu';
+import { useI18n } from '@/components/I18nProvider';
 
 /** "More" button for a chat header. For now it holds "Clear chat". */
 export default function ChatOptionsMenu({ chat }) {
+  const { t } = useI18n();
   const [anchor, setAnchor] = useState(null);
   if (!chat?.live) return null;
 
@@ -13,10 +15,10 @@ export default function ChatOptionsMenu({ chat }) {
       <button
         type="button"
         className="btn btn-sm btn-outline-secondary flow-chat-options"
-        aria-label="Chat options"
+        aria-label={t('msg.chatOptions')}
         aria-haspopup="menu"
         aria-expanded={Boolean(anchor)}
-        title="Chat options"
+        title={t('msg.chatOptions')}
         onMouseDown={(event) => { if (anchor) event.stopPropagation(); }}
         onClick={(event) => {
           if (anchor) {
@@ -34,7 +36,7 @@ export default function ChatOptionsMenu({ chat }) {
           anchor={anchor}
           onClose={() => setAnchor(null)}
           className="flow-chat-options-menu"
-          items={[{ label: 'Clear chat', icon: 'fa-broom', danger: true, onClick: chat.askClearChat }]}
+          items={[{ label: t('msg.clear'), icon: 'fa-broom', danger: true, onClick: chat.askClearChat }]}
         />
       )}
     </>

@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDayLabel, studentApi, userTimeZone } from '@/lib/student';
 import { timezoneLabel } from '@/lib/schedule';
+import { useI18n } from '@/components/I18nProvider';
 import { EmptyState, LoadingBlock, PageHeader, UpcomingList } from '@/components/student/StudentUi';
 
 /** Lessons of all the student's classes for the next weeks, grouped by day. */
 export default function StudentSchedule({ user }) {
+  const { t } = useI18n();
   const timeZone = userTimeZone(user);
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
@@ -18,21 +20,21 @@ export default function StudentSchedule({ user }) {
   const days = useMemo(() => {
     const groups = new Map();
     for (const item of items ?? []) {
-      const label = formatDayLabel(item.startsAt, timeZone);
+      const label = formatDayLabel(item.startsAt, timeZone, t);
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(item);
     }
     return [...groups.entries()];
-  }, [items, timeZone]);
+  }, [items, timeZone, t]);
 
   return (
     <div className="flow-st-page">
-      <PageHeader title="Schedule" subtitle={`Next 4 weeks · times in ${timezoneLabel(timeZone)}`} />
+      <PageHeader title={t('nav.schedule')} subtitle={t('st.scheduleSubtitle', { zone: timezoneLabel(timeZone) })} />
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {!items && !error && <LoadingBlock />}
       {items && !items.length && (
-        <EmptyState icon="fa-calendar-days" title="No lessons planned">
-          When your teacher schedules lessons for your classes, they will appear here.
+        <EmptyState icon="fa-calendar-days" title={t('st.noLessonsPlanned')}>
+          {t('st.noLessonsPlannedText')}
         </EmptyState>
       )}
       {days.length > 0 && (

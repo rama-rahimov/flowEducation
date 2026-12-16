@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/Avatar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useI18n } from '@/components/I18nProvider';
+import { normalizeLocale } from '@/lib/i18n/config';
 
 function readTheme() {
   if (typeof document === 'undefined') return 'light';
@@ -16,6 +19,17 @@ export default function Topbar({ user }) {
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [theme, setTheme] = useState('light');
+  const { t, locale, setLocale } = useI18n();
+  const syncedLanguage = useRef(false);
+
+  // The language saved in the profile wins on a new device or browser (once,
+  // on load; later the switcher itself keeps both in step).
+  useEffect(() => {
+    if (syncedLanguage.current) return;
+    syncedLanguage.current = true;
+    const saved = normalizeLocale(user?.preferences?.language);
+    if (saved && saved !== locale) setLocale(saved, { save: false });
+  }, [user?.preferences?.language, locale, setLocale]);
   const name = user?.displayName || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'User';
 
   useEffect(() => {
@@ -79,6 +93,8 @@ export default function Topbar({ user }) {
         FlowEdu
       </span>
 
+      <div className="flow-topbar-actions">
+      <LanguageSwitcher save />
       <div className="flow-topbar-menu-wrap" ref={rootRef}>
         <button
           type="button"
@@ -97,26 +113,27 @@ export default function Topbar({ user }) {
           <div className={`flow-topbar-menu ${open ? 'open' : ''}`} role="menu">
             <Link href={Number(user?.role) === 1 ? '/student/settings' : '/profile'} className="flow-topbar-menu-item" role="menuitem" onClick={closeMenu}>
               <i className="fa-solid fa-gear" aria-hidden="true"></i>
-              <span>Profile settings</span>
+              <span>{t('topbar.profile')}</span>
             </Link>
             <Link href="/pricing" className="flow-topbar-menu-item" role="menuitem" onClick={closeMenu}>
               <i className="fa-solid fa-tag" aria-hidden="true"></i>
-              <span>Pricing</span>
+              <span>{t('topbar.pricing')}</span>
             </Link>
 
             <div className="flow-topbar-divider" />
 
             <button type="button" className="flow-topbar-menu-item" role="menuitem" onClick={toggleTheme}>
               <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
-              <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
+              <span>{isDark ? t('topbar.light') : t('topbar.dark')}</span>
             </button>
 
             <button type="button" className="flow-topbar-menu-item danger" role="menuitem" onClick={logout}>
               <i className="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-              <span>Log out</span>
+              <span>{t('topbar.logout')}</span>
             </button>
           </div>
         )}
+      </div>
       </div>
     </header>
   );

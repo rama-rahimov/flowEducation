@@ -1,3 +1,7 @@
+import { defaultT } from '@/lib/i18n/messages';
+import { intlLocale } from '@/lib/i18n/config';
+
+// English names; in the interface use t(`weekday.short.${index}`) / weekday.name.N.
 export const WEEKDAYS = [
   { index: 0, short: 'Mon', name: 'Monday' },
   { index: 1, short: 'Tue', name: 'Tuesday' },
@@ -20,6 +24,7 @@ export const LESSON_STATUSES = {
   TEACHER_ABSENT: 'teacher_absent',
 };
 
+// English labels (used to recognise statuses); show t(`sched.status.${status}`).
 export const STATUS_LABELS = {
   scheduled: 'Scheduled',
   completed: 'Completed',
@@ -50,8 +55,8 @@ export function normalizeStatus(value) {
   return LESSON_STATUSES.SCHEDULED;
 }
 
-export function typeLabel(type) {
-  return type === LESSON_TYPES.REGULAR ? 'Regular' : 'One-time';
+export function typeLabel(type, t = defaultT) {
+  return type === LESSON_TYPES.REGULAR ? t('sched.type.regular') : t('sched.type.oneTime');
 }
 
 const formatterCache = new Map();
@@ -110,24 +115,24 @@ export function weekdayIndexOf(dateKey) {
   return (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
 }
 
-function formatShortDate(dateKey) {
+function formatShortDate(dateKey, t = defaultT) {
   const [year, month, day] = dateKey.split('-').map(Number);
-  const label = new Intl.DateTimeFormat('en-GB', {
+  const label = new Intl.DateTimeFormat(intlLocale(t.locale), {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, day)));
 
-  return `${label}.`;
+  return label;
 }
 
-export function formatWeekRange(startKey) {
-  return `${formatShortDate(startKey)} - ${formatShortDate(addDays(startKey, 6))}`;
+export function formatWeekRange(startKey, t = defaultT) {
+  return `${formatShortDate(startKey, t)} – ${formatShortDate(addDays(startKey, 6), t)}`;
 }
 
-export function dayHeading(dateKey) {
+export function dayHeading(dateKey, t = defaultT) {
   const [, , day] = dateKey.split('-').map(Number);
-  return `${WEEKDAYS[weekdayIndexOf(dateKey)].short}, ${day}`;
+  return `${t(`weekday.short.${weekdayIndexOf(dateKey)}`)}, ${day}`;
 }
 
 export function timezoneLabel(timeZone, date = new Date()) {
@@ -237,8 +242,8 @@ export function uid() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export function statusLabel(status) {
-  return STATUS_LABELS[normalizeStatus(status)];
+export function statusLabel(status, t = defaultT) {
+  return t(`sched.status.${normalizeStatus(status)}`);
 }
 
 /** Whether a weekly series has a lesson on `dateKey` (it may start later or end earlier). */

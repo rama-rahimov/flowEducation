@@ -6,8 +6,10 @@ import StudentLessonRunner from '@/components/student/StudentLessonRunner';
 import { AssignmentStatus, LoadingBlock } from '@/components/student/StudentUi';
 import { assignmentState as stateOf } from '@/lib/student-assignment';
 import { dueLabel, formatDate, relativeTime, studentApi, userTimeZone } from '@/lib/student';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function StudentAssignmentPage({ assignmentId, user }) {
+  const { t } = useI18n();
   const timeZone = userTimeZone(user);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -45,17 +47,17 @@ export default function StudentAssignmentPage({ assignmentId, user }) {
   return (
     <div className="flow-st-page">
       <Link href="/student/assignments" className="btn btn-link btn-sm p-0 mb-3 text-decoration-none">
-        <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Assignments
+        <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>{t('nav.assignments')}
       </Link>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
-      {!data && !error && <LoadingBlock label="Opening the assignment…" />}
+      {!data && !error && <LoadingBlock label={t('st.openingAssignment')} />}
       {data && (
         <StudentLessonRunner
           key={data.attempt?.id ?? 'new'}
           material={data.material}
           reveal={Boolean(data.reveal)}
           retry={data.canRetry && !busy ? {
-            label: attemptsLeft === null ? 'Try again' : `Try again (${attemptsLeft} left)`,
+            label: attemptsLeft === null ? t('st.tryAgain') : t('st.tryAgainLeft', { left: attemptsLeft }),
             onClick: retry,
           } : undefined}
           initialAttempt={data.attempt}
@@ -77,18 +79,20 @@ export default function StudentAssignmentPage({ assignmentId, user }) {
                   )}
                   <div className="text-secondary small d-flex flex-wrap gap-3">
                     <span><i className="fa-solid fa-chalkboard-user me-1" aria-hidden="true"></i>{data.teacherName}</span>
-                    <span><i className="fa-regular fa-calendar me-1" aria-hidden="true"></i>Given {formatDate(data.createdAt, timeZone)}</span>
-                    <span><i className="fa-solid fa-list-check me-1" aria-hidden="true"></i>{data.exerciseCount} exercise{data.exerciseCount === 1 ? '' : 's'}</span>
+                    <span><i className="fa-regular fa-calendar me-1" aria-hidden="true"></i>{t('st.given', { date: formatDate(data.createdAt, timeZone, t) })}</span>
+                    <span><i className="fa-solid fa-list-check me-1" aria-hidden="true"></i>{t('st.exerciseCount', { count: data.exerciseCount ?? 0 })}</span>
                     <span>
                       <i className="fa-solid fa-rotate me-1" aria-hidden="true"></i>
                       {data.settings?.allowRetry
-                        ? `Attempt ${Math.max(1, data.attemptCount ?? 1)}${data.settings.maxAttempts > 0 ? ` of ${data.settings.maxAttempts}` : ''}`
-                        : 'One attempt'}
+                        ? (data.settings.maxAttempts > 0
+                          ? t('st.attemptOf', { n: Math.max(1, data.attemptCount ?? 1), max: data.settings.maxAttempts })
+                          : t('st.attempt', { n: Math.max(1, data.attemptCount ?? 1) }))
+                        : t('st.oneAttempt')}
                     </span>
                     <span className={data.state === 'overdue' ? 'text-danger fw-semibold' : ''}>
                       <i className="fa-regular fa-clock me-1" aria-hidden="true"></i>
-                      {dueLabel(data.dueAt, timeZone)}
-                      {data.dueAt && ['not_started', 'in_progress', 'overdue'].includes(data.state) ? ` (${relativeTime(data.dueAt)})` : ''}
+                      {dueLabel(data.dueAt, timeZone, t)}
+                      {data.dueAt && ['not_started', 'in_progress', 'overdue'].includes(data.state) ? ` (${relativeTime(data.dueAt, t)})` : ''}
                     </span>
                   </div>
                 </div>
@@ -102,7 +106,7 @@ export default function StudentAssignmentPage({ assignmentId, user }) {
               )}
               {data.state === 'overdue' && (
                 <div className="alert alert-warning py-2 small mt-3 mb-0">
-                  The due date has passed. You can still finish and submit; your teacher will see it was late.
+                  {t('st.overdueNote')}
                 </div>
               )}
             </section>

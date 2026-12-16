@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
 
 /**
  * Kebab menu that reuses the board dropdown styles. The dropdown is positioned
  * with `position: fixed` so it is never clipped by scrolling panels.
  */
-export default function ActionMenu({ items, label = 'More actions', className = '' }) {
+export default function ActionMenu({ items, label: labelProp, className = '' }) {
+  const { t } = useI18n();
+  const label = labelProp ?? t('mb.moreActions');
   const [position, setPosition] = useState(null);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);

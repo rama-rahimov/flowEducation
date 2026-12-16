@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import Avatar from '@/components/Avatar';
 import { apiRequest, deleteJson, patchJson, postJson } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 const LESSON_TYPES = [
-  { value: 'individual', label: 'Individual', icon: 'fa-user' },
-  { value: 'group', label: 'Group', icon: 'fa-users' },
-  { value: 'marathons', label: 'Marathons', icon: 'fa-fire' },
+  { value: 'individual', label: 'class.type.individual', icon: 'fa-user' },
+  { value: 'group', label: 'class.type.group', icon: 'fa-users' },
+  { value: 'marathons', label: 'class.type.marathons', icon: 'fa-fire' },
 ];
 
 function normalizeMembers(members = []) {
@@ -37,6 +38,7 @@ export default function ClassForm({
   onSuccess,
   onCancel,
 }) {
+  const { t } = useI18n();
   const initialMembers = normalizeMembers(initial?.members ?? []);
   const initialIds = initialMembers
     .map((member) => {
@@ -88,7 +90,7 @@ export default function ClassForm({
   function validate() {
     const cleanName = name.trim();
     if (!cleanName) {
-      setError('Enter a class name.');
+      setError(t('cls.enterName'));
       return null;
     }
 
@@ -99,17 +101,17 @@ export default function ClassForm({
           cleanName.toLowerCase(),
     );
     if (duplicate) {
-      setError('A class with this name already exists.');
+      setError(t('cls.duplicate'));
       return null;
     }
 
     if (!LESSON_TYPES.some((item) => item.value === lessonType)) {
-      setError('Choose a lesson type.');
+      setError(t('cls.chooseType'));
       return null;
     }
 
     if (lessonType === 'individual' && selectedStudents.length > 1) {
-      setError('An individual class can have only one student. Leave one student selected.');
+      setError(t('cls.oneStudentError'));
       return null;
     }
 
@@ -172,7 +174,7 @@ export default function ClassForm({
     <form onSubmit={submit} className="p-4">
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      <label className="flow-label" htmlFor="class-name">Class name</label>
+      <label className="flow-label" htmlFor="class-name">{t('cls.name')}</label>
       <input
         id="class-name"
         className="form-control"
@@ -181,12 +183,12 @@ export default function ClassForm({
           setName(event.target.value);
           setError('');
         }}
-        placeholder="Unique class name"
+        placeholder={t('cls.namePh')}
         maxLength={80}
         required
       />
 
-      <div className="flow-label mt-3">Lesson type</div>
+      <div className="flow-label mt-3">{t('cls.lessonType')}</div>
       <div className="row g-2">
         {LESSON_TYPES.map((item) => (
           <div className="col-sm-4" key={item.value}>
@@ -207,13 +209,13 @@ export default function ClassForm({
                 }}
               />
               <i className={`fa-solid ${item.icon} text-primary`} aria-hidden="true"></i>
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
             </label>
           </div>
         ))}
       </div>
 
-      <label className="flow-label mt-3" htmlFor="class-photo">Class photo (optional)</label>
+      <label className="flow-label mt-3" htmlFor="class-photo">{t('cls.photo')}</label>
       <input
         id="class-photo"
         type="file"
@@ -223,28 +225,28 @@ export default function ClassForm({
       />
       <div className="flow-class-photo-preview mt-3">
         {image ? (
-          <img src={image} alt="Class photo preview" />
+          <img src={image} alt={t('cls.photoPreview')} />
         ) : (
           <span>
             <i className="fa-solid fa-image me-2" aria-hidden="true"></i>
-            No photo selected
+            {t('cls.noPhoto')}
           </span>
         )}
       </div>
 
-      <div className="flow-label mt-3">Students</div>
+      <div className="flow-label mt-3">{t('nav.students')}</div>
       {isIndividual && students.length > 0 && (
         <div className={`small mb-2 ${selectedStudents.length > 1 ? 'text-danger' : 'text-secondary'}`}>
           <i className="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
           {selectedStudents.length > 1
-            ? `An individual class can have only one student. ${selectedStudents.length} are selected: uncheck the extra ones.`
-            : 'An individual class has one student.'}
+            ? t('cls.tooMany', { n: selectedStudents.length })
+            : t('cls.oneStudent')}
         </div>
       )}
       {students.length === 0 ? (
         <div className="small text-secondary">
-          No students yet. You can create the class now and add students later, or{" "}
-          <a href="/teacher/students">invite students</a> first.
+          {t('cls.noStudentsBefore')}{' '}
+          <a href="/teacher/students">{t('cls.inviteStudents')}</a>{t('cls.noStudentsAfter')}
         </div>
       ) : (
         <>
@@ -253,8 +255,8 @@ export default function ClassForm({
             <input
               type="search"
               className="form-control"
-              placeholder="Search students by name"
-              aria-label="Search students by name"
+              placeholder={t('cls.searchStudents')}
+              aria-label={t('cls.searchStudents')}
               value={studentQuery}
               onChange={(event) => setStudentQuery(event.target.value)}
             />
@@ -262,7 +264,7 @@ export default function ClassForm({
 
           <div className="flow-student-options">
             {visibleStudents.length === 0 ? (
-              <div className="small text-secondary">No students match this search.</div>
+              <div className="small text-secondary">{t('stu.noMatch')}</div>
             ) : (
               visibleStudents.map((student) => {
                 const checked = selectedStudents.includes(student.id);
@@ -298,7 +300,7 @@ export default function ClassForm({
 
       <div className="d-flex justify-content-end gap-2 mt-4">
         <button type="button" className="btn btn-outline-secondary" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={saving}>
           <i
@@ -306,10 +308,10 @@ export default function ClassForm({
             aria-hidden="true"
           ></i>
           {saving
-            ? 'Saving'
+            ? t('profile.saving')
             : mode === 'create'
-              ? 'Create class'
-              : 'Save changes'}
+              ? t('tch.createClass')
+              : t('common.saveChanges')}
         </button>
       </div>
     </form>

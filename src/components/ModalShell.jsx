@@ -1,6 +1,9 @@
 'use client';
 
+import { useI18n } from '@/components/I18nProvider';
+
 export default function ModalShell({ title, onClose, children, wide = false }) {
+  const { t } = useI18n();
   return (
     <div className="flow-modal-backdrop" onClick={onClose}>
       <div
@@ -15,7 +18,7 @@ export default function ModalShell({ title, onClose, children, wide = false }) {
           <button
             type="button"
             className="btn-close"
-            aria-label="Close"
+            aria-label={t('common.close')}
             onClick={onClose}
           ></button>
         </div>

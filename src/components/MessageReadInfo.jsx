@@ -5,27 +5,30 @@ import Avatar from '@/components/Avatar';
 import ModalShell from '@/components/ModalShell';
 import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
 import { apiRequest } from '@/lib/client-api';
+import { intlLocale } from '@/lib/i18n/config';
+import { useI18n } from '@/components/I18nProvider';
 
-function formatReadAt(value) {
+function formatReadAt(value, t) {
   if (!value) return '';
   const date = new Date(value);
   const sameDay = date.toDateString() === new Date().toDateString();
-  return date.toLocaleString('en-GB', sameDay
+  return date.toLocaleString(intlLocale(t.locale), sameDay
     ? { hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-function preview(message) {
+function preview(message, t) {
   if (message.body) return message.body;
   const first = message.attachments?.[0];
-  if (!first) return 'Message';
-  if (first.kind === 'audio' || first.mimeType?.startsWith('audio/')) return 'Voice message';
-  if (first.mimeType?.startsWith('image/')) return 'Photo';
-  return first.name ?? 'File';
+  if (!first) return t('msg.message');
+  if (first.kind === 'audio' || first.mimeType?.startsWith('audio/')) return t('msg.voice');
+  if (first.mimeType?.startsWith('image/')) return t('msg.photo');
+  return first.name ?? t('mat.type.file');
 }
 
 /** "Message info": who has read the sender's message and who has not yet. */
 export default function MessageReadInfo({ conversationId, message, onClose }) {
+  const { t } = useI18n();
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
 
@@ -71,11 +74,11 @@ export default function MessageReadInfo({ conversationId, message, onClose }) {
   const total = info ? info.read.length + info.unread.length : 0;
 
   return (
-    <ModalShell title="Message info" onClose={onClose}>
+    <ModalShell title={t('msg.infoHint')} onClose={onClose}>
       <div className="p-4 flow-read-info">
         <div className="flow-read-info-message">
-          <div className="flow-read-info-text">{preview(message)}</div>
-          <div className="small text-secondary mt-1">Sent {formatReadAt(message.createdAt) || message.time}</div>
+          <div className="flow-read-info-text">{preview(message, t)}</div>
+          <div className="small text-secondary mt-1">{t('msg.sentAt', { time: formatReadAt(message.createdAt, t) || message.time })}</div>
         </div>
 
         {error && <div className="alert alert-danger py-2 small mt-3 mb-0">{error}</div>}
@@ -90,18 +93,18 @@ export default function MessageReadInfo({ conversationId, message, onClose }) {
           <>
             <div className="flow-read-info-heading">
               <i className="fa-solid fa-check-double text-primary" aria-hidden="true"></i>
-              <span>Read by</span>
+              <span>{t('msg.readByLabel')}</span>
               <span className="flow-read-info-count">{info.read.length} of {total}</span>
             </div>
             {info.read.length === 0 ? (
-              <div className="text-secondary small">Nobody has read it yet.</div>
+              <div className="text-secondary small">{t('msg.nobodyRead')}</div>
             ) : (
               <ul className="flow-read-info-list">
                 {info.read.map((person) => (
                   <li key={person.userId}>
                     <Avatar userId={person.userId} name={person.name} className="flow-read-info-avatar" />
                     <span className="flow-read-info-name">{person.name}</span>
-                    <span className="flow-read-info-time">{formatReadAt(person.readAt)}</span>
+                    <span className="flow-read-info-time">{formatReadAt(person.readAt, t)}</span>
                   </li>
                 ))}
               </ul>
@@ -109,11 +112,11 @@ export default function MessageReadInfo({ conversationId, message, onClose }) {
 
             <div className="flow-read-info-heading">
               <i className="fa-solid fa-check text-secondary" aria-hidden="true"></i>
-              <span>Not read yet</span>
+              <span>{t('msg.notReadYet')}</span>
               <span className="flow-read-info-count">{info.unread.length}</span>
             </div>
             {info.unread.length === 0 ? (
-              <div className="text-secondary small">Everyone has read it.</div>
+              <div className="text-secondary small">{t('msg.everyoneRead')}</div>
             ) : (
               <ul className="flow-read-info-list">
                 {info.unread.map((person) => (

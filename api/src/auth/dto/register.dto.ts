@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 import { UserRole } from '../../database/entities/user.entity.js';
+import { IsTimeZone } from '../timezones.js';
 
 export class RegisterDto {
   @IsEmail()
@@ -21,4 +22,9 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   displayName?: string;
+
+  /** The browser's time zone at sign-up; Europe/Moscow if missing. */
+  @IsOptional()
+  @IsTimeZone()
+  timezone?: string;
 }

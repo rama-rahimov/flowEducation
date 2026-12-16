@@ -5,6 +5,7 @@ import MessageThread from '@/components/MessageThread';
 import useChatSync from '@/components/useChatSync';
 import ChatOptionsMenu from '@/components/ChatOptionsMenu';
 import { apiRequest } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 function fileToAttachment(file) {
   return new Promise((resolve, reject) => {
@@ -23,6 +24,7 @@ function fileToAttachment(file) {
 }
 
 export default function SupportChatWidget({ user }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [large, setLarge] = useState(false);
   const [conversation, setConversation] = useState(null);
@@ -68,18 +70,18 @@ export default function SupportChatWidget({ user }) {
   return (
     <div className="flow-support-widget">
       {open && (
-        <div className={`flow-support-panel ${large ? 'large' : ''}`} role="dialog" aria-label="Admin support chat">
+        <div className={`flow-support-panel ${large ? 'large' : ''}`} role="dialog" aria-label={t('support.dialog')}>
           <div className="flow-support-header">
             <div>
-              <div className="fw-semibold">Admin support</div>
-              <div className="small text-secondary">We usually reply soon</div>
+              <div className="fw-semibold">{t('support.title')}</div>
+              <div className="small text-secondary">{t('support.subtitle')}</div>
             </div>
             <div className="d-flex gap-2">
               <ChatOptionsMenu chat={chat} />
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setLarge((v) => !v)} aria-label={large ? 'Make smaller' : 'Make larger'} title={large ? 'Make smaller' : 'Make larger'}>
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setLarge((v) => !v)} aria-label={large ? t('support.smaller') : t('support.larger')} title={large ? t('support.smaller') : t('support.larger')}>
                 <i className={`fa-solid ${large ? 'fa-down-left-and-up-right-to-center' : 'fa-up-right-and-down-left-from-center'}`} aria-hidden="true"></i>
               </button>
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setOpen(false)} aria-label="Close chat">
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setOpen(false)} aria-label={t('support.close')}>
                 <i className="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
@@ -91,7 +93,7 @@ export default function SupportChatWidget({ user }) {
               draft={draft}
               onDraftChange={setDraft}
               onSend={sendMessage}
-              placeholder="Write to admin..."
+              placeholder={t('support.write')}
               pendingAttachments={pendingAttachments}
               onAttachFiles={handleAttachFiles}
               onRemoveAttachment={(id) => setPendingAttachments((c) => c.filter((a) => a.id !== id))}
@@ -102,7 +104,7 @@ export default function SupportChatWidget({ user }) {
         </div>
       )}
 
-      <button type="button" className="flow-support-fab" onClick={() => setOpen((v) => !v)} aria-label={open ? 'Close support chat' : 'Open support chat'}>
+      <button type="button" className="flow-support-fab" onClick={() => setOpen((v) => !v)} aria-label={open ? t('support.closeFab') : t('support.open')}>
         <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-comments'}`} aria-hidden="true"></i>
         {!open && <span className="flow-support-dot" aria-hidden="true"></span>}
       </button>

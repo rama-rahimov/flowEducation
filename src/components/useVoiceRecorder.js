@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
+import { defaultT } from '@/lib/i18n/messages';
 
 const PREFERRED_TYPES = [
   'audio/webm;codecs=opus',
@@ -24,7 +26,7 @@ function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Failed to read recording'));
+    reader.onerror = () => reject(new Error(defaultT('lp.readRecording')));
     reader.readAsDataURL(blob);
   });
 }
@@ -41,6 +43,7 @@ export function formatDuration(ms) {
  * status: 'idle' | 'recording' | 'paused'
  */
 export default function useVoiceRecorder() {
+  const { t } = useI18n();
   const [status, setStatus] = useState('idle');
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
@@ -103,7 +106,7 @@ export default function useVoiceRecorder() {
     setError('');
 
     if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Voice recording is not supported in this browser.');
+      setError(t('lp.noRecording'));
       return;
     }
 
@@ -130,8 +133,8 @@ export default function useVoiceRecorder() {
       recorderRef.current = null;
       setError(
         requestError?.name === 'NotAllowedError'
-          ? 'Allow access to the microphone to record a voice message.'
-          : 'Microphone is unavailable.',
+          ? t('msg.allowMic')
+          : t('msg.micUnavailable'),
       );
     }
   }, [releaseStream, startTicker]);

@@ -16,18 +16,19 @@ import {
   uploadMedia,
   validateFile,
 } from '@/lib/media';
+import { useI18n } from '@/components/I18nProvider';
 
 const TABS = {
   image: [
-    { id: 'upload', label: 'Upload image', icon: 'fa-cloud-arrow-up' },
-    { id: 'search', label: 'Search images', icon: 'fa-magnifying-glass' },
-    { id: 'ai', label: 'Generate with AI', icon: 'fa-wand-magic-sparkles' },
-    { id: 'library', label: 'Media Library', icon: 'fa-photo-film' },
+    { id: 'upload', label: 'media.tab.uploadImage', icon: 'fa-cloud-arrow-up' },
+    { id: 'search', label: 'media.tab.search', icon: 'fa-magnifying-glass' },
+    { id: 'ai', label: 'media.tab.ai', icon: 'fa-wand-magic-sparkles' },
+    { id: 'library', label: 'mat.tab.media', icon: 'fa-photo-film' },
   ],
   video: [
-    { id: 'upload', label: 'Upload video', icon: 'fa-cloud-arrow-up' },
-    { id: 'youtube', label: 'YouTube URL', icon: 'fa-brands fa-youtube' },
-    { id: 'library', label: 'Media Library', icon: 'fa-photo-film' },
+    { id: 'upload', label: 'media.tab.uploadVideo', icon: 'fa-cloud-arrow-up' },
+    { id: 'youtube', label: 'media.tab.youtube', icon: 'fa-brands fa-youtube' },
+    { id: 'library', label: 'mat.tab.media', icon: 'fa-photo-film' },
   ],
 };
 
@@ -42,6 +43,7 @@ function ErrorText({ children }) {
 }
 
 function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
+  const { t } = useI18n();
   const inputRef = useRef(null);
   const uploadRef = useRef(null);
   const [file, setFile] = useState(null);
@@ -62,7 +64,7 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
 
   function choose(next) {
     if (!next) return;
-    const problem = validateFile(next, kind, config);
+    const problem = validateFile(next, kind, config, t);
     if (problem) {
       setError(problem);
       return;
@@ -93,7 +95,7 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
   }
 
   const limitText = rules
-    ? `${rules.extensions.filter((ext) => ext !== 'jpeg' && ext !== 'ogg').map((ext) => ext.toUpperCase()).join(', ')} up to ${formatBytes(rules.maxBytes)}`
+    ? `${rules.extensions.filter((ext) => ext !== 'jpeg' && ext !== 'ogg').map((ext) => ext.toUpperCase()).join(', ')} · ${t('media.upTo', { size: formatBytes(rules.maxBytes) })}`
     : '';
 
   if (!file) {
@@ -112,7 +114,7 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
           }}
         >
           <i className={`fa-solid ${kind === 'video' ? 'fa-film' : 'fa-image'}`} aria-hidden="true"></i>
-          <span className="fw-semibold">Drop {kind === 'video' ? 'a video' : 'an image'} here or click to choose a file</span>
+          <span className="fw-semibold">{t(kind === 'video' ? 'media.dropVideo' : 'media.dropImage')}</span>
           <span className="small text-secondary">{limitText}</span>
         </button>
         <input ref={inputRef} type="file" accept={accept} hidden onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ''; }} />
@@ -127,14 +129,14 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
       <div className="flow-media-preview">
         {kind === 'video'
           ? <video src={previewUrl} controls preload="metadata" playsInline />
-          : <img src={previewUrl} alt="Preview" />}
+          : <img src={previewUrl} alt={t('mb.preview')} />}
       </div>
       <div className="d-flex flex-wrap align-items-center gap-2 small text-secondary mt-2">
         <i className={`fa-solid ${kind === 'video' ? 'fa-file-video' : 'fa-file-image'}`} aria-hidden="true"></i>
         <span className="text-truncate">{file.name}</span>
         <span>· {formatBytes(file.size)}</span>
       </div>
-      <label className="flow-label mt-3" htmlFor="media-upload-title">Title</label>
+      <label className="flow-label mt-3" htmlFor="media-upload-title">{t('common.title')}</label>
       <input
         id="media-upload-title"
         className="form-control"
@@ -147,10 +149,10 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
       {uploading && (
         <div className="mt-3">
           <div className="d-flex justify-content-between small text-secondary mb-1">
-            <span>{progress < 100 ? 'Uploading…' : 'Checking the file…'}</span>
+            <span>{progress < 100 ? t('media.uploading') : t('media.checking')}</span>
             <span>{progress}%</span>
           </div>
-          <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress">
+          <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={t('media.progress')}>
             <div className="progress-bar" style={{ width: `${progress}%` }}></div>
           </div>
         </div>
@@ -158,13 +160,13 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
       <ErrorText>{error}</ErrorText>
       <div className="d-flex flex-wrap justify-content-end gap-2 mt-3">
         {uploading ? (
-          <button type="button" className="btn btn-outline-secondary" onClick={() => uploadRef.current?.abort()}>Cancel upload</button>
+          <button type="button" className="btn btn-outline-secondary" onClick={() => uploadRef.current?.abort()}>{t('media.cancelUpload')}</button>
         ) : (
           <>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => { setFile(null); setError(''); }}>Choose another file</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => { setFile(null); setError(''); }}>{t('media.anotherFile')}</button>
             <button type="button" className="btn btn-primary" onClick={upload}>
               <i className="fa-solid fa-cloud-arrow-up me-2" aria-hidden="true"></i>
-              Upload and add
+              {t('media.uploadAdd')}
             </button>
           </>
         )}
@@ -174,6 +176,7 @@ function UploadTab({ kind, config, saveToLibrary, onDone, onBusy }) {
 }
 
 function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
+  const { t } = useI18n();
   const providers = config?.search?.providers ?? [];
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState(providers[0]?.id ?? '');
@@ -223,7 +226,7 @@ function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
   }
 
   if (!providers.length) {
-    return <div className="flow-empty-materials">Image search is not configured on the server.</div>;
+    return <div className="flow-empty-materials">{t('media.searchOff')}</div>;
   }
 
   return (
@@ -235,25 +238,25 @@ function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
             className="form-control"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="For example: airport, breakfast, video game"
-            aria-label="Search images"
+            placeholder={t('media.searchPh')}
+            aria-label={t('media.tab.search')}
             autoFocus
           />
         </div>
         {providers.length > 1 && (
-          <select className="form-select w-auto" value={provider} onChange={(event) => setProvider(event.target.value)} aria-label="Image source">
+          <select className="form-select w-auto" value={provider} onChange={(event) => setProvider(event.target.value)} aria-label={t('media.source')}>
             {providers.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         )}
-        <button type="submit" className="btn btn-primary" disabled={loading || !query.trim()}>Search</button>
+        <button type="submit" className="btn btn-primary" disabled={loading || !query.trim()}>{t('common.search')}</button>
       </form>
       <div className="flow-mb-help mt-2">
-        Only openly licensed images from official sources. The author and license are saved with the image and shown to students.
+        {t('media.licenseNote')}
       </div>
       <ErrorText>{error}</ErrorText>
 
       {results && results.items.length === 0 && !loading && (
-        <div className="flow-empty-materials mt-3">Nothing found. Try other words, in English.</div>
+        <div className="flow-empty-materials mt-3">{t('media.nothingFound')}</div>
       )}
       {results && results.items.length > 0 && (
         <div className="flow-media-grid mt-3">
@@ -278,12 +281,12 @@ function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
       {loading && (
         <div className="text-center text-secondary small py-3">
           <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Searching…
+          {t('media.searching')}
         </div>
       )}
       {results?.hasMore && !loading && (
         <div className="text-center mt-3">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run(null, page + 1)}>Load more</button>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run(null, page + 1)}>{t('media.loadMore')}</button>
         </div>
       )}
 
@@ -297,7 +300,7 @@ function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
             {importing
               ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
               : <i className="fa-solid fa-plus me-2" aria-hidden="true"></i>}
-            Add image
+            {t('mb.addImage')}
           </button>
         </div>
       )}
@@ -306,12 +309,13 @@ function SearchTab({ config, saveToLibrary, onDone, onBusy }) {
 }
 
 const AI_SIZES = [
-  { id: '1024x1024', label: 'Square' },
-  { id: '1536x1024', label: 'Landscape' },
-  { id: '1024x1536', label: 'Portrait' },
+  { id: '1024x1024', label: 'media.square' },
+  { id: '1536x1024', label: 'media.landscape' },
+  { id: '1024x1536', label: 'media.portrait' },
 ];
 
 function AiTab({ config, saveToLibrary, onDone, onBusy }) {
+  const { t } = useI18n();
   const [prompt, setPrompt] = useState('');
   const [count, setCount] = useState(2);
   const [size, setSize] = useState('1024x1024');
@@ -326,8 +330,8 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
       <div className="flow-empty-materials">
         <div>
           <i className="fa-solid fa-wand-magic-sparkles fa-2x mb-2" aria-hidden="true"></i>
-          <div>AI image generation is not set up yet.</div>
-          <div className="small">The administrator needs to add an AI service key on the server.</div>
+          <div>{t('media.aiOff')}</div>
+          <div className="small">{t('media.aiOffText')}</div>
         </div>
       </div>
     );
@@ -369,7 +373,7 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
   return (
     <div>
       <form onSubmit={generate}>
-        <label className="flow-label" htmlFor="media-ai-prompt">Describe the image</label>
+        <label className="flow-label" htmlFor="media-ai-prompt">{t('media.describe')}</label>
         <textarea
           id="media-ai-prompt"
           className="form-control"
@@ -377,23 +381,23 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
           maxLength={1000}
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="For example: a friendly cartoon of two students ordering coffee at a café, bright colours, no text"
+          placeholder={t('media.describePh')}
           autoFocus
         />
         <div className="d-flex flex-wrap align-items-end gap-3 mt-3">
           <div>
-            <span className="flow-label">Variants</span>
-            <div className="flow-mb-segmented" role="group" aria-label="Number of variants">
+            <span className="flow-label">{t('media.variants')}</span>
+            <div className="flow-mb-segmented" role="group" aria-label={t('media.variantsCount')}>
               {[1, 2, 4].map((value) => (
                 <button key={value} type="button" className={count === value ? 'active' : ''} onClick={() => setCount(value)}>{value}</button>
               ))}
             </div>
           </div>
           <div>
-            <span className="flow-label">Shape</span>
-            <div className="flow-mb-segmented" role="group" aria-label="Image shape">
+            <span className="flow-label">{t('media.shape')}</span>
+            <div className="flow-mb-segmented" role="group" aria-label={t('media.shape')}>
               {AI_SIZES.map((item) => (
-                <button key={item.id} type="button" className={size === item.id ? 'active' : ''} onClick={() => setSize(item.id)}>{item.label}</button>
+                <button key={item.id} type="button" className={size === item.id ? 'active' : ''} onClick={() => setSize(item.id)}>{t(item.label)}</button>
               ))}
             </div>
           </div>
@@ -401,11 +405,11 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
             {loading
               ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
               : <i className="fa-solid fa-wand-magic-sparkles me-2" aria-hidden="true"></i>}
-            {items.length ? 'Generate again' : 'Generate'}
+            {items.length ? t('media.generateAgain') : t('media.generate')}
           </button>
         </div>
       </form>
-      {loading && <div className="flow-mb-help mt-2">Creating images. This can take up to a minute.</div>}
+      {loading && <div className="flow-mb-help mt-2">{t('media.generating')}</div>}
       <ErrorText>{error}</ErrorText>
 
       {items.length > 0 && (
@@ -424,11 +428,11 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
               </div>
             ))}
           </div>
-          <div className="flow-mb-help mt-2">Variants you do not add are deleted automatically.</div>
+          <div className="flow-mb-help mt-2">{t('media.variantsDeleted')}</div>
           <div className="d-flex justify-content-end mt-3">
             <button type="button" className="btn btn-primary" onClick={add} disabled={!selected || adding}>
               <i className="fa-solid fa-plus me-2" aria-hidden="true"></i>
-              Add selected image
+              {t('media.addSelected')}
             </button>
           </div>
         </>
@@ -438,6 +442,7 @@ function AiTab({ config, saveToLibrary, onDone, onBusy }) {
 }
 
 function YoutubeTab({ saveToLibrary, onDone, onBusy }) {
+  const { t } = useI18n();
   const [url, setUrl] = useState('');
   const [info, setInfo] = useState(null);
   const [title, setTitle] = useState('');
@@ -484,17 +489,17 @@ function YoutubeTab({ saveToLibrary, onDone, onBusy }) {
           value={url}
           onChange={(event) => { setUrl(event.target.value); setInfo(null); }}
           placeholder="https://www.youtube.com/watch?v=…"
-          aria-label="YouTube link"
+          aria-label={t('media.youtubeLink')}
           inputMode="url"
           autoFocus
         />
         <button type="submit" className="btn btn-outline-primary" disabled={checking || !url.trim()}>
           {checking && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
-          Check link
+          {t('media.checkLink')}
         </button>
       </form>
       <div className="flow-mb-help mt-2">
-        The video plays inside the lesson through the YouTube player. It is not downloaded or copied.
+        {t('media.youtubeNote')}
       </div>
       <ErrorText>{error}</ErrorText>
 
@@ -509,7 +514,7 @@ function YoutubeTab({ saveToLibrary, onDone, onBusy }) {
               allowFullScreen
             ></iframe>
           </div>
-          <label className="flow-label mt-3" htmlFor="media-youtube-title">Title</label>
+          <label className="flow-label mt-3" htmlFor="media-youtube-title">{t('common.title')}</label>
           <input id="media-youtube-title" className="form-control" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
           {info.author && <div className="flow-mb-help">Channel: {info.author}</div>}
           <div className="d-flex justify-content-end mt-3">
@@ -517,7 +522,7 @@ function YoutubeTab({ saveToLibrary, onDone, onBusy }) {
               {adding
                 ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
                 : <i className="fa-solid fa-plus me-2" aria-hidden="true"></i>}
-              Add video
+              {t('media.addVideo')}
             </button>
           </div>
         </div>
@@ -546,6 +551,7 @@ function LibraryTab({ kind, onDone }) {
  * "Save to Media Library" is off by default: the file is then used only in this material.
  */
 export default function MediaPickerModal({ kind = 'image', title, onPick, onClose, libraryOnly = false, forceLibrary = false }) {
+  const { t } = useI18n();
   const tabs = TABS[kind].filter((tab) => !(forceLibrary && tab.id === 'library'));
   const [tab, setTab] = useState(libraryOnly ? 'library' : tabs[0].id);
   const [saveToLibrary, setSaveToLibrary] = useState(forceLibrary);
@@ -554,7 +560,7 @@ export default function MediaPickerModal({ kind = 'image', title, onPick, onClos
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getMediaConfig().then(setConfig).catch((error) => setConfigError(error.message || 'Media service is not available.'));
+    getMediaConfig().then(setConfig).catch((error) => setConfigError(error.message || t('media.serviceOff')));
   }, []);
 
   useEffect(() => {
@@ -568,10 +574,10 @@ export default function MediaPickerModal({ kind = 'image', title, onPick, onClos
   const props = { kind, config, saveToLibrary, onDone: onPick, onBusy: setBusy };
 
   return (
-    <ModalShell title={title ?? (kind === 'video' ? 'Add video' : 'Add image')} onClose={() => !busy && onClose()} wide>
+    <ModalShell title={title ?? (kind === 'video' ? t('media.addVideo') : t('mb.addImage'))} onClose={() => !busy && onClose()} wide>
       <div className="p-4 flow-media-picker">
         {!libraryOnly && (
-          <div className="flow-mb-chips mb-3" role="tablist" aria-label="How to add">
+          <div className="flow-mb-chips mb-3" role="tablist" aria-label={t('media.howToAdd')}>
             {tabs.map((item) => (
               <button
                 key={item.id}
@@ -583,7 +589,7 @@ export default function MediaPickerModal({ kind = 'image', title, onPick, onClos
                 disabled={busy && tab !== item.id}
               >
                 <i className={`${item.icon.startsWith('fa-brands') ? item.icon : `fa-solid ${item.icon}`} me-1`} aria-hidden="true"></i>
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -594,7 +600,7 @@ export default function MediaPickerModal({ kind = 'image', title, onPick, onClos
         ) : !config ? (
           <div className="text-center text-secondary small py-4">
             <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-            Loading…
+            {t('common.loading')}
           </div>
         ) : (
           <>
@@ -618,10 +624,10 @@ export default function MediaPickerModal({ kind = 'image', title, onPick, onClos
               onChange={(event) => setSaveToLibrary(event.target.checked)}
               disabled={busy}
             />
-            <label className="form-check-label small" htmlFor="media-save-library">Save to Media Library</label>
+            <label className="form-check-label small" htmlFor="media-save-library">{t('media.saveToLibrary')}</label>
           </div>
           <span className="flow-mb-help mt-0">
-            {saveToLibrary ? 'You can reuse it in other materials.' : 'Used only in this material.'}
+            {saveToLibrary ? t('media.reuse') : t('media.onlyHere')}
           </span>
         </div>
       )}

@@ -13,15 +13,17 @@ import {
   adminUnpublishMaterial,
   adminUpdateMaterial,
 } from '@/lib/materials';
+import { useI18n } from '@/components/I18nProvider';
 
 const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'published', label: 'Published' },
-  { id: 'draft', label: 'Drafts' },
+  { id: 'all', label: 'common.all' },
+  { id: 'published', label: 'mb.publishedState' },
+  { id: 'draft', label: 'admin.drafts' },
 ];
 
 /** Admin Panel → catalog materials: create, edit, publish and unpublish. */
 export default function AdminCatalogView() {
+  const { t } = useI18n();
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ export default function AdminCatalogView() {
     try {
       setItems(await adminListMaterials());
     } catch (error) {
-      setLoadError(error.message || 'Catalog materials could not be loaded.');
+      setLoadError(error.message || t('admin.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -73,12 +75,12 @@ export default function AdminCatalogView() {
       const created = await adminCreateMaterial(values);
       setItems((current) => [created, ...current]);
       setModal(null);
-      showToast(`“${created.title}” created as a draft. Add content, then publish it.`);
+      showToast(t('admin.createdDraft', { title: created.title }));
       return;
     }
     replace(await adminUpdateMaterial(modal.item.id, values));
     setModal(null);
-    showToast('Changes saved. Publish them to update the catalog.');
+    showToast(t('admin.savedPublish'));
   }
 
   async function setPublished(item, publish) {
@@ -88,7 +90,7 @@ export default function AdminCatalogView() {
       replace(saved);
       showToast(publish ? `“${saved.title}” is now in the catalog.` : `“${saved.title}” was removed from the catalog.`);
     } catch (error) {
-      showToast(error.message || 'Could not change the publication.', 'error');
+      showToast(error.message || t('admin.publishFailed'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -102,7 +104,7 @@ export default function AdminCatalogView() {
       setDeleteTarget(null);
       setDeleteState({ busy: false, error: '' });
     } catch (error) {
-      setDeleteState({ busy: false, error: error.message || 'Could not delete. Try again.' });
+      setDeleteState({ busy: false, error: error.message || t('mat.deleteFailed') });
     }
   }
 
@@ -111,22 +113,22 @@ export default function AdminCatalogView() {
   function menu(item) {
     const published = item.status === 'published';
     const actions = [
-      { label: 'Edit content', icon: 'fa-pen-to-square', run: () => router.push(`/admin/catalog/${item.id}?mode=edit`) },
-      { label: 'Edit details', icon: 'fa-pen', run: () => setModal({ mode: 'edit', item }) },
+      { label: t('mat.editContent'), icon: 'fa-pen-to-square', run: () => router.push(`/admin/catalog/${item.id}?mode=edit`) },
+      { label: t('mat.editDetails'), icon: 'fa-pen', run: () => setModal({ mode: 'edit', item }) },
       published && item.unpublishedChanges
-        ? { label: 'Publish changes', icon: 'fa-paper-plane', run: () => setPublished(item, true) }
+        ? { label: t('mb.publishChanges'), icon: 'fa-paper-plane', run: () => setPublished(item, true) }
         : null,
       published
-        ? { label: 'Unpublish', icon: 'fa-eye-slash', run: () => setPublished(item, false) }
-        : { label: 'Publish to catalog', icon: 'fa-paper-plane', run: () => setPublished(item, true) },
-      { label: 'Delete', icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget(item); } },
+        ? { label: t('admin.unpublish'), icon: 'fa-eye-slash', run: () => setPublished(item, false) }
+        : { label: t('mb.publishCatalog'), icon: 'fa-paper-plane', run: () => setPublished(item, true) },
+      { label: t('common.delete'), icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget(item); } },
     ].filter(Boolean);
     return (
       <div className="flow-board-menu-wrap">
         <button
           type="button"
           className={`flow-board-more ${menuId === item.id ? 'active' : ''}`}
-          aria-label={`Actions for ${item.title}`}
+          aria-label={t('mb.actionsFor', { title: item.title })}
           aria-expanded={menuId === item.id}
           disabled={busyId === item.id}
           onClick={() => setMenuId(menuId === item.id ? null : item.id)}
@@ -165,7 +167,7 @@ export default function AdminCatalogView() {
               className={`btn btn-sm ${filter === item.id ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => setFilter(item.id)}
             >
-              {item.label}
+              {t(item.label)}
               {item.id !== 'all' && ` · ${items.filter((entry) => entry.status === item.id).length}`}
             </button>
           ))}
@@ -175,14 +177,14 @@ export default function AdminCatalogView() {
       {loading && (
         <div className="text-secondary small py-3">
           <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Loading catalog materials…
+          {t('admin.loading')}
         </div>
       )}
 
       {!loading && loadError && (
         <div className="alert alert-danger d-flex align-items-center justify-content-between gap-2">
           <span>{loadError}</span>
-          <button type="button" className="btn btn-sm btn-outline-danger" onClick={load}>Try again</button>
+          <button type="button" className="btn btn-sm btn-outline-danger" onClick={load}>{t('common.tryAgain')}</button>
         </div>
       )}
 
@@ -191,8 +193,8 @@ export default function AdminCatalogView() {
           <div className="col flow-material-col">
             <button type="button" className="flow-card w-100 h-100 flow-create-board flow-material-create" onClick={() => setModal({ mode: 'create' })}>
               <i className="fa-solid fa-plus fa-2x mb-3" aria-hidden="true"></i>
-              <span className="fw-semibold">Add material</span>
-              <span className="small text-secondary mt-1">New catalog material</span>
+              <span className="fw-semibold">{t('mat.addMaterial')}</span>
+              <span className="small text-secondary mt-1">{t('admin.newCatalogMaterial')}</span>
             </button>
           </div>
           {visible.map((item) => (
@@ -200,22 +202,22 @@ export default function AdminCatalogView() {
               <MaterialCard
                 item={item}
                 href={`/admin/catalog/${item.id}`}
-                status={statusLabel(item)}
-                meta={<span>Lesson · {sectionLabel(item)}</span>}
+                status={statusLabel(item, t)}
+                meta={<span>{t('mat.type.lesson')} · {sectionLabel(item, t)}</span>}
                 menu={menu(item)}
               />
             </div>
           ))}
           {visible.length === 0 && items.length > 0 && (
-            <div className="col-12 text-secondary small">No materials match this filter.</div>
+            <div className="col-12 text-secondary small">{t('admin.noMatch')}</div>
           )}
         </div>
       )}
 
       {modal && (
         <MaterialDetailsModal
-          title={modal.mode === 'create' ? 'Add catalog material' : 'Edit catalog material'}
-          submitLabel={modal.mode === 'create' ? 'Create material' : 'Save changes'}
+          title={modal.mode === 'create' ? t('admin.addCatalogMaterial') : t('admin.editCatalogMaterial')}
+          submitLabel={modal.mode === 'create' ? t('admin.createMaterial') : t('common.saveChanges')}
           initial={modal.item}
           showPrice={false}
           onSubmit={submit}
@@ -224,16 +226,16 @@ export default function AdminCatalogView() {
       )}
 
       {deleteTarget && (
-        <ModalShell title="Delete catalog material" onClose={() => !deleteState.busy && setDeleteTarget(null)}>
+        <ModalShell title={t('admin.deleteCatalogMaterial')} onClose={() => !deleteState.busy && setDeleteTarget(null)}>
           <div className="p-4">
             {deleteState.error && <div className="alert alert-danger py-2 small">{deleteState.error}</div>}
-            <p className="mb-2">Delete <strong>{deleteTarget.title}</strong>? This cannot be undone.</p>
-            <p className="text-secondary small mb-4">Teachers who already added it keep their own copies.</p>
+            <p className="mb-2">{t('mat.deleteConfirm', { title: deleteTarget.title })}</p>
+            <p className="text-secondary small mb-4">{t('admin.copiesKept')}</p>
             <div className="d-flex justify-content-end gap-2">
-              <button type="button" className="btn btn-outline-secondary" disabled={deleteState.busy} onClick={() => setDeleteTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-outline-secondary" disabled={deleteState.busy} onClick={() => setDeleteTarget(null)}>{t('common.cancel')}</button>
               <button type="button" className="btn btn-danger" disabled={deleteState.busy} onClick={confirmDelete}>
                 <i className="fa-solid fa-trash me-1" aria-hidden="true"></i>
-                Delete
+                {t('common.delete')}
               </button>
             </div>
           </div>
@@ -243,7 +245,7 @@ export default function AdminCatalogView() {
       {toast && (
         <div className={`flow-mb-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
           <span>{toast.text}</span>
-          <button type="button" className="btn-close btn-close-white" aria-label="Dismiss" onClick={() => setToast(null)}></button>
+          <button type="button" className="btn-close btn-close-white" aria-label={t('common.close')} onClick={() => setToast(null)}></button>
         </div>
       )}
     </div>

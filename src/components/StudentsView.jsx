@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import ModalShell from '@/components/ModalShell';
 import { EmptyState } from '@/components/student/StudentUi';
 import { apiRequest, postJson } from '@/lib/client-api';
-import { DEFAULT_STUDENT_TIMEZONE, TIMEZONES } from '@/lib/timezones';
+import { intlLocale } from '@/lib/i18n/config';
+import { DEFAULT_STUDENT_TIMEZONE, browserTimeZone, timeZoneOptions } from '@/lib/timezones';
+import { useI18n } from '@/components/I18nProvider';
 
 const HIDDEN_KEY = 'flowedu_hidden_students';
 
@@ -18,42 +20,47 @@ const EMPTY_INVITE = {
   timezone: DEFAULT_STUDENT_TIMEZONE,
 };
 
-const STATUS_LABELS = {
-  offered: 'Invited',
-  accepted: 'Accepted',
-  active: 'Active',
-  expired: 'Expired',
-  frozen: 'Frozen',
+// Access status -> i18n key; tone colours the badge.
+const STATUS_KEYS = {
+  offered: 'stu.status.invited',
+  accepted: 'stu.status.accepted',
+  active: 'stu.status.active',
+  expired: 'stu.status.expired',
+  frozen: 'stu.status.frozen',
 };
 
-function formatDate(value) {
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function formatDate(value, t) {
+  return new Date(value).toLocaleDateString(intlLocale(t.locale), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Table cells for one roster row, all derived from the student's real access record. */
-function describeAccess(access) {
-  if (!access) return { access: 'No access yet', remaining: '—', status: 'No access' };
+function describeAccess(access, t) {
+  if (!access) return { access: t('stu.noAccessYet'), remaining: '—', status: t('stu.noAccess'), tone: 'bg-secondary' };
 
   const expired =
     access.status === 'expired' ||
     (access.expiresAt && new Date(access.expiresAt).getTime() < Date.now());
-  const status = access.frozen ? 'Frozen' : expired ? 'Expired' : STATUS_LABELS[access.status] ?? 'Active';
+  const code = access.frozen ? 'frozen' : expired ? 'expired' : STATUS_KEYS[access.status] ? access.status : 'active';
+  const status = t(STATUS_KEYS[code]);
+  const tone = code === 'active' ? 'bg-success' : code === 'offered' || code === 'accepted' ? 'bg-info text-dark' : 'bg-secondary';
 
   if (access.mode === 'days') {
     return {
-      access: 'By days',
+      access: t('stu.byDays'),
       remaining: access.expiresAt
-        ? `${expired ? 'Expired' : 'Until'} ${formatDate(access.expiresAt)}`
+        ? t(expired ? 'stu.expiredOn' : 'stu.until', { date: formatDate(access.expiresAt, t) })
         : '—',
       status,
+      tone,
     };
   }
 
   const left = Number(access.remaining) || 0;
   return {
-    access: 'By lessons',
-    remaining: `${left} ${left === 1 ? 'lesson' : 'lessons'} left`,
+    access: t('stu.byLessons'),
+    remaining: t('stu.lessonsLeft', { count: left }),
     status,
+    tone,
   };
 }
 
@@ -67,7 +74,17 @@ function readHidden() {
 }
 
 export default function StudentsView() {
+  const { t } = useI18n();
   const [students, setStudents] = useState([]);
+  // Full zone list is built in the browser (after mount) to keep hydration stable.
+  const [zoneList, setZoneList] = useState([]);
+
+  useEffect(() => {
+    setZoneList(timeZoneOptions());
+    // A new student is most likely in the teacher's own zone.
+    const own = browserTimeZone();
+    if (own) setInviteForm((current) => (current.timezone === DEFAULT_STUDENT_TIMEZONE ? { ...current, timezone: own } : current));
+  }, []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [hidden, setHidden] = useState(() => new Set());
@@ -87,7 +104,7 @@ export default function StudentsView() {
         setStudents(Array.isArray(items) ? items : []);
         setLoadError('');
       })
-      .catch(() => setLoadError('Could not load students. Please refresh the page.'))
+      .catch(() => setLoadError(t('stu.loadFailed')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -129,7 +146,7 @@ export default function StudentsView() {
   function closeInvite() {
     setShowInvite(false);
     setInviteError('');
-    setInviteForm(EMPTY_INVITE);
+    setInviteForm({ ...EMPTY_INVITE, timezone: browserTimeZone() || DEFAULT_STUDENT_TIMEZONE });
   }
 
   async function handleInvite(event) {
@@ -144,12 +161,12 @@ export default function StudentsView() {
       setQuery('');
       setNotice(
         created.status === 'Invitation resent'
-          ? `${created.email} is already invited and not activated yet: a new activation link was sent.`
-          : `Invitation sent to ${created.email}.`,
+          ? t('stu.alreadyInvited', { email: created.email })
+          : t('stu.invited', { email: created.email }),
       );
       closeInvite();
     } catch (error) {
-      setInviteError(error.message ?? 'Could not send the invitation');
+      setInviteError(error.message ?? t('stu.inviteFailed'));
     } finally {
       setInviteLoading(false);
     }
@@ -160,9 +177,9 @@ export default function StudentsView() {
     setResendingId(student.id);
     try {
       await postJson(`/api/auth/invite/${student.id}/resend`);
-      setNotice(`A new activation link was sent to ${student.email}. It works for 24 hours.`);
+      setNotice(t('stu.resent', { email: student.email }));
     } catch (error) {
-      setActionError(error.message ?? 'Could not resend the invitation');
+      setActionError(error.message ?? t('stu.resendFailed'));
       if (error.status === 409) load();
     } finally {
       setResendingId('');
@@ -173,15 +190,15 @@ export default function StudentsView() {
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-          <h1 className="h3 mb-1">Students</h1>
-          <span className="text-secondary small">Manage access and classes</span>
+          <h1 className="h3 mb-1">{t('nav.students')}</h1>
+          <span className="text-secondary small">{t('stu.subtitle')}</span>
         </div>
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => setShowInvite(true)}
         >
-          Invite student
+          {t('stu.invite')}
         </button>
       </div>
 
@@ -193,34 +210,34 @@ export default function StudentsView() {
       {actionError && (
         <div className="alert alert-danger py-2 d-flex justify-content-between align-items-center" role="alert">
           <span>{actionError}</span>
-          <button type="button" className="btn-close" aria-label="Close" onClick={() => setActionError('')}></button>
+          <button type="button" className="btn-close" aria-label={t('common.close')} onClick={() => setActionError('')}></button>
         </div>
       )}
 
       <div className="flow-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
         {SHOW_ROW_ACTIONS && (
-        <div className="btn-group btn-group-sm" role="group" aria-label="Student list">
+        <div className="btn-group btn-group-sm" role="group" aria-label={t('stu.list')}>
           <button
             type="button"
             className={`btn ${view === 'active' ? 'btn-primary' : 'btn-outline-primary'}`}
             onClick={() => setView('active')}
           >
-            Active
+            {t('stu.status.active')}
           </button>
           <button
             type="button"
             className={`btn ${view === 'hidden' ? 'btn-primary' : 'btn-outline-primary'}`}
             onClick={() => setView('hidden')}
           >
-            Hidden ({hiddenCount})
+            {t('stu.hidden', { n: hiddenCount })}
           </button>
         </div>
         )}
         <input
           className="form-control w-auto flex-grow-1"
           style={{ minWidth: '220px' }}
-          placeholder="Search students"
-          aria-label="Search students"
+          placeholder={t('stu.search')}
+          aria-label={t('stu.search')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -228,7 +245,7 @@ export default function StudentsView() {
 
       {SHOW_ROW_ACTIONS && view === 'hidden' && (
         <div className="alert alert-light border small mb-3">
-          Hidden students are only hidden from your main list on this device. Restore them at any time.
+          {t('stu.hiddenNote')}
         </div>
       )}
 
@@ -236,30 +253,30 @@ export default function StudentsView() {
 
       <div className="flow-card p-4">
         {loading ? (
-          <div className="text-center text-secondary py-4">Loading students…</div>
+          <div className="text-center text-secondary py-4">{t('tch.loadingStudents')}</div>
         ) : students.length === 0 ? (
           <EmptyState
             icon="fa-user-graduate"
-            title="No students yet"
+            title={t('stu.noneTitle')}
             action={
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowInvite(true)}>
-                Invite student
+                {t('stu.invite')}
               </button>
             }
           >
-            Invite a student by email: they get an activation link, and you can add them to a class and give them access.
+            {t('stu.noneText')}
           </EmptyState>
         ) : (
         <div className="table-responsive">
           <table className="table align-middle mb-0 flow-table-stack">
             <thead>
               <tr>
-                <th>Student</th>
-                <th>Classes</th>
-                <th>Access</th>
-                <th>Remaining</th>
-                <th>Status</th>
-                {SHOW_ROW_ACTIONS && <th>Action</th>}
+                <th>{t('tch.student')}</th>
+                <th>{t('nav.classes')}</th>
+                <th>{t('stu.access')}</th>
+                <th>{t('stu.remaining')}</th>
+                <th>{t('common.status')}</th>
+                {SHOW_ROW_ACTIONS && <th>{t('stu.action')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -267,15 +284,15 @@ export default function StudentsView() {
                 <tr>
                   <td colSpan={SHOW_ROW_ACTIONS ? 6 : 5}className="text-center text-secondary py-4">
                     {needle
-                      ? 'No students match this search.'
+                      ? t('stu.noMatch')
                       : view === 'hidden'
-                        ? 'No hidden students.'
-                        : 'All students are hidden.'}
+                        ? t('stu.noHidden')
+                        : t('stu.allHidden')}
                   </td>
                 </tr>
               ) : (
                 visible.map((student) => {
-                  const info = describeAccess(student.access);
+                  const info = describeAccess(student.access, t);
                   const isHidden = hidden.has(student.id);
                   return (
                   <tr key={student.id}>
@@ -283,28 +300,22 @@ export default function StudentsView() {
                       <div className="fw-semibold">{student.name}</div>
                       <div className="text-secondary small">{student.email}</div>
                       {student.accountStatus === 'pending_activation' && (
-                        <span className="badge rounded-pill bg-warning text-dark mt-1">Pending activation</span>
+                        <span className="badge rounded-pill bg-warning text-dark mt-1">{t('stu.pending')}</span>
                       )}
                       {student.accountStatus === 'blocked' && (
-                        <span className="badge rounded-pill bg-danger mt-1">Blocked</span>
+                        <span className="badge rounded-pill bg-danger mt-1">{t('stu.blocked')}</span>
                       )}
                     </td>
-                    <td data-label="Classes">
+                    <td data-label={t('nav.classes')}>
                       {student.classes?.length
                         ? student.classes.map((item) => item.name).join(', ')
-                        : <span className="text-secondary">Not in a class</span>}
+                        : <span className="text-secondary">{t('stu.notInClass')}</span>}
                     </td>
-                    <td data-label="Access">{info.access}</td>
-                    <td data-label="Remaining">{info.remaining}</td>
-                    <td data-label="Status">
+                    <td data-label={t('stu.access')}>{info.access}</td>
+                    <td data-label={t('stu.remaining')}>{info.remaining}</td>
+                    <td data-label={t('common.status')}>
                       <span
-                        className={`badge rounded-pill ${
-                          info.status === 'Active'
-                            ? 'bg-success'
-                            : info.status === 'Invited' || info.status === 'Accepted'
-                              ? 'bg-info text-dark'
-                              : 'bg-secondary'
-                        }`}
+                        className={`badge rounded-pill ${info.tone}`}
                       >
                         {info.status}
                       </span>
@@ -318,7 +329,7 @@ export default function StudentsView() {
                           disabled={resendingId === student.id}
                           onClick={() => resendInvitation(student)}
                         >
-                          {resendingId === student.id ? 'Sending…' : 'Resend invite'}
+                          {resendingId === student.id ? t('profile.sending') : t('stu.resend')}
                         </button>
                       )}
                       <button
@@ -326,7 +337,7 @@ export default function StudentsView() {
                         className="btn btn-sm btn-outline-secondary"
                         onClick={() => setStudentHidden(student.id, !isHidden)}
                       >
-                        {isHidden ? 'Restore' : 'Hide'}
+                        {isHidden ? t('stu.restore') : t('stu.hide')}
                       </button>
                     </td>
                     )}
@@ -341,7 +352,7 @@ export default function StudentsView() {
       </div>
 
       {showInvite && (
-        <ModalShell title="Invite student" onClose={closeInvite}>
+        <ModalShell title={t('stu.invite')} onClose={closeInvite}>
           <form onSubmit={handleInvite} className="p-4">
             <p className="text-secondary small">
               A student account will be created right away. The student gets an email with a link to choose a password; the link works for 24 hours.
@@ -350,7 +361,7 @@ export default function StudentsView() {
             {inviteError && <div className="alert alert-danger">{inviteError}</div>}
 
             <div className="mb-3">
-              <label className="form-label" htmlFor="invite-name">Name</label>
+              <label className="form-label" htmlFor="invite-name">{t('auth.name')}</label>
               <input
                 id="invite-name"
                 className="form-control"
@@ -365,7 +376,7 @@ export default function StudentsView() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label" htmlFor="invite-email">Email</label>
+              <label className="form-label" htmlFor="invite-email">{t('auth.email')}</label>
               <input
                 id="invite-email"
                 type="email"
@@ -382,7 +393,7 @@ export default function StudentsView() {
             </div>
 
             <div className="mb-4">
-              <label className="form-label" htmlFor="invite-timezone">Timezone</label>
+              <label className="form-label" htmlFor="invite-timezone">{t('profile.timezone')}</label>
               <select
                 id="invite-timezone"
                 className="form-select"
@@ -395,7 +406,7 @@ export default function StudentsView() {
                 }
                 required
               >
-                {TIMEZONES.map((timezone) => (
+                {(zoneList.length ? timeZoneOptions(inviteForm.timezone) : [{ value: inviteForm.timezone, label: inviteForm.timezone }]).map((timezone) => (
                   <option key={timezone.value} value={timezone.value}>
                     {timezone.label}
                   </option>
@@ -405,10 +416,10 @@ export default function StudentsView() {
 
             <div className="d-flex justify-content-end gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={closeInvite}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={inviteLoading}>
-                {inviteLoading ? 'Sending...' : 'Send invitation'}
+                {inviteLoading ? t('auth.sending') : t('stu.sendInvite')}
               </button>
             </div>
           </form>

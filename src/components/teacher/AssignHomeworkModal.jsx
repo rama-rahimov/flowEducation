@@ -5,6 +5,7 @@ import Avatar from '@/components/Avatar';
 import ModalShell from '@/components/ModalShell';
 import { apiRequest, patchJson, postJson } from '@/lib/client-api';
 import { DEFAULT_HOMEWORK_SETTINGS, SHOW_ANSWERS, toLocalInput } from '@/lib/homework';
+import { useI18n } from '@/components/I18nProvider';
 
 /**
  * Assign Homework: gives one Homework section of a material to one or more
@@ -13,12 +14,13 @@ import { DEFAULT_HOMEWORK_SETTINGS, SHOW_ANSWERS, toLocalInput } from '@/lib/hom
  * settings); who got it and the copied section do not change.
  */
 export default function AssignHomeworkModal({ material, section, presetClassId, initial, onClose, onAssigned, onSaved }) {
+  const { t } = useI18n();
   const editing = Boolean(initial);
   const [classes, setClasses] = useState(null);
   const [classIds, setClassIds] = useState(presetClassId ? [presetClassId] : []);
   const [audience, setAudience] = useState('class');
   const [studentIds, setStudentIds] = useState([]);
-  const sectionTitle = section?.title || initial?.sectionTitle || 'Homework';
+  const sectionTitle = section?.title || initial?.sectionTitle || t('hw.homework');
   const [form, setForm] = useState({
     title: initial?.title ?? '',
     dueAt: toLocalInput(initial?.dueAt),
@@ -47,7 +49,7 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
     setStudentIds([]);
   }, [oneClass?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const defaultTitle = useMemo(() => `${material?.title || 'Homework'} · ${sectionTitle}`, [material?.title, sectionTitle]);
+  const defaultTitle = useMemo(() => `${material?.title || t('hw.homework')} · ${sectionTitle}`, [material?.title, sectionTitle, t]);
 
   function patch(next) {
     setForm((current) => ({ ...current, ...next }));
@@ -68,11 +70,11 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
   async function submit(event) {
     event.preventDefault();
     if (!editing) {
-      if (!classIds.length) return setError('Choose a class.');
-      if (audience === 'students' && !studentIds.length) return setError('Choose at least one student.');
+      if (!classIds.length) return setError(t('hw.chooseClass'));
+      if (audience === 'students' && !studentIds.length) return setError(t('hw.chooseStudent'));
     }
     if (form.dueAt && new Date(form.dueAt).getTime() < Date.now() && !editing) {
-      return setError('The deadline is in the past. Choose a later date.');
+      return setError(t('hw.pastDeadline'));
     }
     setBusy(true);
     const body = {
@@ -108,7 +110,7 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
   }
 
   return (
-    <ModalShell title={editing ? 'Edit homework' : 'Assign Homework'} onClose={onClose} wide>
+    <ModalShell title={editing ? t('hw.edit') : t('hw.assign')} onClose={onClose} wide>
       <form onSubmit={submit}>
         <div className="p-4 d-flex flex-column gap-3 flow-hw-assign">
           {error && <div className="alert alert-danger py-2 small mb-0">{error}</div>}
@@ -119,24 +121,24 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
               <div className="fw-semibold text-truncate">{sectionTitle}</div>
               <div className="small text-secondary text-truncate">
                 {material?.title || initial?.material?.title}
-                {!editing && ` · ${exerciseCount} exercise${exerciseCount === 1 ? '' : 's'}`}
+                {!editing && ` · ${t('st.exerciseCount', { count: exerciseCount })}`}
                 {editing && initial?.className ? ` · ${initial.className}` : ''}
               </div>
             </div>
           </div>
           {!editing && (
             <div className="small text-secondary">
-              Students get the section as it is now. Later changes to the material apply to new assignments only.
+              {t('hw.snapshotNote')}
             </div>
           )}
 
           {!editing && (
             <div>
-              <div className="flow-label">Classes</div>
+              <div className="flow-label">{t('nav.classes')}</div>
               {classes === null ? (
-                <div className="text-secondary small">Loading your classes…</div>
+                <div className="text-secondary small">{t('hw.loadingClasses')}</div>
               ) : classes.length === 0 ? (
-                <div className="text-secondary small">You have no classes yet. Create a class first.</div>
+                <div className="text-secondary small">{t('hw.noClasses')}</div>
               ) : (
                 <div className="flow-hw-choices">
                   {classes.map((item) => (
@@ -149,7 +151,7 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
                       />
                       <span className="d-flex flex-column flow-min-0">
                         <span className="fw-semibold text-truncate" title={item.name}>{item.name}</span>
-                        <span className="small text-secondary">{item.students.length} student{item.students.length === 1 ? '' : 's'}</span>
+                        <span className="small text-secondary">{t('tch.studentCount', { count: item.students.length })}</span>
                       </span>
                     </label>
                   ))}
@@ -160,18 +162,18 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
 
           {!editing && oneClass && (
             <div>
-              <div className="flow-label">Who gets it</div>
-              <div className="flow-mb-segmented" role="group" aria-label="Who gets it">
+              <div className="flow-label">{t('hw.whoGets')}</div>
+              <div className="flow-mb-segmented" role="group" aria-label={t('hw.whoGets')}>
                 <button type="button" className={audience === 'class' ? 'active' : ''} onClick={() => setAudience('class')}>
-                  <i className="fa-solid fa-users me-1" aria-hidden="true"></i>Whole class
+                  <i className="fa-solid fa-users me-1" aria-hidden="true"></i>{t('hw.wholeClass')}
                 </button>
                 <button type="button" className={audience === 'students' ? 'active' : ''} onClick={() => setAudience('students')}>
-                  <i className="fa-solid fa-user-check me-1" aria-hidden="true"></i>Chosen students
+                  <i className="fa-solid fa-user-check me-1" aria-hidden="true"></i>{t('hw.chosenStudents')}
                 </button>
               </div>
               {audience === 'students' && (
                 <div className="flow-hw-choices mt-2">
-                  {oneClass.students.length === 0 && <div className="text-secondary small">No students in this class.</div>}
+                  {oneClass.students.length === 0 && <div className="text-secondary small">{t('hw.noStudentsInClass')}</div>}
                   {oneClass.students.map((student) => (
                     <label key={student.id} className={`flow-hw-choice ${studentIds.includes(student.id) ? 'active' : ''}`}>
                       <input
@@ -187,14 +189,14 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
                 </div>
               )}
               {audience === 'class' && (
-                <div className="small text-secondary mt-1">Students who join the class later get it too.</div>
+                <div className="small text-secondary mt-1">{t('hw.laterJoiners')}</div>
               )}
             </div>
           )}
 
           <div className="row g-3">
             <div className="col-md-7">
-              <label className="flow-label" htmlFor="hw-title">Title</label>
+              <label className="flow-label" htmlFor="hw-title">{t('common.title')}</label>
               <input
                 id="hw-title"
                 className="form-control"
@@ -205,7 +207,7 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
               />
             </div>
             <div className="col-md-5">
-              <label className="flow-label" htmlFor="hw-due">Deadline</label>
+              <label className="flow-label" htmlFor="hw-due">{t('hw.deadline')}</label>
               <input
                 id="hw-due"
                 type="datetime-local"
@@ -217,13 +219,13 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
           </div>
 
           <div>
-            <label className="flow-label" htmlFor="hw-instructions">Instructions</label>
+            <label className="flow-label" htmlFor="hw-instructions">{t('hw.instructions')}</label>
             <textarea
               id="hw-instructions"
               className="form-control"
               rows={3}
               maxLength={4000}
-              placeholder="What should students pay attention to?"
+              placeholder={t('hw.instructionsPh')}
               value={form.instructions}
               onChange={(event) => patch({ instructions: event.target.value })}
             />
@@ -240,11 +242,11 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
                   checked={Boolean(form.allowRetry)}
                   onChange={(event) => patch({ allowRetry: event.target.checked, maxAttempts: event.target.checked ? Math.max(2, Number(form.maxAttempts) || 2) : 1 })}
                 />
-                <label className="form-check-label" htmlFor="hw-retry">Allow doing it again</label>
+                <label className="form-check-label" htmlFor="hw-retry">{t('hw.allowRetry')}</label>
               </div>
               {form.allowRetry ? (
                 <div className="d-flex align-items-center gap-2 mt-2">
-                  <label className="small text-secondary" htmlFor="hw-attempts">Attempts</label>
+                  <label className="small text-secondary" htmlFor="hw-attempts">{t('hw.attempts')}</label>
                   <input
                     id="hw-attempts"
                     type="number"
@@ -254,30 +256,30 @@ export default function AssignHomeworkModal({ material, section, presetClassId, 
                     value={form.maxAttempts}
                     onChange={(event) => patch({ maxAttempts: event.target.value })}
                   />
-                  <span className="small text-secondary">0 = no limit</span>
+                  <span className="small text-secondary">{t('hw.noLimit')}</span>
                 </div>
               ) : (
-                <div className="small text-secondary mt-1">One attempt. A submitted work can&apos;t be changed unless you return it.</div>
+                <div className="small text-secondary mt-1">{t('hw.oneAttemptNote')}</div>
               )}
             </div>
             <div className="col-md-6">
-              <label className="flow-label" htmlFor="hw-answers">Show correct answers</label>
+              <label className="flow-label" htmlFor="hw-answers">{t('hw.showAnswers')}</label>
               <select
                 id="hw-answers"
                 className="form-select"
                 value={form.showAnswers}
                 onChange={(event) => patch({ showAnswers: event.target.value })}
               >
-                {SHOW_ANSWERS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                {SHOW_ANSWERS.map((item) => <option key={item.value} value={item.value}>{t(item.label)}</option>)}
               </select>
             </div>
           </div>
         </div>
         <div className="d-flex justify-content-end gap-2 p-4 border-top">
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={busy || (!editing && (!classes?.length || exerciseCount === 0))}>
             <i className="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>
-            {busy ? 'Saving…' : editing ? 'Save changes' : classIds.length > 1 ? `Assign to ${classIds.length} classes` : 'Assign'}
+            {busy ? t('common.saving') : editing ? t('common.saveChanges') : classIds.length > 1 ? t('hw.assignTo', { n: classIds.length }) : t('hw.assignShort')}
           </button>
         </div>
       </form>

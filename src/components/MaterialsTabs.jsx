@@ -11,6 +11,7 @@ import MaterialDetailsModal from '@/components/materials/MaterialDetailsModal';
 import {
   DEFAULT_BOARD_COVER,
   DEFAULT_COVER,
+  materialTypeLabel,
   copyCatalogMaterial,
   createBoard,
   createMaterial,
@@ -23,15 +24,17 @@ import {
   updateBoard,
   updateMaterial,
 } from '@/lib/materials';
+import { useI18n } from '@/components/I18nProvider';
 
 const TABS = [
-  { id: 'mine', label: 'My materials' },
-  { id: 'catalog', label: 'Catalog' },
-  { id: 'boards', label: 'Boards' },
-  { id: 'media', label: 'Media Library' },
+  { id: 'mine', label: 'mat.tab.mine' },
+  { id: 'catalog', label: 'nav.catalog' },
+  { id: 'boards', label: 'mat.tab.boards' },
+  { id: 'media', label: 'mat.tab.media' },
 ];
 
 export default function MaterialsTabs() {
+  const { t } = useI18n();
   const router = useRouter();
   const [active, setActive] = useState('mine');
   const [myMaterials, setMyMaterials] = useState([]);
@@ -64,9 +67,9 @@ export default function MaterialsTabs() {
       const [materials, savedBoards] = await Promise.all([listMaterials(), listBoards()]);
       setMyMaterials(materials);
       setBoards(savedBoards);
-      if (moved) showToast(`${moved} item${moved === 1 ? '' : 's'} from this browser moved to your account.`);
+      if (moved) showToast(t('mat.movedItems', { count: moved }));
     } catch (error) {
-      setLoadError(error.message || 'Materials could not be loaded.');
+      setLoadError(error.message || t('mat.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -81,7 +84,7 @@ export default function MaterialsTabs() {
     try {
       setCatalog(await listCatalog());
     } catch (error) {
-      setCatalog({ error: error.message || 'The catalog could not be loaded.' });
+      setCatalog({ error: error.message || t('mat.catalogLoadFailed') });
     }
   }, []);
 
@@ -104,13 +107,13 @@ export default function MaterialsTabs() {
       const created = await createMaterial({ kind: 'lesson', ...values });
       setMyMaterials((current) => [...current, created]);
       setMaterialModal(null);
-      showToast(`“${created.title}” added to My materials.`);
+      showToast(t('mat.addedToMine', { title: created.title }));
       return;
     }
     const saved = await updateMaterial(materialModal.item.id, values);
     setMyMaterials((current) => current.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)));
     setMaterialModal(null);
-    showToast('Changes saved.');
+    showToast(t('mat.changesSaved'));
   }
 
   // ------------------------------------------------------------ boards
@@ -120,13 +123,13 @@ export default function MaterialsTabs() {
       const created = await createBoard(values);
       setBoards((current) => [...current, created]);
       setBoardModal(null);
-      showToast(`Board “${created.title}” created.`);
+      showToast(t('mat.boardCreated', { title: created.title }));
       return;
     }
     const saved = await updateBoard(boardModal.item.id, values);
     setBoards((current) => current.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)));
     setBoardModal(null);
-    showToast('Changes saved.');
+    showToast(t('mat.changesSaved'));
   }
 
   // ------------------------------------------------------------ delete
@@ -145,7 +148,7 @@ export default function MaterialsTabs() {
       setDeleteTarget(null);
       setDeleteState({ busy: false, error: '' });
     } catch (error) {
-      setDeleteState({ busy: false, error: error.message || 'Could not delete. Try again.' });
+      setDeleteState({ busy: false, error: error.message || t('mat.deleteFailed') });
     }
   }
 
@@ -161,15 +164,15 @@ export default function MaterialsTabs() {
         : current));
       setCopyTarget(null);
       setCopyState({ busy: false, error: '' });
-      showToast(`“${copy.title}” added to My materials.`);
+      showToast(t('mat.addedToMine', { title: copy.title }));
     } catch (error) {
       if (!title && /already have/i.test(error.message ?? '')) {
         // The teacher already has a material with this name: ask for another one.
         setCopyTarget(item);
         setCopyName(`${item.title} (copy)`);
       }
-      setCopyState({ busy: false, error: error.message || 'Could not add the material.' });
-      if (!title && !/already have/i.test(error.message ?? '')) showToast(error.message || 'Could not add the material.');
+      setCopyState({ busy: false, error: error.message || t('mat.addFailed') });
+      if (!title && !/already have/i.test(error.message ?? '')) showToast(error.message || t('mat.addFailed'));
     }
   }
 
@@ -177,7 +180,7 @@ export default function MaterialsTabs() {
     event.preventDefault();
     const name = copyName.trim();
     if (!name) {
-      setCopyState({ busy: false, error: 'Please enter material name.' });
+      setCopyState({ busy: false, error: t('mat.enterName') });
       return;
     }
     addFromCatalog(copyTarget, name);
@@ -191,7 +194,7 @@ export default function MaterialsTabs() {
         <button
           type="button"
           className={`flow-board-more ${menuId === item.id ? 'active' : ''}`}
-          aria-label={`Actions for ${item.title}`}
+          aria-label={t('mb.actionsFor', { title: item.title })}
           aria-expanded={menuId === item.id}
           onClick={() => setMenuId(menuId === item.id ? null : item.id)}
         >
@@ -222,7 +225,7 @@ export default function MaterialsTabs() {
         <div className="col flow-material-col">
           <button type="button" className="flow-card w-100 h-100 flow-create-board flow-material-create" onClick={() => setMaterialModal({ mode: 'create' })}>
             <i className="fa-solid fa-plus fa-2x mb-3" aria-hidden="true"></i>
-            <span className="fw-semibold">Add material</span>
+            <span className="fw-semibold">{t('mat.addMaterial')}</span>
           </button>
         </div>
         {myMaterials.map((item) => (
@@ -230,18 +233,18 @@ export default function MaterialsTabs() {
             <MaterialCard
               item={item}
               href={`/teacher/materials/lessons/${item.id}`}
-              status={item.kind === 'lesson' && item.status === 'published' ? statusLabel(item) : null}
+              status={item.kind === 'lesson' && item.status === 'published' ? statusLabel(item, t) : null}
               meta={(
                 <>
-                  <span>{item.kind === 'lesson' ? `Lesson · ${sectionLabel(item)}` : item.type || 'Material'}</span>
+                  <span>{item.kind === 'lesson' ? `${t('mat.type.lesson')} · ${sectionLabel(item, t)}` : materialTypeLabel(item.type, t) || t('mat.type.material')}</span>
                   {item.price && <span>{item.price}</span>}
                 </>
               )}
               menu={cardMenu(item, [
-                { label: 'Open lesson', icon: 'fa-book-open', run: () => router.push(`/teacher/materials/lessons/${item.id}`) },
-                { label: 'Edit content', icon: 'fa-pen-to-square', run: () => router.push(`/teacher/materials/lessons/${item.id}?mode=edit`) },
-                { label: 'Edit details', icon: 'fa-pen', run: () => setMaterialModal({ mode: 'edit', item }) },
-                { label: 'Delete', icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget({ type: 'material', item }); } },
+                { label: t('mat.openLesson'), icon: 'fa-book-open', run: () => router.push(`/teacher/materials/lessons/${item.id}`) },
+                { label: t('mat.editContent'), icon: 'fa-pen-to-square', run: () => router.push(`/teacher/materials/lessons/${item.id}?mode=edit`) },
+                { label: t('mat.editDetails'), icon: 'fa-pen', run: () => setMaterialModal({ mode: 'edit', item }) },
+                { label: t('common.delete'), icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget({ type: 'material', item }); } },
               ])}
             />
           </div>
@@ -252,14 +255,14 @@ export default function MaterialsTabs() {
 
   function renderCatalog() {
     if (catalog === null) {
-      return <div className="col-12 text-secondary small"><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading catalog…</div>;
+      return <div className="col-12 text-secondary small"><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{t('mat.loadingCatalog')}</div>;
     }
     if (!Array.isArray(catalog)) {
       return (
         <div className="col-12">
           <div className="alert alert-danger d-flex align-items-center justify-content-between gap-2">
             <span>{catalog.error}</span>
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { setCatalog(null); }}>Try again</button>
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { setCatalog(null); }}>{t('common.tryAgain')}</button>
           </div>
         </div>
       );
@@ -269,8 +272,8 @@ export default function MaterialsTabs() {
         <div className="col-12">
           <div className="flow-card flow-empty-materials">
             <i className="fa-solid fa-store fa-2x mb-3" aria-hidden="true"></i>
-            <div className="fw-semibold mb-1">The catalog is empty for now</div>
-            <div className="small">Materials published by the FlowEducation team will appear here.</div>
+            <div className="fw-semibold mb-1">{t('mat.catalogEmptyTitle')}</div>
+            <div className="small">{t('mat.catalogEmptyText')}</div>
           </div>
         </div>
       );
@@ -280,16 +283,16 @@ export default function MaterialsTabs() {
         <MaterialCard
           item={item}
           href={`/teacher/materials/catalog/${item.id}`}
-          meta={<span>Lesson · {sectionLabel(item)}</span>}
+          meta={<span>{t('mat.type.lesson')} · {sectionLabel(item, t)}</span>}
           footer={item.added ? (
             <span className="btn btn-sm btn-outline-success w-100 disabled" aria-disabled="true">
               <i className="fa-solid fa-check me-1" aria-hidden="true"></i>
-              Added
+              {t('mat.addedState')}
             </span>
           ) : (
             <button type="button" className="btn btn-sm btn-outline-primary w-100" disabled={copyState.busy} onClick={() => addFromCatalog(item)}>
               <i className="fa-solid fa-plus me-1" aria-hidden="true"></i>
-              Add to my materials
+              {t('mat.addToMine')}
             </button>
           )}
         />
@@ -303,11 +306,11 @@ export default function MaterialsTabs() {
         <div className="col-12">
           <div className="flow-card flow-empty-materials">
             <i className="fa-solid fa-chalkboard fa-2x mb-3" aria-hidden="true"></i>
-            <div className="fw-semibold mb-1">You have no boards yet</div>
-            <div className="small mb-3">Create your first board to draw, add notes and pictures for your lessons.</div>
+            <div className="fw-semibold mb-1">{t('mat.noBoards')}</div>
+            <div className="small mb-3">{t('mat.noBoardsText')}</div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setBoardModal({ mode: 'create' })}>
               <i className="fa-solid fa-plus me-2" aria-hidden="true"></i>
-              Create board
+              {t('mat.createBoard')}
             </button>
           </div>
         </div>
@@ -325,8 +328,8 @@ export default function MaterialsTabs() {
                 </div>
               </Link>
               {cardMenu(board, [
-                { label: 'Edit', icon: 'fa-pen', run: () => setBoardModal({ mode: 'edit', item: board }) },
-                { label: 'Delete', icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget({ type: 'board', item: board }); } },
+                { label: t('common.edit'), icon: 'fa-pen', run: () => setBoardModal({ mode: 'edit', item: board }) },
+                { label: t('common.delete'), icon: 'fa-trash', danger: true, run: () => { setDeleteState({ busy: false, error: '' }); setDeleteTarget({ type: 'board', item: board }); } },
               ])}
             </div>
           </div>
@@ -334,7 +337,7 @@ export default function MaterialsTabs() {
         <div className="col-md-4">
           <button type="button" className="flow-card w-100 h-100 flow-create-board" onClick={() => setBoardModal({ mode: 'create' })}>
             <i className="fa-solid fa-plus fa-2x mb-3" aria-hidden="true"></i>
-            <span className="fw-semibold">Create board</span>
+            <span className="fw-semibold">{t('mat.createBoard')}</span>
           </button>
         </div>
       </>
@@ -351,7 +354,7 @@ export default function MaterialsTabs() {
             className={`btn btn-sm ${active === tab.id ? 'btn-primary' : 'btn-outline-primary'}`}
             onClick={() => setActive(tab.id)}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>
@@ -361,14 +364,14 @@ export default function MaterialsTabs() {
       {active !== 'media' && loading && active !== 'catalog' && (
         <div className="text-secondary small py-3">
           <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Loading materials…
+          {t('mat.loadingMaterials')}
         </div>
       )}
 
       {active !== 'media' && !loading && loadError && active !== 'catalog' && (
         <div className="alert alert-danger d-flex align-items-center justify-content-between gap-2">
           <span>{loadError}</span>
-          <button type="button" className="btn btn-sm btn-outline-danger" onClick={load}>Try again</button>
+          <button type="button" className="btn btn-sm btn-outline-danger" onClick={load}>{t('common.tryAgain')}</button>
         </div>
       )}
 
@@ -380,8 +383,8 @@ export default function MaterialsTabs() {
 
       {materialModal && (
         <MaterialDetailsModal
-          title={materialModal.mode === 'create' ? 'Add material' : 'Edit material'}
-          submitLabel={materialModal.mode === 'create' ? 'Add material' : 'Save changes'}
+          title={materialModal.mode === 'create' ? t('mat.addMaterial') : t('mat.editMaterial')}
+          submitLabel={materialModal.mode === 'create' ? t('mat.addMaterial') : t('common.saveChanges')}
           initial={materialModal.item}
           onSubmit={submitMaterial}
           onClose={() => setMaterialModal(null)}
@@ -390,8 +393,8 @@ export default function MaterialsTabs() {
 
       {boardModal && (
         <BoardFormModal
-          title={boardModal.mode === 'create' ? 'Create board' : 'Edit board'}
-          submitLabel={boardModal.mode === 'create' ? 'Create board' : 'Save changes'}
+          title={boardModal.mode === 'create' ? t('mat.createBoard') : t('mat.editBoard')}
+          submitLabel={boardModal.mode === 'create' ? t('mat.createBoard') : t('common.saveChanges')}
           initial={boardModal.item}
           onSubmit={submitBoard}
           onClose={() => setBoardModal(null)}
@@ -400,17 +403,17 @@ export default function MaterialsTabs() {
 
       {deleteTarget && (
         <ModalShell
-          title={deleteTarget.type === 'board' ? 'Delete board' : 'Delete material'}
+          title={deleteTarget.type === 'board' ? t('mat.deleteBoard') : t('mat.deleteMaterial')}
           onClose={() => !deleteState.busy && setDeleteTarget(null)}
         >
           <div className="p-4">
             {deleteState.error && <div className="alert alert-danger py-2 small">{deleteState.error}</div>}
-            <p className="mb-4">Delete <strong>{deleteTarget.item.title}</strong>? This cannot be undone.</p>
+            <p className="mb-4">{t('mat.deleteConfirm', { title: deleteTarget.item.title })}</p>
             <div className="d-flex justify-content-end gap-2">
-              <button type="button" className="btn btn-outline-secondary" disabled={deleteState.busy} onClick={() => setDeleteTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-outline-secondary" disabled={deleteState.busy} onClick={() => setDeleteTarget(null)}>{t('common.cancel')}</button>
               <button type="button" className="btn btn-danger" disabled={deleteState.busy} onClick={confirmDelete}>
                 <i className="fa-solid fa-trash me-1" aria-hidden="true"></i>
-                Delete
+                {t('common.delete')}
               </button>
             </div>
           </div>
@@ -418,10 +421,10 @@ export default function MaterialsTabs() {
       )}
 
       {copyTarget && (
-        <ModalShell title="Add to my materials" onClose={() => !copyState.busy && setCopyTarget(null)}>
+        <ModalShell title={t('mat.addToMine')} onClose={() => !copyState.busy && setCopyTarget(null)}>
           <form className="p-4" onSubmit={submitCopyName} noValidate>
             {copyState.error && <div className="alert alert-danger py-2 small" role="alert">{copyState.error}</div>}
-            <label className="flow-label" htmlFor="copy-name">Name in My materials</label>
+            <label className="flow-label" htmlFor="copy-name">{t('mat.nameInMine')}</label>
             <input
               id="copy-name"
               className="form-control"
@@ -431,8 +434,8 @@ export default function MaterialsTabs() {
               autoFocus
             />
             <div className="d-flex justify-content-end gap-2 mt-4">
-              <button type="button" className="btn btn-outline-secondary" disabled={copyState.busy} onClick={() => setCopyTarget(null)}>Cancel</button>
-              <button type="submit" className="btn btn-primary" disabled={copyState.busy}>Add material</button>
+              <button type="button" className="btn btn-outline-secondary" disabled={copyState.busy} onClick={() => setCopyTarget(null)}>{t('common.cancel')}</button>
+              <button type="submit" className="btn btn-primary" disabled={copyState.busy}>{t('mat.addMaterial')}</button>
             </div>
           </form>
         </ModalShell>
@@ -441,7 +444,7 @@ export default function MaterialsTabs() {
       {toast && (
         <div className="flow-mb-toast" role="status">
           <span>{toast}</span>
-          <button type="button" className="btn-close btn-close-white" aria-label="Dismiss" onClick={() => setToast('')}></button>
+          <button type="button" className="btn-close btn-close-white" aria-label={t('common.close')} onClick={() => setToast('')}></button>
         </div>
       )}
     </div>

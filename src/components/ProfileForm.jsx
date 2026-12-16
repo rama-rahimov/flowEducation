@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { messageSoundOn, playChime } from '@/lib/chime';
-import { patchJson } from '@/lib/client-api';
+import { notificationSupport, registerNotificationWorker } from '@/lib/notify';
+import { patchJson, postJson } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
+import { LOCALES, LOCALE_NAMES } from '@/lib/i18n/config';
 import { COUNTRIES } from '@/lib/countries';
-import { TIMEZONES } from '@/lib/timezones';
+import { browserTimeZone, timeZoneLabel, timeZoneOptions } from '@/lib/timezones';
 import { planLabel } from '@/lib/plan';
 import Avatar from '@/components/Avatar';
 import SessionsCard from '@/components/SessionsCard';
@@ -46,6 +49,7 @@ function previousValues(base, patch) {
 
 /** Password input with a show/hide eye. Shows only what the user typed. */
 function PasswordInput({ id, value, onChange, placeholder, autoComplete, invalid }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   return (
     <div className="input-group flow-password-input">
@@ -63,9 +67,9 @@ function PasswordInput({ id, value, onChange, placeholder, autoComplete, invalid
         type="button"
         className="btn btn-outline-secondary flow-password-eye"
         onClick={() => setVisible((current) => !current)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={visible ? t('profile.hidePassword') : t('profile.showPassword')}
         aria-pressed={visible}
-        title={visible ? 'Hide password' : 'Show password'}
+        title={visible ? t('profile.hidePassword') : t('profile.showPassword')}
       >
         <i className={`fa-solid ${visible ? 'fa-eye' : 'fa-eye-slash'}`} aria-hidden="true"></i>
       </button>
@@ -88,7 +92,7 @@ function splitName(value) {
 function resizeImage(file, size = 256) {
   return new Promise((resolve, reject) => {
     if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) {
-      reject(new Error('Choose a PNG, JPEG or WebP picture.'));
+      reject(new Error('profile.badPicture'));
       return;
     }
     const url = URL.createObjectURL(file);
@@ -104,22 +108,20 @@ function resizeImage(file, size = 256) {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('This picture could not be opened.'));
+      reject(new Error('profile.pictureFailed'));
     };
     image.src = url;
   });
 }
 
-const LANGUAGES = [
-  { value: 'en', label: 'English' },
-  { value: 'ru', label: 'Русский' },
-];
 
 /**
  * Profile settings for teachers (/profile) and students (/student/settings).
  * Same page for both roles; students also get their notification settings.
  */
-export default function ProfileForm({ initialUser, title = 'Profile' }) {
+export default function ProfileForm({ initialUser, variant = 'profile' }) {
+  const { t, locale, setLocale } = useI18n();
+  const title = variant === 'settings' ? t('profile.settingsTitle') : t('profile.title');
   const [user, setUser] = useState(initialUser);
   const [form, setForm] = useState(toForm(initialUser));
   const [saved, setSaved] = useState(toForm(initialUser));
@@ -182,9 +184,9 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
         localStorage.setItem(`flowedu_avatar_name_${fullName(user)}`, value);
       }
       window.dispatchEvent(new Event('flowedu-avatar-changed'));
-      showNotice('Avatar updated.');
+      showNotice(t('profile.avatarUpdated'));
     } catch (requestError) {
-      setError(requestError.message);
+      setError(requestError.message.startsWith('profile.') ? t(requestError.message) : requestError.message);
     }
   }
 
@@ -196,12 +198,20 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
   const preferencesRef = useRef(preferences);
   const notifications = preferences.notifications ?? {};
   const [permission, setPermission] = useState('default');
+  const [zoneList, setZoneList] = useState([]);
+
+  useEffect(() => {
+    setZoneList(timeZoneOptions());
+  }, []);
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
   const [passwordError, setPasswordError] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
+  const [resetState, setResetState] = useState('');
 
   useEffect(() => {
-    setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+    const support = notificationSupport();
+    setPermission(support === 'ok' ? Notification.permission : support);
+    if (support === 'ok') registerNotificationWorker();
   }, []);
 
   function applyPreferences(patch) {
@@ -231,15 +241,15 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
   async function changePassword(event) {
     event.preventDefault();
     if (!passwords.current) {
-      setPasswordError('Enter your current password.');
+      setPasswordError(t('profile.enterCurrent'));
       return;
     }
     if (passwords.next.length < 8) {
-      setPasswordError('The new password needs at least 8 characters.');
+      setPasswordError(t('profile.tooShort'));
       return;
     }
     if (passwords.next !== passwords.confirm) {
-      setPasswordError('The new passwords do not match.');
+      setPasswordError(t('profile.mismatch'));
       return;
     }
     setSavingPassword(true);
@@ -247,7 +257,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
     try {
       await patchJson('/api/auth/me', { password: passwords.next, currentPassword: passwords.current });
       setPasswords({ current: '', next: '', confirm: '' });
-      showNotice('Password changed. Other devices were signed out.');
+      showNotice(t('profile.passwordChanged'));
     } catch (requestError) {
       setPasswordError(requestError.message);
     } finally {
@@ -255,21 +265,34 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
     }
   }
 
+  // Forgot the current password: send the usual reset link to the account email.
+  async function sendResetLink() {
+    setResetState('sending');
+    setPasswordError('');
+    try {
+      await postJson('/api/auth/forgot-password', { email: user.email });
+      setResetState('sent');
+    } catch (requestError) {
+      setResetState('');
+      setPasswordError(requestError.message);
+    }
+  }
+
   async function toggleBrowser(value) {
-    if (value && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+    if (value && notificationSupport() === 'ok' && Notification.permission !== 'granted') {
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result !== 'granted') {
-        setError('The browser blocked notifications. Allow them for this site in the browser settings.');
+        setError(t('profile.notifBlocked'));
         return;
       }
     }
-    savePreferences({ notifications: { browser: value } }, value ? 'Browser notifications on.' : 'Browser notifications off.');
+    savePreferences({ notifications: { browser: value } }, value ? t('profile.notifOn') : t('profile.notifOff'));
   }
 
   function toggleSound(value) {
     if (value) playChime();
-    savePreferences({ notifications: { sound: value } }, value ? 'Sound on.' : 'Sound off.');
+    savePreferences({ notifications: { sound: value } }, value ? t('profile.soundOn') : t('profile.soundOff'));
   }
 
   async function saveField(field, label) {
@@ -298,7 +321,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
 
       setSaved(nextSaved);
       setUser((current) => ({ ...current, ...updated }));
-      showNotice(`${label} saved.`);
+      showNotice(t('profile.saved', { label }));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -306,15 +329,18 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
     }
   }
 
-  const timezoneOptions = TIMEZONES.some((item) => item.value === form.timezone)
-    ? TIMEZONES
-    : [...TIMEZONES, { value: form.timezone, label: form.timezone }];
+  // The full list (hundreds of zones with offsets) is built in the browser
+  // after mount, so server and client markup match.
+  const timezoneOptions = zoneList.length
+    ? timeZoneOptions(form.timezone)
+    : [{ value: form.timezone, label: form.timezone }];
+  const deviceZone = zoneList.length ? browserTimeZone() : '';
 
   const countryOptions = COUNTRIES.some((item) => item.value === form.country)
     ? COUNTRIES
     : [...COUNTRIES, { value: form.country, label: form.country }];
 
-  const plan = planLabel(user);
+  const plan = planLabel(user, t);
 
   function renderField(field, label, options = {}) {
     const dirty = isDirty(field);
@@ -354,7 +380,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
               onClick={() => saveField(field, label)}
             >
               <i className="fa-solid fa-check me-1" aria-hidden="true"></i>
-              {savingField === field ? 'Saving' : 'Save'}
+              {savingField === field ? t('profile.saving') : t('profile.save')}
             </button>
           )}
         </div>
@@ -376,7 +402,7 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
 
       <div className="flow-card p-4 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-4">
-          <label className="flow-profile-avatar-editor" title="Change avatar">
+          <label className="flow-profile-avatar-editor" title={t('profile.changeAvatar')}>
             <Avatar
               userId={user.id}
               name={fullName(user) || user.displayName}
@@ -397,37 +423,45 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
       </div>
 
       <div className="flow-card p-4">
-        <h2 className="h5 mb-4">Personal details</h2>
+        <h2 className="h5 mb-4">{t('profile.details')}</h2>
 
         <div className="row g-3">
-          {renderField('name', 'Name', { placeholder: 'Your name' })}
+          {renderField('name', t('profile.name'), { placeholder: t('profile.namePlaceholder') })}
 
           <div className="col-md-6">
-            <label className="flow-label" htmlFor="profile-email">Email</label>
+            <label className="flow-label" htmlFor="profile-email">{t('profile.email')}</label>
             <div className="flow-readonly-field" id="profile-email">
               <i className="fa-solid fa-lock" aria-hidden="true"></i>
               <span className="text-truncate">{user.email}</span>
             </div>
-            <div className="small text-secondary mt-1">Email cannot be changed.</div>
+            <div className="small text-secondary mt-1">{t('profile.emailFixed')}</div>
           </div>
 
-          {renderField('phone', 'Phone number', {
+          {renderField('phone', t('profile.phone'), {
             type: 'tel',
             placeholder: '+49 000 000 000',
           })}
 
-          {renderField('country', 'Country', {
+          {renderField('country', t('profile.country'), {
             select: true,
             options: countryOptions,
           })}
 
-          {renderField('timezone', 'Timezone', {
+          {renderField('timezone', t('profile.timezone'), {
             select: true,
             options: timezoneOptions,
+            help: deviceZone && deviceZone !== form.timezone ? (
+              <>
+                {t('profile.deviceZone', { zone: timeZoneLabel(deviceZone) })}{' '}
+                <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => update('timezone', deviceZone)}>
+                  {t('profile.useIt')}
+                </button>
+              </>
+            ) : t('profile.zoneHelp'),
           })}
 
           <div className="col-md-6">
-            <div className="flow-label">Plan</div>
+            <div className="flow-label">{t('profile.plan')}</div>
             <div className="flow-readonly-field">
               <i className="fa-solid fa-crown" aria-hidden="true"></i>
               <span>{plan}</span>
@@ -437,11 +471,11 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
       </div>
 
       <form className="flow-card p-4 mt-3" onSubmit={changePassword} noValidate>
-        <h2 className="h5 mb-1">Password</h2>
-        <div className="small text-secondary mb-4">Enter your current password to set a new one.</div>
+        <h2 className="h5 mb-1">{t('profile.password')}</h2>
+        <div className="small text-secondary mb-4">{t('profile.passwordIntro')}</div>
         <div className="row g-3">
           <div className="col-md-4">
-            <label className="flow-label" htmlFor="profile-password-current">Current password</label>
+            <label className="flow-label" htmlFor="profile-password-current">{t('profile.currentPassword')}</label>
             <PasswordInput
               id="profile-password-current"
               value={passwords.current}
@@ -451,46 +485,54 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
             />
           </div>
           <div className="col-md-4">
-            <label className="flow-label" htmlFor="profile-password-new">New password</label>
+            <label className="flow-label" htmlFor="profile-password-new">{t('profile.newPassword')}</label>
             <PasswordInput
               id="profile-password-new"
               value={passwords.next}
               onChange={(value) => updatePassword('next', value)}
-              placeholder="At least 8 characters"
+              placeholder={t('profile.newPasswordPlaceholder')}
               autoComplete="new-password"
             />
           </div>
           <div className="col-md-4">
-            <label className="flow-label" htmlFor="profile-password-confirm">Confirm password</label>
+            <label className="flow-label" htmlFor="profile-password-confirm">{t('profile.confirmPassword')}</label>
             <PasswordInput
               id="profile-password-confirm"
               value={passwords.confirm}
               onChange={(value) => updatePassword('confirm', value)}
-              placeholder="Repeat the new password"
+              placeholder={t('profile.confirmPlaceholder')}
               autoComplete="new-password"
               invalid={Boolean(passwords.confirm) && passwords.confirm !== passwords.next}
             />
           </div>
         </div>
         {passwordError && <div className="text-danger small mt-3" role="alert">{passwordError}</div>}
-        <div className="d-flex justify-content-end mt-3">
+        {resetState === 'sent' && (
+          <div className="alert alert-success py-2 small mt-3 mb-0" role="status">
+            {t('profile.resetSent', { email: user.email })}
+          </div>
+        )}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+          <button type="button" className="btn btn-link btn-sm px-0" onClick={sendResetLink} disabled={resetState === 'sending'}>
+            {resetState === 'sending' ? t('profile.sending') : t('profile.forgotCurrent')}
+          </button>
           <button
             type="submit"
             className="btn btn-primary"
             disabled={savingPassword || !passwords.current || !passwords.next || !passwords.confirm}
           >
             {savingPassword && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
-            Change password
+            {t('profile.changePassword')}
           </button>
         </div>
       </form>
 
       <SessionsCard />
 
-      {hasMessageAlerts && (
-        <div className="flow-card p-4 mt-3">
-          <h2 className="h5 mb-4">{isStudent ? 'Notifications and language' : 'Notifications'}</h2>
+      <div className="flow-card p-4 mt-3">
+          <h2 className="h5 mb-4">{hasMessageAlerts ? t('profile.notificationsLang') : t('profile.language')}</h2>
           <div className="row g-3">
+            {hasMessageAlerts && (<>
             <div className="col-md-6">
               <div className="form-check form-switch">
                 <input
@@ -499,17 +541,23 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
                   role="switch"
                   id="profile-notify-browser"
                   checked={Boolean(notifications.browser) && permission === 'granted'}
-                  disabled={permission === 'unsupported'}
+                  disabled={!['default', 'granted', 'denied'].includes(permission)}
                   onChange={(event) => toggleBrowser(event.target.checked)}
                 />
-                <label className="form-check-label" htmlFor="profile-notify-browser">Browser notifications</label>
+                <label className="form-check-label" htmlFor="profile-notify-browser">{t('profile.browserNotif')}</label>
               </div>
               <div className="small text-secondary mt-1">
-                {permission === 'unsupported'
-                  ? 'This browser does not support notifications.'
+                {permission === 'insecure'
+                  ? t('profile.notifInsecure')
+                  : permission === 'ios-install'
+                  ? t('profile.notifIos')
+                  : permission === 'unsupported'
+                  ? t('profile.notifUnsupported')
+                  : permission === 'denied'
+                  ? t('profile.notifDenied')
                   : (isStudent
-                    ? 'New messages from your teachers and classes when FlowEdu is in the background.'
-                    : 'New messages from your students and classes when FlowEdu is in the background.')}
+                    ? t('profile.notifStudent')
+                    : t('profile.notifTeacher'))}
               </div>
             </div>
             <div className="col-md-6">
@@ -522,27 +570,29 @@ export default function ProfileForm({ initialUser, title = 'Profile' }) {
                   checked={messageSoundOn(preferences)}
                   onChange={(event) => toggleSound(event.target.checked)}
                 />
-                <label className="form-check-label" htmlFor="profile-notify-sound">Sound for new messages</label>
+                <label className="form-check-label" htmlFor="profile-notify-sound">{t('profile.sound')}</label>
               </div>
-              <div className="small text-secondary mt-1">Plays unless that chat is already open in front of you.</div>
+              <div className="small text-secondary mt-1">{t('profile.soundHelp')}</div>
             </div>
-            {isStudent && (
+            </>)}
             <div className="col-md-6">
-              <label className="flow-label" htmlFor="profile-language">Interface language</label>
+              <label className="flow-label" htmlFor="profile-language">{t('profile.language')}</label>
               <select
                 id="profile-language"
                 className="form-select"
-                value={preferences.language ?? 'en'}
-                onChange={(event) => savePreferences({ language: event.target.value }, 'Language saved.')}
+                value={locale}
+                onChange={(event) => {
+                  // Switches the interface at once and keeps the choice in the profile.
+                  applyPreferences({ language: event.target.value });
+                  setLocale(event.target.value);
+                }}
               >
-                {LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                {LOCALES.map((code) => <option key={code} value={code}>{LOCALE_NAMES[code]}</option>)}
               </select>
-              <div className="small text-secondary mt-1">The interface is in English for now; your choice is saved for when other languages arrive.</div>
+              <div className="small text-secondary mt-1">{t('profile.languageHelp')}</div>
             </div>
-            )}
           </div>
         </div>
-      )}
     </div>
   );
 }

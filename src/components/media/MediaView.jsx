@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
 
 export function MediaCredit({ credit, compact = false }) {
+  const { t } = useI18n();
   if (!credit || (!credit.author && !credit.license && !credit.sourceUrl)) return null;
   const author = credit.author
     ? credit.authorUrl
@@ -16,13 +18,13 @@ export function MediaCredit({ credit, compact = false }) {
     : null;
   return (
     <span className={`flow-media-credit ${compact ? 'compact' : ''}`}>
-      {author && <>{credit.provider === 'youtube' ? 'Channel: ' : 'By '}{author}</>}
+      {author && <>{credit.provider === 'youtube' ? t('media.channel') : t('media.by')}{author}</>}
       {author && license && ' · '}
       {license}
       {credit.sourceUrl && (
         <>
           {(author || license) && ' · '}
-          <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
+          <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer">{t('media.sourceLink')}</a>
         </>
       )}
     </span>
@@ -30,16 +32,18 @@ export function MediaCredit({ credit, compact = false }) {
 }
 
 function Unavailable({ type }) {
+  const { t } = useI18n();
   return (
     <div className="flow-media-unavailable">
       <i className={`fa-solid ${type === 'video' ? 'fa-video-slash' : 'fa-image'}`} aria-hidden="true"></i>
-      <span>This {type === 'video' ? 'video' : 'image'} is not available.</span>
+      <span>{t(type === 'video' ? 'media.videoUnavailable' : 'media.imageUnavailable')}</span>
     </div>
   );
 }
 
 /** Shows one media block from a material: image, uploaded video or YouTube video. */
 export function MediaView({ item }) {
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   if (!item) return null;
 
@@ -49,7 +53,7 @@ export function MediaView({ item }) {
       <div className="flow-media-embed">
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${item.youtubeId}?rel=0`}
-          title={item.title || 'YouTube video'}
+          title={item.title || t('media.youtubeVideo')}
           loading="lazy"
           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"

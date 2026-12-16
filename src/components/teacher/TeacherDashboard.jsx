@@ -6,14 +6,15 @@ import { EmptyState } from '@/components/student/StudentUi';
 import { apiRequest } from '@/lib/client-api';
 import { lessonTypeLabel } from '@/lib/class-utils';
 import { planLabel } from '@/lib/plan';
+import { useI18n } from '@/components/I18nProvider';
 import {
   LESSON_STATUSES,
-  WEEKDAYS,
   addDays,
   dateKeyInTimeZone,
   effectiveTimeZone,
   lessonsOnDay,
   statusLabel,
+  typeLabel,
   weekdayIndexOf,
 } from '@/lib/schedule';
 
@@ -23,15 +24,16 @@ function memberNames(classItem) {
     .filter(Boolean);
 }
 
-function participantsLabel(classItem) {
+function participantsLabel(classItem, t) {
   const names = memberNames(classItem);
-  if (names.length === 0) return 'No students yet';
+  if (names.length === 0) return t('tch.noStudentsYet');
   if (names.length <= 2) return names.join(', ');
-  return `${names.length} students`;
+  return t('tch.studentCount', { count: names.length });
 }
 
 /** Teacher home: today's lessons from the saved schedule, the next lesson and class totals. */
 export default function TeacherDashboard({ user }) {
+  const { t } = useI18n();
   const timeZone = useMemo(() => effectiveTimeZone(user), [user]);
   const [schedule, setSchedule] = useState(null);
   const [classes, setClasses] = useState([]);
@@ -48,7 +50,7 @@ export default function TeacherDashboard({ user }) {
           setClasses(classResult.value);
         }
         if (scheduleResult.status === 'rejected' && classResult.status === 'rejected') {
-          setError('Could not load your dashboard. Please refresh the page.');
+          setError(t('tch.dashLoadFailed'));
         }
         setLoading(false);
       },
@@ -93,14 +95,14 @@ export default function TeacherDashboard({ user }) {
   const nextLabel = nextLesson
     ? nextLesson.offset === 0
       ? nextLesson.time
-      : `${WEEKDAYS[weekdayIndexOf(nextLesson.dateKey)].short} ${nextLesson.time}`
+      : `${t(`weekday.short.${weekdayIndexOf(nextLesson.dateKey)}`)} ${nextLesson.time}`
     : '—';
 
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h1 className="h3 mb-0">Dashboard</h1>
-        <span className="flow-badge-soft">{planLabel(user)}</span>
+        <h1 className="h3 mb-0">{t('nav.dashboard')}</h1>
+        <span className="flow-badge-soft">{planLabel(user, t)}</span>
       </div>
 
       {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -108,13 +110,13 @@ export default function TeacherDashboard({ user }) {
       <div className="row g-3 mb-4">
         <div className="col-md-4">
           <div className="flow-card p-3">
-            <div className="text-secondary small">Lessons today</div>
+            <div className="text-secondary small">{t('tch.lessonsToday')}</div>
             <div className="flow-kpi mt-2">{loading ? '…' : activeToday.length}</div>
           </div>
         </div>
         <div className="col-md-4">
           <div className="flow-card p-3">
-            <div className="text-secondary small">Next lesson</div>
+            <div className="text-secondary small">{t('tch.nextLesson')}</div>
             <div className="flow-kpi mt-2">{loading ? '…' : nextLabel}</div>
             {!loading && nextLesson && (
               <div className="small text-secondary text-truncate">{nextLesson.className}</div>
@@ -123,11 +125,11 @@ export default function TeacherDashboard({ user }) {
         </div>
         <div className="col-md-4">
           <div className="flow-card p-3">
-            <div className="text-secondary small">Students in classes</div>
+            <div className="text-secondary small">{t('tch.studentsInClasses')}</div>
             <div className="flow-kpi mt-2">{loading ? '…' : studentCount}</div>
             {!loading && (
               <div className="small text-secondary">
-                {classes.length} {classes.length === 1 ? 'class' : 'classes'}
+                {t('st.classCount', { count: classes.length })}
               </div>
             )}
           </div>
@@ -136,41 +138,41 @@ export default function TeacherDashboard({ user }) {
 
       <div className="flow-card p-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h2 className="h5 mb-0">Today</h2>
+          <h2 className="h5 mb-0">{t('common.today')}</h2>
           <Link href="/teacher/schedule" className="btn btn-sm btn-outline-secondary">
             <i className="fa-regular fa-calendar me-1" aria-hidden="true"></i>
-            Schedule
+            {t('nav.schedule')}
           </Link>
         </div>
 
         {loading ? (
-          <div className="text-secondary py-3">Loading…</div>
+          <div className="text-secondary py-3">{t('common.loading')}</div>
         ) : classes.length === 0 ? (
           <EmptyState
             icon="fa-users"
-            title="Start with your first class"
-            action={<Link href="/teacher/create-class" className="btn btn-primary btn-sm">Create class</Link>}
+            title={t('tch.firstClassTitle')}
+            action={<Link href="/teacher/create-class" className="btn btn-primary btn-sm">{t('tch.createClass')}</Link>}
           >
-            Create a class and add students, then plan lessons in the schedule. Today&apos;s lessons will show up here.
+            {t('tch.firstClassText')}
           </EmptyState>
         ) : today.length === 0 ? (
           <EmptyState
             icon="fa-calendar-check"
-            title="No lessons today"
-            action={<Link href="/teacher/schedule" className="btn btn-primary btn-sm">Plan a lesson</Link>}
+            title={t('tch.noLessonsToday')}
+            action={<Link href="/teacher/schedule" className="btn btn-primary btn-sm">{t('tch.planLesson')}</Link>}
           >
-            Lessons you schedule for today will be listed here.
+            {t('tch.noLessonsTodayText')}
           </EmptyState>
         ) : (
           <div className="table-responsive">
             <table className="table align-middle mb-0 flow-table-even">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Class</th>
-                  <th>Type</th>
-                  <th>Participants</th>
-                  <th>Status</th>
+                  <th>{t('common.time')}</th>
+                  <th>{t('st.class')}</th>
+                  <th>{t('st.type')}</th>
+                  <th>{t('tch.participants')}</th>
+                  <th>{t('common.status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,11 +182,11 @@ export default function TeacherDashboard({ user }) {
                     <tr key={lesson.key}>
                       <td>
                         {lesson.time}
-                        <div className="small text-secondary">{lesson.durationMin} min</div>
+                        <div className="small text-secondary">{t('common.minutes', { n: lesson.durationMin })}</div>
                       </td>
                       <td>{classItem?.name ?? lesson.className}</td>
-                      <td>{classItem ? lessonTypeLabel(classItem) : lesson.typeLabel}</td>
-                      <td>{classItem ? participantsLabel(classItem) : '—'}</td>
+                      <td>{classItem ? lessonTypeLabel(classItem, t) : typeLabel(lesson.type, t)}</td>
+                      <td>{classItem ? participantsLabel(classItem, t) : '—'}</td>
                       <td>
                         <span
                           className={`badge rounded-pill ${
@@ -195,7 +197,7 @@ export default function TeacherDashboard({ user }) {
                                 : 'bg-info text-dark'
                           }`}
                         >
-                          {statusLabel(lesson.status)}
+                          {statusLabel(lesson.status, t)}
                         </span>
                       </td>
                     </tr>

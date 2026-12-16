@@ -17,8 +17,10 @@ import { lessonTypeLabel } from '@/lib/class-utils';
 import { listClassMaterials } from '@/lib/materials';
 import TeacherAssignmentsPanel from '@/components/teacher/TeacherAssignmentsPanel';
 import { EmptyState } from '@/components/student/StudentUi';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function TeacherClassesView({ initialClassId }) {
+  const { t } = useI18n();
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -56,7 +58,7 @@ export default function TeacherClassesView({ initialClassId }) {
       } else {
         setClasses([]);
         setSelectedId(null);
-        setError('Could not load classes. Please refresh the page.');
+        setError(t('tch.classesLoadFailed'));
       }
       setLoading(false);
     }
@@ -237,26 +239,26 @@ export default function TeacherClassesView({ initialClassId }) {
           items={classes}
           selectedId={selectedId}
           onSelect={selectClass}
-          searchPlaceholder="Search classes"
-          emptyText={loading ? 'Loading…' : 'No classes yet.'}
+          searchPlaceholder={t('tch.searchClasses')}
+          emptyText={loading ? t('common.loading') : t('tch.noClassesYet')}
         />
 
         <div className="col-md-8 d-flex flex-column flow-split-detail">
           {!selected ? (
             <div className="p-4 flex-grow-1 d-flex align-items-center justify-content-center">
               {loading ? (
-                <span className="text-secondary">Loading…</span>
+                <span className="text-secondary">{t('common.loading')}</span>
               ) : classes.length === 0 ? (
                 <EmptyState
                   icon="fa-users"
-                  title="No classes yet"
-                  action={<Link href="/teacher/create-class" className="btn btn-primary btn-sm">Create class</Link>}
+                  title={t('tch.noClassesTitle')}
+                  action={<Link href="/teacher/create-class" className="btn btn-primary btn-sm">{t('tch.createClass')}</Link>}
                 >
-                  Create a private or group class, add students and start teaching.
+                  {t('tch.noClassesText')}
                 </EmptyState>
               ) : (
-                <EmptyState icon="fa-hand-pointer" title="Select a class">
-                  Choose a class on the left to see participants, messages and assignments.
+                <EmptyState icon="fa-hand-pointer" title={t('tch.selectClass')}>
+                  {t('tch.selectClassText')}
                 </EmptyState>
               )}
             </div>
@@ -264,7 +266,7 @@ export default function TeacherClassesView({ initialClassId }) {
             <>
               <div className="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div className="d-flex align-items-center gap-3 flow-min-0">
-                  <button type="button" className="btn btn-sm btn-outline-secondary d-md-none flow-split-back" onClick={() => setSelectedId(null)} aria-label="Back to classes">
+                  <button type="button" className="btn btn-sm btn-outline-secondary d-md-none flow-split-back" onClick={() => setSelectedId(null)} aria-label={t('tch.backToClasses')}>
                     <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
                   </button>
                   {selected.image && (
@@ -277,7 +279,7 @@ export default function TeacherClassesView({ initialClassId }) {
                   <div>
                     <div className="fw-semibold">{selected.name ?? selected.title}</div>
                     <div className="small text-secondary">
-                      {[lessonTypeLabel(selected), selected.meta].filter(Boolean).join(' · ')}
+                      {[lessonTypeLabel(selected, t), selected.meta].filter(Boolean).join(' · ')}
                     </div>
                   </div>
                 </div>
@@ -291,21 +293,21 @@ export default function TeacherClassesView({ initialClassId }) {
                   className={`btn btn-sm ${tab === 'participants' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setTab('participants')}
                 >
-                  Participants
+                  {t('tch.participants')}
                 </button>
                 <button
                   type="button"
                   className={`btn btn-sm ${tab === 'chat' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setTab('chat')}
                 >
-                  Messages
+                  {t('nav.messages')}
                 </button>
                 <button
                   type="button"
                   className={`btn btn-sm ${tab === 'assignments' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setTab('assignments')}
                 >
-                  Assignments
+                  {t('nav.assignments')}
                 </button>
                 <div className="ms-auto d-flex gap-2">
                   {tab === 'chat' && <ChatOptionsMenu chat={chat} />}
@@ -315,7 +317,7 @@ export default function TeacherClassesView({ initialClassId }) {
                     onClick={() => setShowMaterials(true)}
                   >
                     <i className="fa-solid fa-folder-open me-1" aria-hidden="true"></i>
-                    Materials
+                    {t('nav.materials')}
                     {materialCount > 0 && (
                       <span className="flow-count-badge ms-1">{materialCount}</span>
                     )}
@@ -326,7 +328,7 @@ export default function TeacherClassesView({ initialClassId }) {
                     onClick={() => setShowEdit(true)}
                   >
                     <i className="fa-solid fa-pen me-1" aria-hidden="true"></i>
-                    Edit
+                    {t('common.edit')}
                   </button>
                 </div>
               </div>
@@ -344,7 +346,7 @@ export default function TeacherClassesView({ initialClassId }) {
                   draft={draft}
                   onDraftChange={setDraft}
                   onSend={sendMessage}
-                  placeholder="Write to the class"
+                  placeholder={t('tch.writeToClass')}
                   onSendVoice={sendVoice}
                   chat={chat}
                 />
@@ -363,7 +365,7 @@ export default function TeacherClassesView({ initialClassId }) {
       )}
 
       {showEdit && selected && (
-        <ModalShell title="Edit class" onClose={() => setShowEdit(false)} wide>
+        <ModalShell title={t('tch.editClass')} onClose={() => setShowEdit(false)} wide>
           <ClassForm
             mode="edit"
             initial={selected}

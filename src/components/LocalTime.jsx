@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function LocalTime() {
+  const { t } = useI18n();
   const [local, setLocal] = useState(null);
 
   useEffect(() => {
@@ -35,14 +37,14 @@ export default function LocalTime() {
   }, []);
 
   if (!local) {
-    return <span className="text-secondary small">Local time · loading…</span>;
+    return <span className="text-secondary small">{t('time.local')} · {t('common.loading')}</span>;
   }
 
   const city = local.zone.split('/').pop().replace(/_/g, ' ');
 
   return (
     <span className="text-secondary small" title={local.zone}>
-      Local time · {city} ({local.offset}), {local.time}
+      {t('time.local')} · {city} ({local.offset}), {local.time}
     </span>
   );
 }

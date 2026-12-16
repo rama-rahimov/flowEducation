@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { acquireChatSocket, isConversationOpen, releaseChatSocket } from '@/lib/chat-socket';
-import { claimChime, messageSoundOn, playChime } from '@/lib/chime';
+import { claimChime, messageSoundOn, playChime, unlockChimeOnGesture } from '@/lib/chime';
+import { registerNotificationWorker, showNotification } from '@/lib/notify';
 import { apiRequest } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 const TITLE_COUNT = /^\(\d+\+?\) /;
 
@@ -18,6 +20,9 @@ const TITLE_COUNT = /^\(\d+\+?\) /;
  * the same rule when the user turned them on.
  */
 export default function useMenuAlerts(user) {
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const role = Number(user?.role);
   const enabled = role === 1 || role === 2;
   const isStudent = role === 1;
@@ -57,6 +62,8 @@ export default function useMenuAlerts(user) {
 
   useEffect(() => {
     if (!enabled) return undefined;
+    unlockChimeOnGesture();
+    registerNotificationWorker();
     const socket = acquireChatSocket();
     if (!socket) return undefined;
 
@@ -70,20 +77,14 @@ export default function useMenuAlerts(user) {
       if (watching) return;
       const prefs = prefsRef.current ?? {};
       if (messageSoundOn(prefs) && claimChime(message.id)) playChime();
-      if (prefs.notifications?.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        const text = message.body || (message.attachments?.length ? 'Sent an attachment' : 'New message');
-        try {
-          const notice = new Notification(message.senderName || 'New message', {
-            body: text.slice(0, 140),
-            tag: `flowedu-${payload.conversationId}`,
-          });
-          notice.onclick = () => {
-            window.focus();
-            window.location.href = '/messages';
-          };
-        } catch {
-          // Some browsers allow notifications only from a service worker.
-        }
+      if (prefs.notifications?.browser) {
+        const tr = tRef.current;
+        const text = message.body || (message.attachments?.length ? tr('notif.attachment') : tr('notif.newMessage'));
+        showNotification(message.senderName || tr('notif.newMessage'), {
+          body: text.slice(0, 140),
+          tag: `flowedu-${payload.conversationId}`,
+          url: `/messages?c=${payload.conversationId}`,
+        });
       }
     }
 

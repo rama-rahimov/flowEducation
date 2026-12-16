@@ -5,9 +5,11 @@ import MessageThread from '@/components/MessageThread';
 import ChatOptionsMenu from '@/components/ChatOptionsMenu';
 import useChatSync from '@/components/useChatSync';
 import { apiRequest } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 /** The group chat of a class, on the existing chat components. */
 export default function ClassChatPanel({ conversationId, title }) {
+  const { t } = useI18n();
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -53,7 +55,7 @@ export default function ClassChatPanel({ conversationId, title }) {
   return (
     <div className="d-flex flex-column flow-st-chat">
       <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
-        <div className="small text-secondary">Class chat · everyone in {title} and the teacher</div>
+        <div className="small text-secondary">{t('st.classChatHint', { title })}</div>
         <ChatOptionsMenu chat={chat} />
       </div>
       {error && <div className="alert alert-danger py-2 small m-3 mb-0">{error}</div>}
@@ -62,8 +64,8 @@ export default function ClassChatPanel({ conversationId, title }) {
         draft={draft}
         onDraftChange={setDraft}
         onSend={sendMessage}
-        placeholder={`Message ${title}`}
-        emptyLabel="No messages in this class yet. Say hello!"
+        placeholder={t('st.messageTo', { title })}
+        emptyLabel={t('st.classChatEmpty')}
         onSendVoice={sendVoice}
         chat={chat}
       />

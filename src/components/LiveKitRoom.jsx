@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent } from 'livekit-client';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function LiveKitRoom({ url, token, enabled }) {
+  const { t } = useI18n();
   const roomRef = useRef(null);
   const [status, setStatus] = useState('idle');
   const [participants, setParticipants] = useState([]);
@@ -54,12 +56,12 @@ export default function LiveKitRoom({ url, token, enabled }) {
         <strong>LiveKit {status}</strong>
         <div className="mt-1">
           {participants.length
-            ? `In room: ${participants.map((item) => item.identity).join(', ')}`
-            : 'Waiting for participants to join.'}
+            ? t('call.inRoom', { names: participants.map((item) => item.identity).join(', ') })
+            : t('call.waiting')}
         </div>
       </div>
       <button type="button" className="btn btn-sm btn-outline-primary" onClick={toggleMic}>
-        {micOn ? 'Mute' : 'Enable microphone'}
+        {micOn ? t('call.mute') : t('call.enableMic')}
       </button>
     </div>
   );

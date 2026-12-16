@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import ConversationList from '@/components/ConversationList';
+import Avatar from '@/components/Avatar';
 import MessageThread from '@/components/MessageThread';
 import useChatSync from '@/components/useChatSync';
 import ChatOptionsMenu from '@/components/ChatOptionsMenu';
 import { EmptyState } from '@/components/student/StudentUi';
+import { useI18n } from '@/components/I18nProvider';
 import { apiRequest } from '@/lib/client-api';
 import { acquireChatSocket, releaseChatSocket } from '@/lib/chat-socket';
 
@@ -30,6 +32,7 @@ function fileToAttachment(file) {
  * A `?c=<conversationId>` link opens that chat first.
  */
 export default function ChatView() {
+  const { t } = useI18n();
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -56,7 +59,7 @@ export default function ChatView() {
       .catch(() => {
         setConversations([]);
         setSelectedId(null);
-        setError('Could not load conversations. Please refresh the page.');
+        setError(t('chat.loadFailed'));
       })
       .finally(() => setLoading(false));
   }, []);
@@ -104,6 +107,7 @@ export default function ChatView() {
   }, [selectedId]);
 
   const selected = conversations.find((item) => item.id === selectedId);
+  const selectedMember = typeof selected?.members?.[0] === 'object' ? selected.members[0] : null;
 
   function selectConversation(id) {
     setSelectedId(id);
@@ -154,28 +158,33 @@ export default function ChatView() {
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <div className="flow-card">
         <div className={`row g-0 flow-split ${mobileThreadOpen ? 'is-detail-open' : ''}`} style={{ minHeight: '520px' }}>
-          <ConversationList items={conversations} selectedId={selectedId} onSelect={selectConversation} searchPlaceholder="Search messages" emptyText={loading ? 'Loading…' : 'No conversations yet.'} />
+          <ConversationList items={conversations} selectedId={selectedId} onSelect={selectConversation} searchPlaceholder={t('chat.search')} emptyText={loading ? t('chat.loading') : t('chat.none')} />
           <div className="col-md-8 d-flex flex-column flow-split-detail">
             {!selected ? (
               <div className="p-4 flex-grow-1 d-flex align-items-center justify-content-center">
                 {loading ? (
-                  <span className="text-secondary">Loading…</span>
+                  <span className="text-secondary">{t('chat.loading')}</span>
                 ) : (
-                  <EmptyState icon="fa-comments" title={conversations.length ? 'Select a conversation' : 'No conversations yet'}>
+                  <EmptyState icon="fa-comments" title={conversations.length ? t('chat.select') : t('chat.noneTitle')}>
                     {conversations.length
-                      ? 'Choose a conversation on the left to read and reply.'
-                      : 'Private chats between teachers and students will appear here. Class chats are inside each class.'}
+                      ? t('chat.selectHint')
+                      : t('chat.noneHint')}
                   </EmptyState>
                 )}
               </div>
             ) : (
             <>
             <div className="p-3 border-bottom d-flex align-items-center gap-3">
-              <button type="button" className="btn btn-sm btn-outline-secondary d-md-none flow-split-back" onClick={() => setMobileThreadOpen(false)} aria-label="Back to conversations">
+              <button type="button" className="btn btn-sm btn-outline-secondary d-md-none flow-split-back" onClick={() => setMobileThreadOpen(false)} aria-label={t('chat.back')}>
                 <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
               </button>
+              {selectedMember && (
+                <span className="flow-conversation-avatar flow-chat-header-avatar">
+                  <Avatar userId={selectedMember.id} name={selectedMember.name} photo={selectedMember.avatarUrl} />
+                </span>
+              )}
               <div className="flow-min-0">
-                <h2 className="h6 mb-0 text-truncate">{selected?.title ?? 'Messages'}</h2>
+                <h2 className="h6 mb-0 text-truncate">{selected?.title ?? t('nav.messages')}</h2>
                 {selected?.subtitle && <div className="text-secondary small text-truncate">{selected.subtitle}</div>}
               </div>
               <div className="ms-auto">
@@ -187,7 +196,7 @@ export default function ChatView() {
               draft={draft}
               onDraftChange={setDraft}
               onSend={sendMessage}
-              placeholder="Write a message"
+              placeholder={t('chat.write')}
               pendingAttachments={pendingAttachments}
               onAttachFiles={handleAttachFiles}
               onRemoveAttachment={(id) => setPendingAttachments((c) => c.filter((a) => a.id !== id))}

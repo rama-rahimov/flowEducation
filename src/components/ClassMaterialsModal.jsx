@@ -11,8 +11,10 @@ import {
   listCatalog,
   listClassMaterials,
   listMaterials,
+  materialTypeLabel,
   saveClassMaterials,
 } from '@/lib/materials';
+import { useI18n } from '@/components/I18nProvider';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,10 +52,10 @@ function resolveMaterial(id, boards = [], mine = [], catalog = []) {
   };
 }
 
-function sourceLabel(source) {
-  if (source === 'own') return 'My material';
-  if (source === 'catalog') return 'Catalog';
-  return 'Board';
+function sourceLabel(source, t) {
+  if (source === 'own') return t('mat.source.own');
+  if (source === 'catalog') return t('nav.catalog');
+  return t('mat.type.board');
 }
 
 function fileToDataUrl(file) {
@@ -75,6 +77,7 @@ function readArray(key, fallback) {
 }
 
 export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
+  const { t } = useI18n();
   const storageKey = `flowedu_class_materials_${classItem?.id}`;
   // Real classes keep their materials in the database (students see them);
   // demo classes still use this browser's storage.
@@ -124,7 +127,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
         if (cancelled) return;
         setSelected(stored.map((item) => ({ ...item, image: item.image || DEFAULT_COVER })));
       } catch (loadFailure) {
-        if (!cancelled) setLoadError(loadFailure.message || 'Materials could not be loaded.');
+        if (!cancelled) setLoadError(loadFailure.message || t('mat.loadFailed'));
       }
     })();
     return () => { cancelled = true; };
@@ -142,27 +145,27 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
       setSelected(previous);
       onSaved?.(previous);
       setNotice('');
-      setError(saveError.message || 'The materials could not be saved.');
-      setLoadError(saveError.message || 'The materials could not be saved.');
+      setError(saveError.message || t('mat.saveFailed'));
+      setLoadError(saveError.message || t('mat.saveFailed'));
     });
   }
 
   function addSelected(material) {
     if (selected.some((item) => item.id === material.id)) {
-      setNotice('This material is already added.');
+      setNotice(t('mat.alreadyAdded'));
       setView('selected');
       return;
     }
 
     persist([...selected, material]);
-    setNotice('Material added.');
+    setNotice(t('mat.added'));
     setError('');
     setView('selected');
   }
 
   function removeSelected(id) {
     persist(selected.filter((item) => item.id !== id));
-    setNotice('Material removed.');
+    setNotice(t('mat.removed'));
   }
 
   /** Catalog materials are added to My materials first (an own copy), then to the class. */
@@ -179,9 +182,9 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
       const copy = await copyCatalogMaterial(item.id);
       setMyMaterials((current) => [...current, copy]);
       addSelected(copy);
-      setNotice('Material added to this class and to My materials.');
+      setNotice(t('mat.addedBoth'));
     } catch (copyError) {
-      setError(copyError.message || 'Could not add the material.');
+      setError(copyError.message || t('mat.addFailed'));
     } finally {
       setBusy(false);
     }
@@ -197,7 +200,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
 
     const title = form.title.trim();
     if (!title) {
-      setError('Enter a material name.');
+      setError(t('mat.enterName'));
       return;
     }
 
@@ -208,20 +211,20 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
     if (form.type === 'Text') {
       content = form.text.trim();
       if (!content) {
-        setError('Enter the text of the material.');
+        setError(t('mat.enterText'));
         setBusy(false);
         return;
       }
     } else if (form.type === 'Link') {
       content = form.url.trim();
       if (!content) {
-        setError('Enter a link.');
+        setError(t('mat.enterLink'));
         setBusy(false);
         return;
       }
     } else if (form.type === 'File') {
       if (!file) {
-        setError('Choose a file.');
+        setError(t('mat.chooseFile'));
         setBusy(false);
         return;
       }
@@ -239,9 +242,9 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
       setForm(EMPTY_MATERIAL);
       setFile(null);
       addSelected(material);
-      setNotice('Material created and added.');
+      setNotice(t('mat.createdAdded'));
     } catch (createError) {
-      setError(createError.message || 'The material could not be saved.');
+      setError(createError.message || t('mat.saveOneFailed'));
     } finally {
       setBusy(false);
     }
@@ -252,7 +255,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
       <div className="p-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div className="text-secondary small">
-            Materials selected for {classItem?.name ?? classItem?.title ?? 'this class'}.
+            {t('mat.selectedFor', { name: classItem?.name ?? classItem?.title ?? t('mat.thisClass') })}
           </div>
           <button
             type="button"
@@ -264,7 +267,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
             }}
           >
             <i className="fa-solid fa-plus me-1" aria-hidden="true"></i>
-            Add material
+            {t('mat.addMaterial')}
           </button>
         </div>
 
@@ -273,7 +276,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
         {selected.length === 0 ? (
           <div className="flow-empty-materials">
             <i className="fa-solid fa-folder-open fa-2x mb-3" aria-hidden="true"></i>
-            <div>No materials selected for this class yet.</div>
+            <div>{t('mat.noneSelected')}</div>
           </div>
         ) : (
           <div className="d-flex flex-column gap-2">
@@ -283,14 +286,14 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
                 <div className="flex-grow-1">
                   <div className="fw-semibold">{item.title}</div>
                   <div className="text-secondary small">
-                    {item.type} · {sourceLabel(item.source)}
+                    {materialTypeLabel(item.type, t)} · {sourceLabel(item.source, t)}
                   </div>
                 </div>
                 <button
                   type="button"
                   className="flow-material-remove"
-                  title={`Remove ${item.title}`}
-                  aria-label={`Remove ${item.title}`}
+                  title={t('mat.removeItem', { title: item.title })}
+                  aria-label={t('mat.removeItem', { title: item.title })}
                   onClick={() => removeSelected(item.id)}
                 >
                   <i className="fa-solid fa-trash" aria-hidden="true"></i>
@@ -302,7 +305,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
 
         <div className="d-flex justify-content-end mt-4">
           <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       </div>
@@ -318,7 +321,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
           onClick={() => setView('selected')}
         >
           <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-          Back to materials
+          {t('mat.backToMaterials')}
         </button>
 
         <div className="row g-3">
@@ -334,9 +337,9 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
               <span className="flow-material-choice-icon">
                 <i className="fa-solid fa-store" aria-hidden="true"></i>
               </span>
-              <span className="fw-semibold h6 mb-1">Catalog</span>
+              <span className="fw-semibold h6 mb-1">{t('nav.catalog')}</span>
               <span className="text-secondary small">
-                Ready-made materials from the FlowEducation catalog.
+                {t('mat.catalogHint')}
               </span>
             </button>
           </div>
@@ -353,9 +356,9 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
               <span className="flow-material-choice-icon">
                 <i className="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               </span>
-              <span className="fw-semibold h6 mb-1">Create my material</span>
+              <span className="fw-semibold h6 mb-1">{t('mat.createMine')}</span>
               <span className="text-secondary small">
-                Add your own text, file or link for this lesson.
+                {t('mat.createMineHint')}
               </span>
             </button>
           </div>
@@ -373,11 +376,11 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
           onClick={() => setView('add')}
         >
           <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-          Back
+          {t('common.back')}
         </button>
 
         <div className="text-secondary small mb-3">
-          Ready-made materials from the FlowEducation catalog. Adding one also puts a copy into My materials.
+          {t('mat.catalogCopyHint')}
         </div>
         {notice && <div className="alert alert-success py-2 small">{notice}</div>}
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -385,7 +388,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
         {catalog.length === 0 ? (
           <div className="flow-empty-materials">
             <i className="fa-solid fa-store fa-2x mb-3" aria-hidden="true"></i>
-            <div>The catalog is empty for now.</div>
+            <div>{t('mat.catalogEmpty')}</div>
           </div>
         ) : (
           <div className="d-flex flex-column gap-2">
@@ -394,7 +397,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
                 <img src={item.image || DEFAULT_COVER} alt="" />
                 <div className="flex-grow-1">
                   <div className="fw-semibold">{item.title}</div>
-                  <div className="text-secondary small">{item.type}{item.level ? ` · ${item.level}` : ''}</div>
+                  <div className="text-secondary small">{materialTypeLabel(item.type, t)}{item.level ? ` · ${item.level}` : ''}</div>
                 </div>
                 <button
                   type="button"
@@ -402,7 +405,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
                   disabled={busy}
                   onClick={() => addCatalog(item)}
                 >
-                  Add
+                  {t('common.add')}
                 </button>
               </div>
             ))}
@@ -421,21 +424,21 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
           onClick={() => setView('add')}
         >
           <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-          Back
+          {t('common.back')}
         </button>
 
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
         {(boards.length > 0 || myMaterials.length > 0) && (
           <div className="mb-4">
-            <div className="flow-label">Your materials</div>
+            <div className="flow-label">{t('mat.yours')}</div>
             <div className="d-flex flex-column gap-2">
               {boards.map((board) => (
                 <div className="flow-selected-material" key={board.id}>
                   <img src={board.image || DEFAULT_COVER} alt="" />
                   <div className="flex-grow-1">
                     <div className="fw-semibold">{board.title}</div>
-                    <div className="text-secondary small">Board</div>
+                    <div className="text-secondary small">{t('mat.type.board')}</div>
                   </div>
                   <button
                     type="button"
@@ -450,7 +453,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
                       })
                     }
                   >
-                    Add
+                    {t('common.add')}
                   </button>
                 </div>
               ))}
@@ -459,65 +462,65 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
                   <img src={item.image || DEFAULT_COVER} alt="" />
                   <div className="flex-grow-1">
                     <div className="fw-semibold">{item.title}</div>
-                    <div className="text-secondary small">{item.type}</div>
+                    <div className="text-secondary small">{materialTypeLabel(item.type, t)}</div>
                   </div>
                   <button
                     type="button"
                     className="btn btn-sm btn-outline-primary"
                     onClick={() => addSelected(item)}
                   >
-                    Add
+                    {t('common.add')}
                   </button>
                 </div>
               ))}
             </div>
-            <div className="flow-divider-text mt-3 mb-2">or create new</div>
+            <div className="flow-divider-text mt-3 mb-2">{t('mat.orCreate')}</div>
           </div>
         )}
 
         <div className="row g-3">
           <div className="col-sm-6">
-            <label className="flow-label" htmlFor="material-title">Material name</label>
+            <label className="flow-label" htmlFor="material-title">{t('mat.name')}</label>
             <input
               id="material-title"
               className="form-control"
               value={form.title}
               onChange={(event) => updateForm('title', event.target.value)}
-              placeholder="Your material name"
+              placeholder={t('mat.namePh')}
             />
           </div>
           <div className="col-sm-6">
-            <label className="flow-label" htmlFor="material-type">Type</label>
+            <label className="flow-label" htmlFor="material-type">{t('st.type')}</label>
             <select
               id="material-type"
               className="form-select"
               value={form.type}
               onChange={(event) => updateForm('type', event.target.value)}
             >
-              <option>Text</option>
-              <option>File</option>
-              <option>Link</option>
+              <option value="Text">{t('mat.type.text')}</option>
+              <option value="File">{t('mat.type.file')}</option>
+              <option value="Link">{t('mat.type.link')}</option>
             </select>
           </div>
         </div>
 
         {form.type === 'Text' && (
           <div className="mt-3">
-            <label className="flow-label" htmlFor="material-text">Text</label>
+            <label className="flow-label" htmlFor="material-text">{t('mat.type.text')}</label>
             <textarea
               id="material-text"
               className="form-control"
               rows={4}
               value={form.text}
               onChange={(event) => updateForm('text', event.target.value)}
-              placeholder="Paste the material text"
+              placeholder={t('mat.textPh')}
             />
           </div>
         )}
 
         {form.type === 'Link' && (
           <div className="mt-3">
-            <label className="flow-label" htmlFor="material-url">Link</label>
+            <label className="flow-label" htmlFor="material-url">{t('mat.type.link')}</label>
             <input
               id="material-url"
               type="url"
@@ -531,7 +534,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
 
         {form.type === 'File' && (
           <div className="mt-3">
-            <label className="flow-label" htmlFor="material-file">File</label>
+            <label className="flow-label" htmlFor="material-file">{t('mat.type.file')}</label>
             <input
               id="material-file"
               type="file"
@@ -546,11 +549,11 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
 
         <div className="d-flex justify-content-end gap-2 mt-4">
           <button type="button" className="btn btn-outline-secondary" onClick={() => setView('add')}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
             <i className="fa-solid fa-check me-1" aria-hidden="true"></i>
-            {busy ? 'Saving' : 'Create and add'}
+            {busy ? t('profile.saving') : t('mat.createAdd')}
           </button>
         </div>
       </form>
@@ -558,7 +561,7 @@ export default function ClassMaterialsModal({ classItem, onClose, onSaved }) {
   }
 
   return (
-    <ModalShell title="Lesson materials" onClose={onClose} wide>
+    <ModalShell title={t('mat.lessonMaterials')} onClose={onClose} wide>
       {loadError && <div className="alert alert-danger m-4 mb-0 py-2 small">{loadError}</div>}
       {view === 'selected' && renderSelected()}
       {view === 'add' && renderAddChoice()}

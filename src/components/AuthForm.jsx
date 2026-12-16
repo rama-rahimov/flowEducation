@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ROLE, homePathFor } from '@/lib/roles';
 import { rememberEmail, takeRememberedEmail } from '@/lib/prefill';
+import { browserTimeZone } from '@/lib/timezones';
+import { useI18n } from '@/components/I18nProvider';
 
 /** Sign-in form, or the teacher sign-up form (students are invited by their teacher). */
 export default function AuthForm({ mode, title }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -34,6 +37,8 @@ export default function AuthForm({ mode, title }) {
     if (isRegister) {
       payload.role = ROLE.TEACHER;
       payload.displayName = displayName || undefined;
+      // Lesson times start in the teacher's own time zone (changeable in the profile).
+      payload.timezone = browserTimeZone() || undefined;
     }
 
     try {
@@ -45,7 +50,7 @@ export default function AuthForm({ mode, title }) {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.message ?? 'Something went wrong');
+        setError(data.message ?? t('auth.genericError'));
         setErrorCode(data.code ?? '');
         setLoading(false);
         return;
@@ -54,14 +59,14 @@ export default function AuthForm({ mode, title }) {
       router.push(homePathFor(data.user.role));
       router.refresh();
     } catch {
-      setError('Could not reach the server');
+      setError(t('auth.noServer'));
       setLoading(false);
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="flow-card p-4 p-md-5">
-      <h1 className="h2 mb-4">{title ?? (isRegister ? 'Create a teacher account' : 'Sign in')}</h1>
+      <h1 className="h2 mb-4">{title ?? (isRegister ? t('auth.createTeacher') : t('auth.signIn'))}</h1>
 
       {error && (
         <div className="alert alert-danger" role="alert">
@@ -69,7 +74,7 @@ export default function AuthForm({ mode, title }) {
           {errorCode === 'ACCOUNT_NOT_ACTIVATED' && (
             <div className="mt-2">
               <Link href="/activate" className="alert-link" onClick={() => rememberEmail(email)}>
-                Send me a new activation link
+                {t('auth.newActivation')}
               </Link>
             </div>
           )}
@@ -79,19 +84,19 @@ export default function AuthForm({ mode, title }) {
       {isRegister && (
         <>
           <div className="mb-3">
-            <label className="form-label">Name</label>
+            <label className="form-label">{t('auth.name')}</label>
             <input
               className="form-control"
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              placeholder="Elena"
+              placeholder={t('auth.namePlaceholder')}
             />
           </div>
         </>
       )}
 
       <div className="mb-3">
-        <label className="form-label">Email</label>
+        <label className="form-label">{t('auth.email')}</label>
         <input
           type="email"
           className="form-control"
@@ -102,7 +107,7 @@ export default function AuthForm({ mode, title }) {
       </div>
 
       <div className="mb-3">
-        <label className="form-label">Password</label>
+        <label className="form-label">{t('auth.password')}</label>
         <input
           type="password"
           className="form-control"
@@ -115,12 +120,12 @@ export default function AuthForm({ mode, title }) {
 
       {!isRegister && (
         <div className="mb-4 text-end">
-          <Link href="/forgot-password" className="small">Forgot password?</Link>
+          <Link href="/forgot-password" className="small">{t('auth.forgot')}</Link>
         </div>
       )}
 
       <button className="btn btn-primary w-100" disabled={loading}>
-        {loading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
+        {loading ? t('auth.wait') : isRegister ? t('auth.createAccount') : t('auth.signIn')}
       </button>
     </form>
   );

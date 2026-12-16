@@ -3,19 +3,23 @@
 import { useState } from 'react';
 import Avatar from '@/components/Avatar';
 import { lessonTypeLabel } from '@/lib/class-utils';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function ConversationList({
   items,
   selectedId,
   onSelect,
-  searchPlaceholder = 'Search',
-  emptyText = 'Nothing here yet.',
+  searchPlaceholder,
+  emptyText,
 }) {
+  const { t } = useI18n();
+  searchPlaceholder = searchPlaceholder ?? t('chat.searchShort');
+  emptyText = emptyText ?? t('chat.none');
   const [query, setQuery] = useState('');
 
   const visible = items.filter((item) => {
     const title = item.title ?? item.name ?? '';
-    const subtitle = item.subtitle ?? [lessonTypeLabel(item), item.meta].filter(Boolean).join(' · ');
+    const subtitle = item.subtitle ?? [lessonTypeLabel(item, t), item.meta].filter(Boolean).join(' · ');
     return `${title} ${subtitle}`.toLowerCase().includes(query.toLowerCase());
   });
 
@@ -33,12 +37,12 @@ export default function ConversationList({
 
       <div className="flow-conversation-list">
         {visible.length === 0 ? (
-          <div className="p-3 text-secondary small">{query.trim() ? 'No matches.' : emptyText}</div>
+          <div className="p-3 text-secondary small">{query.trim() ? t('chat.noMatches') : emptyText}</div>
         ) : (
           visible.map((item) => {
-            const title = item.title ?? item.name ?? 'Untitled';
+            const title = item.title ?? item.name ?? t('chat.untitled');
             const subtitle =
-              item.subtitle ?? [lessonTypeLabel(item), item.meta].filter(Boolean).join(' · ');
+              item.subtitle ?? [lessonTypeLabel(item, t), item.meta].filter(Boolean).join(' · ');
             const isActive = item.id === selectedId;
             const isDirect = item.type === 'direct';
             const directMember = (item.members ?? [])[0];
@@ -62,6 +66,7 @@ export default function ConversationList({
                     <Avatar
                       userId={directMember?.id}
                       name={directName}
+                      photo={directMember?.avatarUrl}
                       className="flow-avatar-initials"
                     />
                   ) : isDirect ? (
@@ -74,7 +79,7 @@ export default function ConversationList({
                   <span className="flow-conversation-title d-flex align-items-center gap-2">
                     <span className="text-truncate">{title}</span>
                     {item.unreadCount > 0 && !isActive && (
-                      <span className="flow-count-badge ms-auto" aria-label={`${item.unreadCount} unread`}>
+                      <span className="flow-count-badge ms-auto" aria-label={t('chat.unread', { count: item.unreadCount })}>
                         {item.unreadCount > 99 ? '99+' : item.unreadCount}
                       </span>
                     )}
@@ -82,8 +87,8 @@ export default function ConversationList({
                   <span className="flow-conversation-subtitle d-block">{subtitle}</span>
                   {item.lastMessage && (
                     <span className="flow-conversation-preview d-block">
-                      {item.lastMessage.isOwn ? 'You: ' : ''}
-                      {item.lastMessage.deleted ? 'Message deleted' : item.lastMessage.body}
+                      {item.lastMessage.isOwn ? t('chat.you') : ''}
+                      {item.lastMessage.deleted ? t('chat.deleted') : item.lastMessage.body}
                     </span>
                   )}
                 </span>

@@ -450,6 +450,9 @@ h6 {
 }
 
 .flow-conversation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 0.5rem;
 }
 
@@ -463,18 +466,18 @@ h6 {
   align-items: flex-start;
   gap: 0.75rem;
   width: 100%;
-  margin-bottom: 4px;
   padding: 0.8rem;
-  border: 1px solid transparent;
+  /* every chat is its own card, so neighbours are told apart without a click */
+  border: 1px solid #e5eaf1;
   border-radius: 12px;
-  background: transparent;
+  background: #fff;
   text-align: left;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .flow-conversation-item:hover {
   background: #f8fafc;
-  border-color: #e2e8f0;
+  border-color: #cbd5e1;
 }
 
 .flow-conversation-item.active {
@@ -6808,4 +6811,41 @@ i.flow-st-avatar { display: inline-grid; place-items: center; font-size: 2.6rem 
 
 [data-theme='dark'] .flow-auth-page a:not(.btn):not(.flow-logo) {
   color: #a5b4fc;
+}
+
+/* Photo of the other person in the header of an open private chat */
+.flow-chat-header-avatar {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+}
+
+/* Language switcher (headers) */
+.flow-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  background: var(--flow-surface, #fff);
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.flow-lang-switch select {
+  border: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.flow-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }

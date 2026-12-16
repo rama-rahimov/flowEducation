@@ -4,16 +4,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DEFAULT_BOARD_COVER, getBoard, updateBoard } from '@/lib/materials';
+import { useI18n } from '@/components/I18nProvider';
 
 const TOOLS = [
-  { id: 'select', icon: 'fa-arrow-pointer', label: 'Select' },
-  { id: 'text', icon: 'fa-font', label: 'Text' },
-  { id: 'rect', icon: 'fa-square', label: 'Rectangle' },
-  { id: 'circle', icon: 'fa-circle', label: 'Circle' },
-  { id: 'line', icon: 'fa-slash', label: 'Line' },
-  { id: 'pen', icon: 'fa-pen', label: 'Pencil' },
-  { id: 'sticky', icon: 'fa-sticky-note', label: 'Note' },
-  { id: 'image', icon: 'fa-image', label: 'Image' },
+  { id: 'select', icon: 'fa-arrow-pointer', label: 'board.select' },
+  { id: 'text', icon: 'fa-font', label: 'mat.type.text' },
+  { id: 'rect', icon: 'fa-square', label: 'board.rect' },
+  { id: 'circle', icon: 'fa-circle', label: 'board.circle' },
+  { id: 'line', icon: 'fa-slash', label: 'board.line' },
+  { id: 'pen', icon: 'fa-pen', label: 'board.pencil' },
+  { id: 'sticky', icon: 'fa-sticky-note', label: 'board.note' },
+  { id: 'image', icon: 'fa-image', label: 'mat.type.image' },
 ];
 
 const GALLERY_IMAGES = [
@@ -59,6 +60,7 @@ function getSize(element) {
 }
 
 export default function BoardEditor({ boardId }) {
+  const { t } = useI18n();
   const router = useRouter();
   const canvas = useRef(null);
   const drag = useRef(null);
@@ -101,7 +103,7 @@ export default function BoardEditor({ boardId }) {
         if (cancelled) return;
         setLoadState({
           status: /not found/i.test(error.message ?? '') ? 'missing' : 'error',
-          message: error.message || 'The board could not be loaded.',
+          message: error.message || t('board.loadFailed'),
         });
       });
     return () => { cancelled = true; };
@@ -250,9 +252,9 @@ export default function BoardEditor({ boardId }) {
     const base = { id, type, x, y, ...size };
 
     if (type === 'text') {
-      setElements((current) => [...current, { ...base, text: 'Text' }]);
+      setElements((current) => [...current, { ...base, text: t('mat.type.text') }]);
     } else if (type === 'sticky') {
-      setElements((current) => [...current, { ...base, text: 'Note' }]);
+      setElements((current) => [...current, { ...base, text: t('board.note') }]);
     } else if (type === 'image') {
       if (!pendingImage) return;
       setElements((current) => [...current, { ...base, src: pendingImage }]);
@@ -404,10 +406,10 @@ export default function BoardEditor({ boardId }) {
       await updateBoard(boardId, { elements });
       savedSnapshot.current = snapshot;
       setIsDirty(JSON.stringify(elements) !== snapshot);
-      setNotice('Board saved.');
+      setNotice(t('board.saved'));
       return true;
     } catch (error) {
-      setSaveError(error.message || 'The board could not be saved. Try again.');
+      setSaveError(error.message || t('mat.boardSaveFailed'));
       return false;
     } finally {
       setSaving(false);
@@ -454,8 +456,8 @@ export default function BoardEditor({ boardId }) {
           <span
             key={direction}
             className={`flow-board-resize-handle handle-${direction}`}
-            title="Resize"
-            aria-label={`Resize ${direction}`}
+            title={t('board.resize')}
+            aria-label={`${t('board.resize')} ${direction}`}
             onMouseDown={(event) => startResize(event, element, direction)}
             onClick={(event) => event.stopPropagation()}
           />
@@ -518,7 +520,7 @@ export default function BoardEditor({ boardId }) {
     if (element.type === 'image') {
       return (
         <div key={element.id} {...common} className={`${common.className} flow-board-image-element`}>
-          <img src={element.src} alt="Board addition" />
+          <img src={element.src} alt={t('board.addition')} />
           {handles}
         </div>
       );
@@ -536,21 +538,21 @@ export default function BoardEditor({ boardId }) {
       return (
         <div className="text-secondary small py-3">
           <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Loading board…
+          {t('board.loading')}
         </div>
       );
     }
     return (
       <div className="flow-card p-4">
-        <h1 className="h4">{loadState.status === 'missing' ? 'Board not found' : 'The board could not be loaded'}</h1>
+        <h1 className="h4">{loadState.status === 'missing' ? t('board.notFound') : t('board.loadFailedTitle')}</h1>
         <p className="text-secondary">
-          {loadState.status === 'missing' ? 'This board does not exist or you do not have access to it.' : loadState.message}
+          {loadState.status === 'missing' ? t('board.notFoundText') : loadState.message}
         </p>
         <div className="d-flex gap-2">
           {loadState.status === 'error' && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReloadKey((value) => value + 1)}>Try again</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReloadKey((value) => value + 1)}>{t('common.tryAgain')}</button>
           )}
-          <Link href="/teacher/materials" className="btn btn-outline-primary btn-sm">Back to materials</Link>
+          <Link href="/teacher/materials" className="btn btn-outline-primary btn-sm">{t('mat.backToMaterials')}</Link>
         </div>
       </div>
     );
@@ -562,7 +564,7 @@ export default function BoardEditor({ boardId }) {
         <div>
           <button type="button" className="btn btn-link text-decoration-none text-secondary small p-0" onClick={handleBack}>
             <i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>
-            Materials
+            {t('nav.materials')}
           </button>
           <h1 className="h3 mb-0 mt-2">{board.title}</h1>
         </div>
@@ -570,7 +572,7 @@ export default function BoardEditor({ boardId }) {
           {saving
             ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
             : <i className="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>}
-          Save
+          {t('common.save')}
         </button>
       </div>
 
@@ -585,7 +587,7 @@ export default function BoardEditor({ boardId }) {
       <div className="flow-card p-3">
         {tool === 'pen' && (
           <div className="flow-board-pen-settings">
-            <span className="flow-board-pen-label">Pencil</span>
+            <span className="flow-board-pen-label">{t('board.pencil')}</span>
             <div className="flow-board-pen-colors">
               {PEN_COLORS.map((color) => (
                 <button
@@ -594,7 +596,7 @@ export default function BoardEditor({ boardId }) {
                   className={`flow-board-swatch ${penColor === color ? 'active' : ''}`}
                   style={{ backgroundColor: color }}
                   title={color}
-                  aria-label={`Pencil color ${color}`}
+                  aria-label={t('board.penColor', { color })}
                   onClick={() => setPenColor(color)}
                 />
               ))}
@@ -607,7 +609,7 @@ export default function BoardEditor({ boardId }) {
                   type="button"
                   className={`flow-board-size ${penSize === size ? 'active' : ''}`}
                   title={`${size} px`}
-                  aria-label={`Pencil size ${size}`}
+                  aria-label={t('board.penSize', { size })}
                   onClick={() => setPenSize(size)}
                 >
                   <span
@@ -621,13 +623,13 @@ export default function BoardEditor({ boardId }) {
         )}
 
         <div className="d-flex gap-3 flow-board-workspace">
-          <div className="flow-board-toolbar" role="toolbar" aria-label="Board tools">
+          <div className="flow-board-toolbar" role="toolbar" aria-label={t('board.tools')}>
             {TOOLS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                title={item.label}
-                aria-label={item.label}
+                title={t(item.label)}
+                aria-label={t(item.label)}
                 className={`flow-board-tool ${tool === item.id ? 'active' : ''}`}
                 onClick={() => chooseTool(item.id)}
               >
@@ -637,8 +639,8 @@ export default function BoardEditor({ boardId }) {
             <div className="flow-board-tool-divider"></div>
             <button
               type="button"
-              title="Bring forward"
-              aria-label="Bring forward"
+              title={t('board.forward')}
+              aria-label={t('board.forward')}
               className="flow-board-tool"
               onClick={() => moveSelected('forward')}
               disabled={!selectedId}
@@ -647,8 +649,8 @@ export default function BoardEditor({ boardId }) {
             </button>
             <button
               type="button"
-              title="Send backward"
-              aria-label="Send backward"
+              title={t('board.backward')}
+              aria-label={t('board.backward')}
               className="flow-board-tool"
               onClick={() => moveSelected('backward')}
               disabled={!selectedId}
@@ -657,8 +659,8 @@ export default function BoardEditor({ boardId }) {
             </button>
             <button
               type="button"
-              title="Delete selected"
-              aria-label="Delete selected"
+              title={t('board.deleteSelected')}
+              aria-label={t('board.deleteSelected')}
               className="flow-board-tool"
               onClick={deleteSelected}
               disabled={!selectedId}
@@ -666,7 +668,7 @@ export default function BoardEditor({ boardId }) {
               <i className="fa-solid fa-trash" aria-hidden="true"></i>
             </button>
             <div className="flow-board-tool-divider"></div>
-            <label className="flow-board-tool" title="Upload image" aria-label="Upload image">
+            <label className="flow-board-tool" title={t('media.tab.uploadImage')} aria-label={t('media.tab.uploadImage')}>
               <i className="fa-solid fa-file-image" aria-hidden="true"></i>
               <input type="file" accept="image/*" onChange={handleImagePick} />
             </label>
@@ -688,11 +690,11 @@ export default function BoardEditor({ boardId }) {
         <div className="flow-modal-backdrop" onClick={() => setShowGallery(false)}>
           <div className="flow-modal" onClick={(event) => event.stopPropagation()}>
             <div className="d-flex justify-content-between align-items-center p-4 border-bottom">
-              <h2 className="h5 mb-0">Choose an image</h2>
+              <h2 className="h5 mb-0">{t('board.chooseImage')}</h2>
               <button
                 type="button"
                 className="btn-close"
-                aria-label="Close"
+                aria-label={t('common.close')}
                 onClick={() => setShowGallery(false)}
               ></button>
             </div>
@@ -706,14 +708,14 @@ export default function BoardEditor({ boardId }) {
                     className="flow-board-gallery-item"
                     onClick={() => chooseGalleryImage(src)}
                   >
-                    <img src={src} alt="Gallery image" />
+                    <img src={src} alt={t('board.galleryImage')} />
                   </button>
                 ))}
               </div>
 
               <label className="btn btn-outline-primary btn-sm mt-3">
                 <i className="fa-solid fa-upload me-2" aria-hidden="true"></i>
-                Upload from device
+                {t('board.uploadDevice')}
                 <input type="file" accept="image/*" onChange={handleImagePick} />
               </label>
             </div>
@@ -725,14 +727,14 @@ export default function BoardEditor({ boardId }) {
         <div className="flow-modal-backdrop" onClick={() => setShowLeaveConfirm(false)}>
           <div className="flow-modal" onClick={(event) => event.stopPropagation()}>
             <div className="p-4">
-              <h2 className="h5 mb-2">Unsaved changes</h2>
-              <p className="text-secondary mb-4">Do you want to save your changes before leaving this board?</p>
+              <h2 className="h5 mb-2">{t('board.unsavedTitle')}</h2>
+              <p className="text-secondary mb-4">{t('board.unsavedText')}</p>
               <div className="d-flex justify-content-end gap-2">
                 <button type="button" className="btn btn-outline-secondary" onClick={leaveWithoutSaving}>
-                  Don&apos;t save
+                  {t('board.dontSave')}
                 </button>
                 <button type="button" className="btn btn-primary" onClick={saveAndLeave}>
-                  Save
+                  {t('common.save')}
                 </button>
               </div>
             </div>

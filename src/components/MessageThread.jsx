@@ -5,10 +5,11 @@ import useVoiceRecorder, { formatDuration } from '@/components/useVoiceRecorder'
 import MessageContextMenu from '@/components/MessageContextMenu';
 import MessageReadInfo from '@/components/MessageReadInfo';
 import ChatConfirmDialog from '@/components/ChatConfirmDialog';
+import { useI18n } from '@/components/I18nProvider';
 
 const EMOJI_GROUPS = [
   {
-    label: 'Smileys & people',
+    label: 'emoji.smileys',
     icon: 'fa-face-smile',
     items: [
       '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇',
@@ -35,7 +36,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Animals & nature',
+    label: 'emoji.animals',
     icon: 'fa-paw',
     items: [
       '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯',
@@ -53,7 +54,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Food & drink',
+    label: 'emoji.food',
     icon: 'fa-utensils',
     items: [
       '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈',
@@ -69,7 +70,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Activities & travel',
+    label: 'emoji.activities',
     icon: 'fa-plane',
     items: [
       '⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱',
@@ -88,7 +89,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Objects',
+    label: 'emoji.objects',
     icon: 'fa-lightbulb',
     items: [
       '⌚', '📱', '📲', '💻', '⌨️', '🖥️', '🖨️', '🖱️', '🖲️', '🕹️',
@@ -108,7 +109,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Flags',
+    label: 'emoji.flags',
     icon: 'fa-flag',
     items: [
       '🏳️', '🏴', '🏁', '🚩', '🏳️‍🌈', '🏳️‍⚧️', '🇷🇺', '🇺🇦', '🇧🇾', '🇰🇿',
@@ -121,7 +122,7 @@ const EMOJI_GROUPS = [
     ],
   },
   {
-    label: 'Symbols',
+    label: 'emoji.symbols',
     icon: 'fa-star',
     items: [
       '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔',
@@ -184,14 +185,14 @@ function clockTime(value) {
   return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-function quotePreview(quote) {
+function quotePreview(quote, t) {
   if (!quote) return '';
-  if (quote.deleted) return 'Message deleted';
+  if (quote.deleted) return t('msg.deleted');
   if (quote.body) return quote.body;
-  if (quote.attachmentKind === 'audio') return 'Voice message';
-  if (quote.attachmentKind === 'image') return 'Photo';
-  if (quote.attachmentKind === 'file') return 'File';
-  return 'Message';
+  if (quote.attachmentKind === 'audio') return t('msg.voice');
+  if (quote.attachmentKind === 'image') return t('msg.photo');
+  if (quote.attachmentKind === 'file') return t('mat.type.file');
+  return t('msg.message');
 }
 
 function quoteIcon(quote) {
@@ -203,7 +204,7 @@ function quoteIcon(quote) {
 }
 
 /** What a message looks like as a quote ("Reply" bar and the quote in a reply). */
-function toQuote(message) {
+function toQuote(message, t) {
   const first = (message.attachments ?? [])[0];
   let attachmentKind = null;
   if (first) {
@@ -214,27 +215,27 @@ function toQuote(message) {
   return {
     id: message.id,
     senderId: message.senderId ?? null,
-    senderName: message.isOwn ? 'You' : message.senderName,
+    senderName: message.isOwn ? t('chat.you') : message.senderName,
     body: message.body ?? '',
     attachmentKind,
     deleted: Boolean(message.deleted),
   };
 }
 
-function statusInfo(message, kind) {
+function statusInfo(message, kind, t) {
   switch (message.status) {
     case 'sending':
-      return { icon: 'fa-regular fa-clock', label: 'Sending' };
+      return { icon: 'fa-regular fa-clock', label: t('msg.sending') };
     case 'failed':
-      return { icon: 'fa-solid fa-circle-exclamation', label: 'Not sent', className: 'is-failed' };
+      return { icon: 'fa-solid fa-circle-exclamation', label: t('msg.notSent'), className: 'is-failed' };
     case 'read':
-      return { icon: 'fa-solid fa-check-double', label: kind === 'group' ? 'Read by everyone' : 'Read', className: 'is-read' };
+      return { icon: 'fa-solid fa-check-double', label: kind === 'group' ? t('msg.readByAll') : t('msg.read'), className: 'is-read' };
     case 'sent':
       return {
         icon: 'fa-solid fa-check',
         label: kind === 'group' && message.readCount > 0
-          ? `Read by ${message.readCount} of ${message.recipientCount}`
-          : 'Sent',
+          ? t('msg.readBy', { n: message.readCount, total: message.recipientCount })
+          : t('msg.sent'),
       };
     default:
       return null;
@@ -246,7 +247,8 @@ function isLocalMessage(message) {
 }
 
 function MessageStatus({ message, kind }) {
-  const info = statusInfo(message, kind);
+  const { t } = useI18n();
+  const info = statusInfo(message, kind, t);
   if (!info) return null;
   return (
     <span className={`flow-chat-status ${info.className ?? ''}`} title={info.label} aria-label={info.label} role="img">
@@ -260,8 +262,8 @@ export default function MessageThread({
   draft,
   onDraftChange,
   onSend,
-  placeholder = 'Write a message',
-  emptyLabel = 'No messages yet. Start the conversation.',
+  placeholder: placeholderProp,
+  emptyLabel: emptyLabelProp,
   pendingAttachments = [],
   onAttachFiles,
   onRemoveAttachment,
@@ -270,6 +272,9 @@ export default function MessageThread({
   reserveCornerSpace = false,
   chat,
 }) {
+  const { t } = useI18n();
+  const placeholder = placeholderProp ?? t('msg.write');
+  const emptyLabel = emptyLabelProp ?? t('msg.empty');
   const kind = chat?.kind ?? 'direct';
   const listRef = useRef(null);
   const nearBottomRef = useRef(true);
@@ -327,7 +332,7 @@ export default function MessageThread({
     setEditing(null);
     setEditText('');
     setActionError('');
-    setReplyTo?.(toQuote(message));
+    setReplyTo?.(toQuote(message, t));
     window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
@@ -370,7 +375,7 @@ export default function MessageThread({
       await chat.edit(editing, text);
       cancelEdit();
     } catch (error) {
-      setActionError(error.message || 'Could not save the change.');
+      setActionError(error.message || t('msg.saveFailed'));
     } finally {
       setSavingEdit(false);
     }
@@ -380,7 +385,7 @@ export default function MessageThread({
     setActionError('');
     Promise.resolve()
       .then(action)
-      .catch((error) => setActionError(error.message || 'Something went wrong. Try again.'));
+      .catch((error) => setActionError(error.message || t('msg.somethingWrong')));
   }
   const [showEmoji, setShowEmoji] = useState(false);
   const [emojiGroup, setEmojiGroup] = useState(0);
@@ -400,7 +405,7 @@ export default function MessageThread({
     const matches = new Map();
     EMOJI_GROUPS.forEach((group) => {
       group.items.forEach((emoji) => {
-        if (group.label.toLowerCase().includes(query) || emoji.toLowerCase().includes(query)) {
+        if (t(group.label).toLowerCase().includes(query) || emoji.toLowerCase().includes(query)) {
           matches.set(emoji, (matches.get(emoji) ?? 0) + 1);
         }
       });
@@ -477,8 +482,8 @@ export default function MessageThread({
     const items = [];
     const isLocal = isLocalMessage(message);
     if (message.status === 'failed' && chat) {
-      items.push({ label: 'Try again', icon: 'fa-rotate-right', onClick: () => runAction(() => chat.retry(message)) });
-      items.push({ label: 'Remove', icon: 'fa-xmark', danger: true, onClick: () => chat.discard(message.id) });
+      items.push({ label: t('common.tryAgain'), icon: 'fa-rotate-right', onClick: () => runAction(() => chat.retry(message)) });
+      items.push({ label: t('mb.remove'), icon: 'fa-xmark', danger: true, onClick: () => chat.discard(message.id) });
       return items;
     }
     if (isLocal) return items;
@@ -486,25 +491,25 @@ export default function MessageThread({
     // Quick actions, shown in one horizontal row: Copy, Reply, Edit, Info, Delete.
     if (message.deleted) {
       if (chat?.live) {
-        items.push({ label: 'Delete', icon: 'fa-trash-can', danger: true, onClick: () => chat.askDelete(message) });
+        items.push({ label: t('common.delete'), icon: 'fa-trash-can', danger: true, onClick: () => chat.askDelete(message) });
       }
       return items;
     }
 
     if (message.body && typeof navigator !== 'undefined' && navigator.clipboard) {
-      items.push({ label: 'Copy', icon: 'fa-copy', hint: 'Copy text', onClick: () => runAction(() => navigator.clipboard.writeText(message.body)) });
+      items.push({ label: t('msg.copy'), icon: 'fa-copy', hint: t('msg.copyText'), onClick: () => runAction(() => navigator.clipboard.writeText(message.body)) });
     }
     if (chat?.live && setReplyTo) {
-      items.push({ label: 'Reply', icon: 'fa-reply', onClick: () => startReply(message) });
+      items.push({ label: t('msg.reply'), icon: 'fa-reply', onClick: () => startReply(message) });
     }
     if (canEdit(message)) {
-      items.push({ label: 'Edit', icon: 'fa-pen', hint: 'Edit (within 5 minutes of sending)', onClick: () => startEdit(message) });
+      items.push({ label: t('common.edit'), icon: 'fa-pen', hint: t('msg.editHint'), onClick: () => startEdit(message) });
     }
     if (message.isOwn && kind === 'group' && chat?.live) {
-      items.push({ label: 'Info', icon: 'fa-circle-info', hint: 'Message info', onClick: () => setReadInfoFor(message) });
+      items.push({ label: t('msg.info'), icon: 'fa-circle-info', hint: t('msg.infoHint'), onClick: () => setReadInfoFor(message) });
     }
     if (chat?.live) {
-      items.push({ label: 'Delete', icon: 'fa-trash-can', danger: true, onClick: () => chat.askDelete(message) });
+      items.push({ label: t('common.delete'), icon: 'fa-trash-can', danger: true, onClick: () => chat.askDelete(message) });
     }
     return items;
   }
@@ -610,12 +615,12 @@ export default function MessageThread({
                       type="button"
                       className="flow-chat-quote"
                       onClick={() => jumpTo(message.replyTo.id)}
-                      title="Show the original message"
+                      title={t('msg.showOriginal')}
                     >
                       <span className="flow-chat-quote-name">{message.replyTo.senderName}</span>
                       <span className={`flow-chat-quote-text ${message.replyTo.deleted ? 'is-deleted' : ''}`}>
                         {quoteIcon(message.replyTo) && <i className={`fa-solid ${quoteIcon(message.replyTo)} me-1`} aria-hidden="true"></i>}
-                        {quotePreview(message.replyTo)}
+                        {quotePreview(message.replyTo, t)}
                       </span>
                     </button>
                   )}
@@ -641,9 +646,9 @@ export default function MessageThread({
                     </div>
                   ))}
                   <div className="small opacity-75 mt-1 flow-chat-meta">
-                    <span>{message.isOwn ? 'You' : message.senderName} · {clockTime(message.createdAt) || message.time}</span>
+                    <span>{message.isOwn ? t('chat.you') : message.senderName} · {clockTime(message.createdAt) || message.time}</span>
                     {message.edited && (
-                      <span className="flow-chat-edited" title={message.editedAt ? `Edited at ${clockTime(message.editedAt)}` : 'Edited'}>
+                      <span className="flow-chat-edited" title={message.editedAt ? t('msg.editedAt', { time: clockTime(message.editedAt) }) : t('msg.edited')}>
                         edited{message.editedAt ? ` ${clockTime(message.editedAt)}` : ''}
                       </span>
                     )}
@@ -654,10 +659,10 @@ export default function MessageThread({
                   <button
                     type="button"
                     className="flow-chat-more"
-                    aria-label="Message actions"
+                    aria-label={t('msg.actions')}
                     aria-haspopup="menu"
                     aria-expanded={menu?.message.id === message.id}
-                    title="Message actions"
+                    title={t('msg.actions')}
                     onMouseDown={(event) => { if (menu?.message.id === message.id) event.stopPropagation(); }}
                     onClick={(event) => {
                       if (menu?.message.id === message.id) {
@@ -707,31 +712,31 @@ export default function MessageThread({
           <div className="flow-chat-edit-bar">
             <i className="fa-solid fa-pen" aria-hidden="true"></i>
             <div className="flow-min-0 flex-grow-1">
-              <div className="flow-chat-edit-title">Edit message</div>
-              <div className="flow-chat-edit-original text-truncate">{editing.body || 'Attachment'}</div>
+              <div className="flow-chat-edit-title">{t('msg.editMessage')}</div>
+              <div className="flow-chat-edit-original text-truncate">{editing.body || t('msg.attachment')}</div>
             </div>
-            <button type="button" className="btn-close btn-close-sm" aria-label="Cancel editing" onClick={cancelEdit}></button>
+            <button type="button" className="btn-close btn-close-sm" aria-label={t('msg.cancelEdit')} onClick={cancelEdit}></button>
           </div>
         )}
 
         {!editing && replyTo && (
           <div className="flow-chat-edit-bar flow-chat-reply-bar">
             <i className="fa-solid fa-reply" aria-hidden="true"></i>
-            <button type="button" className="flow-chat-reply-target flow-min-0 flex-grow-1" onClick={() => jumpTo(replyTo.id)} title="Show the original message">
-              <div className="flow-chat-edit-title">Reply to {replyTo.senderName}</div>
+            <button type="button" className="flow-chat-reply-target flow-min-0 flex-grow-1" onClick={() => jumpTo(replyTo.id)} title={t('msg.showOriginal')}>
+              <div className="flow-chat-edit-title">{t('msg.replyTo', { name: replyTo.senderName })}</div>
               <div className="flow-chat-edit-original text-truncate">
                 {quoteIcon(replyTo) && <i className={`fa-solid ${quoteIcon(replyTo)} me-1`} aria-hidden="true"></i>}
-                {quotePreview(replyTo)}
+                {quotePreview(replyTo, t)}
               </div>
             </button>
-            <button type="button" className="btn-close btn-close-sm" aria-label="Cancel reply" onClick={() => setReplyTo?.(null)}></button>
+            <button type="button" className="btn-close btn-close-sm" aria-label={t('msg.cancelReply')} onClick={() => setReplyTo?.(null)}></button>
           </div>
         )}
 
         {actionError && (
           <div className="small text-danger mb-2 d-flex align-items-center gap-2">
             <span>{actionError}</span>
-            <button type="button" className="btn-close btn-close-sm" aria-label="Dismiss" onClick={() => setActionError('')}></button>
+            <button type="button" className="btn-close btn-close-sm" aria-label={t('common.close')} onClick={() => setActionError('')}></button>
           </div>
         )}
 
@@ -741,7 +746,7 @@ export default function MessageThread({
               <span key={att.id} className="badge text-bg-light border d-inline-flex align-items-center gap-2">
                 <i className={`fa-solid ${attachmentIcon(att.kind, att.mimeType)}`} aria-hidden="true"></i>
                 <span className="text-truncate" style={{ maxWidth: 140 }}>{att.name}</span>
-                <button type="button" className="btn-close btn-close-sm" aria-label="Remove attachment" onClick={() => onRemoveAttachment?.(att.id)}></button>
+                <button type="button" className="btn-close btn-close-sm" aria-label={t('msg.removeAttachment')} onClick={() => onRemoveAttachment?.(att.id)}></button>
               </span>
             ))}
           </div>
@@ -750,7 +755,7 @@ export default function MessageThread({
         {voice.error && !voiceMode && (
           <div className="small text-danger mb-2 d-flex align-items-center gap-2">
             <span>{voice.error}</span>
-            <button type="button" className="btn-close btn-close-sm" aria-label="Dismiss" onClick={voice.clearError}></button>
+            <button type="button" className="btn-close btn-close-sm" aria-label={t('common.close')} onClick={voice.clearError}></button>
           </div>
         )}
 
@@ -761,8 +766,8 @@ export default function MessageThread({
               className="flow-chat-tool flow-chat-tool-danger"
               onClick={voice.cancel}
               disabled={sendingVoice}
-              aria-label="Delete recording"
-              title="Delete recording"
+              aria-label={t('msg.deleteRecording')}
+              title={t('msg.deleteRecording')}
             >
               <i className="fa-solid fa-trash-can" aria-hidden="true"></i>
             </button>
@@ -771,7 +776,7 @@ export default function MessageThread({
               <span className={`flow-chat-voice-dot ${voice.status === 'recording' ? 'live' : ''}`} aria-hidden="true"></span>
               <span className="flow-chat-voice-timer">{formatDuration(sendingVoice ? frozenElapsed : voice.elapsed)}</span>
               <span className="flow-chat-voice-label">
-                {sendingVoice ? 'Sending...' : voice.status === 'paused' ? 'Paused' : 'Recording...'}
+                {sendingVoice ? t('auth.sending') : voice.status === 'paused' ? t('msg.paused') : t('lp.recording')}
               </span>
             </div>
 
@@ -781,8 +786,8 @@ export default function MessageThread({
                 className="flow-chat-tool"
                 onClick={voice.resume}
                 disabled={sendingVoice}
-                aria-label="Continue recording"
-                title="Continue recording"
+                aria-label={t('msg.continueRecording')}
+                title={t('msg.continueRecording')}
               >
                 <i className="fa-solid fa-play" aria-hidden="true"></i>
               </button>
@@ -792,8 +797,8 @@ export default function MessageThread({
                 className="flow-chat-tool"
                 onClick={voice.pause}
                 disabled={sendingVoice}
-                aria-label="Pause recording"
-                title="Pause recording"
+                aria-label={t('msg.pauseRecording')}
+                title={t('msg.pauseRecording')}
               >
                 <i className="fa-solid fa-pause" aria-hidden="true"></i>
               </button>
@@ -804,8 +809,8 @@ export default function MessageThread({
               className="flow-chat-send"
               onClick={sendVoice}
               disabled={sendingVoice}
-              aria-label="Send voice message"
-              title="Send voice message"
+              aria-label={t('msg.sendVoice')}
+              title={t('msg.sendVoice')}
             >
               <i className={`fa-solid ${sendingVoice ? 'fa-spinner fa-spin' : 'fa-arrow-right'}`} aria-hidden="true"></i>
             </button>
@@ -818,20 +823,20 @@ export default function MessageThread({
                   type="button"
                   className="flow-chat-tool"
                   onClick={() => setShowEmoji((v) => !v)}
-                  aria-label="Add emoji"
+                  aria-label={t('msg.addEmoji')}
                 >
                   <i className="fa-regular fa-face-smile" aria-hidden="true"></i>
                 </button>
                 {showEmoji && (
-                  <div className="flow-emoji-picker" role="dialog" aria-label="Emoji picker">
+                  <div className="flow-emoji-picker" role="dialog" aria-label={t('msg.emojiPicker')}>
                     <div className="flow-emoji-tabs">
                       {EMOJI_GROUPS.map((group, index) => (
                         <button
                           key={group.label}
                           type="button"
                           className={`flow-emoji-tab ${emojiGroup === index && !emojiSearch ? 'active' : ''}`}
-                          title={group.label}
-                          aria-label={group.label}
+                          title={t(group.label)}
+                          aria-label={t(group.label)}
                           onClick={() => { setEmojiGroup(index); setEmojiSearch(''); }}
                         >
                           <i className={`fa-solid ${group.icon}`} aria-hidden="true"></i>
@@ -842,8 +847,8 @@ export default function MessageThread({
                       className="flow-emoji-search"
                       value={emojiSearch}
                       onChange={(event) => setEmojiSearch(event.target.value)}
-                      placeholder="Search emoji"
-                      aria-label="Search emoji"
+                      placeholder={t('msg.searchEmoji')}
+                      aria-label={t('msg.searchEmoji')}
                     />
                     <div className="flow-emoji-grid">
                       {selectedEmojis.map((emoji, index) => (
@@ -859,7 +864,7 @@ export default function MessageThread({
                           {emoji}
                         </span>
                       ))}
-                      {selectedEmojis.length === 0 && <span className="flow-emoji-empty small text-secondary">No emoji found</span>}
+                      {selectedEmojis.length === 0 && <span className="flow-emoji-empty small text-secondary">{t('msg.noEmoji')}</span>}
                     </div>
                   </div>
                 )}
@@ -880,7 +885,7 @@ export default function MessageThread({
                   type="button"
                   className="flow-chat-tool"
                   onClick={() => fileRef.current?.click()}
-                  aria-label="Attach file"
+                  aria-label={t('msg.attach')}
                 >
                   <i className="fa-solid fa-paperclip" aria-hidden="true"></i>
                 </button>
@@ -902,8 +907,8 @@ export default function MessageThread({
                   setReplyTo?.(null);
                 }
               }}
-              placeholder={editing ? 'Edit message' : placeholder}
-              aria-label={editing ? 'Edit message' : 'Message'}
+              placeholder={editing ? t('msg.editMessage') : placeholder}
+              aria-label={editing ? t('msg.editMessage') : t('msg.message')}
               maxLength={4000}
             />
 
@@ -911,8 +916,8 @@ export default function MessageThread({
               <button
                 type="submit"
                 className="flow-chat-send"
-                aria-label={editing ? 'Save changes' : 'Send message'}
-                title={editing ? 'Save changes' : undefined}
+                aria-label={editing ? t('common.saveChanges') : t('msg.send')}
+                title={editing ? t('common.saveChanges') : undefined}
                 disabled={savingEdit}
               >
                 <i className={`fa-solid ${savingEdit ? 'fa-spinner fa-spin' : editing ? 'fa-check' : 'fa-arrow-right'}`} aria-hidden="true"></i>
@@ -926,8 +931,8 @@ export default function MessageThread({
                 type="button"
                 className="flow-chat-tool flow-chat-mic"
                 onClick={voice.start}
-                aria-label="Record voice message"
-                title="Record voice message"
+                aria-label={t('msg.recordVoice')}
+                title={t('msg.recordVoice')}
               >
                 <i className="fa-solid fa-microphone" aria-hidden="true"></i>
               </button>

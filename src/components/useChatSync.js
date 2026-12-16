@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acquireChatSocket, markConversationOpen, releaseChatSocket } from '@/lib/chat-socket';
 import { apiRequest, deleteJson, patchJson, postJson } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 function nowTime() {
   return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -74,6 +75,7 @@ function dropPendingCopy(list, incoming) {
  * its new messages still play the sound.
  */
 export default function useChatSync({ conversationId, setMessages, kind = 'direct', enabled = true, onScreen = true }) {
+  const { t } = useI18n();
   const live = Boolean(enabled && conversationId);
   const conversationRef = useRef(conversationId);
   const lastSeenAtRef = useRef(0);
@@ -219,7 +221,7 @@ export default function useChatSync({ conversationId, setMessages, kind = 'direc
       id: tempId,
       body,
       attachments,
-      senderName: 'You',
+      senderName: t('chat.you'),
       time: nowTime(),
       createdAt: new Date().toISOString(),
       isOwn: true,
@@ -290,22 +292,22 @@ export default function useChatSync({ conversationId, setMessages, kind = 'direc
   }, [setMessages]);
 
   const askClearChat = useCallback(() => setConfirm({
-    title: 'Clear chat?',
-    message: 'All messages in this chat will be removed from your history.',
-    detail: 'Only you will see an empty chat. Other participants keep every message.',
-    confirmLabel: 'Clear chat',
+    title: t('msg.clearQ'),
+    message: t('msg.clearText'),
+    detail: t('msg.clearDetail'),
+    confirmLabel: t('msg.clear'),
     icon: 'fa-broom',
     run: clearChat,
-  }), [clearChat]);
+  }), [clearChat, t]);
 
   const askDeleteForEveryone = useCallback((message) => setConfirm({
-    title: 'Delete for everyone?',
-    message: 'This message will be deleted for every participant of the chat.',
-    detail: 'They will see "Message deleted" instead. This cannot be undone.',
-    confirmLabel: 'Delete for everyone',
+    title: t('msg.deleteAllQ'),
+    message: t('msg.deleteAllText'),
+    detail: t('msg.deleteAllDetail'),
+    confirmLabel: t('msg.deleteAll'),
     icon: 'fa-trash-can',
     run: () => deleteForEveryone(message),
-  }), [deleteForEveryone]);
+  }), [deleteForEveryone, t]);
 
   /**
    * "Delete" from the message actions: one dialog that offers "Delete for me"
@@ -314,22 +316,18 @@ export default function useChatSync({ conversationId, setMessages, kind = 'direc
   const askDelete = useCallback((message) => {
     const forEveryone = !message.deleted && (message.canDeleteForEveryone ?? message.isOwn);
     setConfirm({
-      title: 'Delete message?',
-      message: forEveryone
-        ? 'Delete this message only for you, or for every participant of the chat?'
-        : 'This message will be removed from your chat history.',
-      detail: forEveryone
-        ? 'Deleting for everyone shows "Message deleted" to all participants. This cannot be undone.'
-        : 'Other participants will still see it.',
+      title: t('msg.deleteQ'),
+      message: forEveryone ? t('msg.deleteChoice') : t('msg.deleteMine'),
+      detail: forEveryone ? t('msg.deleteChoiceDetail') : t('msg.deleteMineDetail'),
       icon: 'fa-trash-can',
       actions: [
-        { label: 'Delete for me', variant: forEveryone ? 'btn-outline-danger' : 'btn-danger', run: () => deleteForMe(message) },
+        { label: t('msg.deleteMe'), variant: forEveryone ? 'btn-outline-danger' : 'btn-danger', run: () => deleteForMe(message) },
         ...(forEveryone
-          ? [{ label: 'Delete for everyone', variant: 'btn-danger', run: () => deleteForEveryone(message) }]
+          ? [{ label: t('msg.deleteAll'), variant: 'btn-danger', run: () => deleteForEveryone(message) }]
           : []),
       ],
     });
-  }, [deleteForMe, deleteForEveryone]);
+  }, [deleteForMe, deleteForEveryone, t]);
 
   return useMemo(() => ({
     live,

@@ -2,51 +2,52 @@
 
 import { useId } from 'react';
 import { LEVELS, exerciseMeta, validateExercise } from '@/lib/lesson-content';
+import { useI18n } from '@/components/I18nProvider';
 
 const SETTINGS_FIELDS = {
   words: [
-    { key: 'showAudio', kind: 'switch', label: 'Pronunciation button', help: 'Students can listen to every word.' },
-    { key: 'pictureGame', kind: 'switch', label: 'Picture game', help: 'Shows random pictures of the words; the student names the word, a tap on the picture shows the answer.' },
+    { key: 'showAudio', kind: 'switch', label: 'ps.pronunciation', help: 'ps.pronunciationHelp' },
+    { key: 'pictureGame', kind: 'switch', label: 'ps.pictureGame', help: 'ps.pictureGameHelp' },
   ],
   pairs: [
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle cards', help: 'Cards appear in a random order.' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleCards', help: 'ps.shuffleCardsHelp' },
   ],
   matching: [
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle right column' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleRight' },
   ],
   story: [
-    { key: 'translation', kind: 'switch', label: 'Select to translate', help: 'Selecting a word opens a translation popup with audio.' },
-    { key: 'dictionary', kind: 'switch', label: 'Save to dictionary', help: 'Students can save words to their dictionary.' },
+    { key: 'translation', kind: 'switch', label: 'ps.translate', help: 'ps.translateHelp' },
+    { key: 'dictionary', kind: 'switch', label: 'ps.dictionary', help: 'ps.dictionaryHelp' },
   ],
   reading: [
-    { key: 'translation', kind: 'switch', label: 'Select to translate' },
-    { key: 'dictionary', kind: 'switch', label: 'Save to dictionary' },
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle answer options' },
+    { key: 'translation', kind: 'switch', label: 'ps.translate' },
+    { key: 'dictionary', kind: 'switch', label: 'ps.dictionary' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleAnswers' },
   ],
   trueFalse: [
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle statements' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleStatements' },
   ],
   choice: [
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle answer options' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleAnswers' },
   ],
   inlineChoice: [
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle options' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleOptions' },
   ],
   gaps: [
-    { key: 'wordBank', kind: 'switch', label: 'Show word bank', help: 'Shows all answers above the sentences as hints.' },
+    { key: 'wordBank', kind: 'switch', label: 'ps.wordBank', help: 'ps.wordBankHelp' },
   ],
   listening: [
-    { key: 'maxPlays', kind: 'number', label: 'Listening limit', min: 0, max: 10, suffix: 'plays', help: 'How many times the student can play the audio. 0 means no limit.' },
-    { key: 'showTranscript', kind: 'switch', label: 'Show transcript after answering' },
-    { key: 'shuffle', kind: 'switch', label: 'Shuffle answer options' },
+    { key: 'maxPlays', kind: 'number', label: 'ps.maxPlays', min: 0, max: 10, suffix: 'ps.plays', help: 'ps.maxPlaysHelp' },
+    { key: 'showTranscript', kind: 'switch', label: 'ps.showTranscript' },
+    { key: 'shuffle', kind: 'switch', label: 'ps.shuffleAnswers' },
   ],
   speaking: [
-    { key: 'timeLimit', kind: 'number', label: 'Time limit', min: 0, max: 600, suffix: 'sec', help: '0 means no limit.' },
-    { key: 'allowRetry', kind: 'switch', label: 'Allow re-recording' },
+    { key: 'timeLimit', kind: 'number', label: 'ps.timeLimit', min: 0, max: 600, suffix: 'ps.sec', help: 'ps.zeroNoLimit' },
+    { key: 'allowRetry', kind: 'switch', label: 'ps.allowRetry' },
   ],
   writing: [
-    { key: 'minWords', kind: 'number', label: 'Minimum words', min: 0, max: 2000 },
-    { key: 'maxWords', kind: 'number', label: 'Maximum words', min: 0, max: 5000, help: '0 means no limit.' },
+    { key: 'minWords', kind: 'number', label: 'ps.minWords', min: 0, max: 2000 },
+    { key: 'maxWords', kind: 'number', label: 'ps.maxWords', min: 0, max: 5000, help: 'ps.zeroNoLimit' },
   ],
 };
 
@@ -96,8 +97,9 @@ function NumberField({ label, help, value, min, max, suffix, onChange }) {
 }
 
 function PanelShell({ title, subtitle, icon, children }) {
+  const { t } = useI18n();
   return (
-    <aside className="flow-mb-panel flow-mb-properties" aria-label="Properties">
+    <aside className="flow-mb-panel flow-mb-properties" aria-label={t('mb.properties')}>
       <div className="flow-mb-panel-head">
         <div className="d-flex align-items-center gap-2 min-w-0">
           {icon}
@@ -113,9 +115,10 @@ function PanelShell({ title, subtitle, icon, children }) {
 }
 
 function ExerciseProperties({ exercise, onChange, onDuplicate, onDelete }) {
+  const { t } = useI18n();
   const meta = exerciseMeta(exercise.type);
   const fields = SETTINGS_FIELDS[exercise.type] ?? [];
-  const issues = validateExercise(exercise);
+  const issues = validateExercise(exercise, t);
   const instructionsId = useId();
   const settings = exercise.settings ?? {};
 
@@ -125,8 +128,8 @@ function ExerciseProperties({ exercise, onChange, onDuplicate, onDelete }) {
 
   return (
     <PanelShell
-      title="Properties"
-      subtitle={meta.label}
+      title={t('mb.properties')}
+      subtitle={t(meta.label)}
       icon={(
         <span className={`flow-mb-type-icon small group-${meta.group}`}>
           <i className={`fa-solid ${meta.icon}`} aria-hidden="true"></i>
@@ -134,71 +137,71 @@ function ExerciseProperties({ exercise, onChange, onDuplicate, onDelete }) {
       )}
     >
       <div className="flow-mb-prop-group">
-        <div className="flow-mb-prop-heading">General</div>
-        <label className="flow-label" htmlFor={instructionsId}>Instructions</label>
+        <div className="flow-mb-prop-heading">{t('mb.general')}</div>
+        <label className="flow-label" htmlFor={instructionsId}>{t('hw.instructions')}</label>
         <textarea
           id={instructionsId}
           className="form-control form-control-sm"
           rows={3}
           value={exercise.instructions ?? ''}
           onChange={(event) => onChange({ instructions: event.target.value })}
-          placeholder="For example: Read the text and choose the correct answer."
+          placeholder={t('mb.instructionsPh')}
         />
         <div className="mt-3">
           <NumberField
-            label="Points"
+            label={t('mb.pointsLabel')}
             value={exercise.points}
             min={0}
             max={1000}
-            suffix="pts"
-            help="How many points the student gets for this exercise. They add up to the lesson score. Use 0 for exercises without a score, like a grammar scheme."
+            suffix={t('mb.pts')}
+            help={t('mb.pointsHelp')}
             onChange={(points) => onChange({ points })}
           />
           <div className="flow-mb-setting">
-            <span className="flow-label">Status</span>
-            <div className="flow-mb-segmented" role="group" aria-label="Required or optional">
-              <button type="button" className={exercise.required ? 'active' : ''} onClick={() => onChange({ required: true })}>Required</button>
-              <button type="button" className={!exercise.required ? 'active' : ''} onClick={() => onChange({ required: false })}>Optional</button>
+            <span className="flow-label">{t('common.status')}</span>
+            <div className="flow-mb-segmented" role="group" aria-label={t('mb.requiredOrOptional')}>
+              <button type="button" className={exercise.required ? 'active' : ''} onClick={() => onChange({ required: true })}>{t('mb.required')}</button>
+              <button type="button" className={!exercise.required ? 'active' : ''} onClick={() => onChange({ required: false })}>{t('mb.optional')}</button>
             </div>
             <div className="flow-mb-help">
               {exercise.required
-                ? 'Required: the student must do this exercise to finish the lesson.'
-                : 'Optional: extra practice. The student can skip it and still finish the lesson.'}
+                ? t('mb.requiredHint')
+                : t('mb.optionalHint')}
             </div>
           </div>
         </div>
       </div>
 
       <div className="flow-mb-prop-group">
-        <div className="flow-mb-prop-heading">{meta.label} settings</div>
+        <div className="flow-mb-prop-heading">{t('mb.typeSettings', { type: t(meta.label) })}</div>
         {fields.length === 0 ? (
-          <div className="flow-mb-help">This exercise type has no extra settings.</div>
+          <div className="flow-mb-help">{t('mb.noSettings')}</div>
         ) : fields.map((field) => (field.kind === 'switch' ? (
           <Switch
             key={field.key}
-            label={field.label}
-            help={field.help}
+            label={t(field.label)}
+            help={field.help ? t(field.help) : undefined}
             checked={settings[field.key]}
             onChange={(value) => patchSettings({ [field.key]: value })}
           />
         ) : (
           <NumberField
             key={field.key}
-            label={field.label}
-            help={field.help}
+            label={t(field.label)}
+            help={field.help ? t(field.help) : undefined}
             value={settings[field.key]}
             min={field.min}
             max={field.max}
-            suffix={field.suffix}
+            suffix={field.suffix ? t(field.suffix) : undefined}
             onChange={(value) => patchSettings({ [field.key]: value })}
           />
         )))}
       </div>
 
       <div className="flow-mb-prop-group">
-        <div className="flow-mb-prop-heading">Check</div>
+        <div className="flow-mb-prop-heading">{t('mb.check')}</div>
         {issues.length === 0 ? (
-          <div className="flow-mb-ready"><i className="fa-solid fa-circle-check me-2" aria-hidden="true"></i>Ready for students</div>
+          <div className="flow-mb-ready"><i className="fa-solid fa-circle-check me-2" aria-hidden="true"></i>{t('mb.ready')}</div>
         ) : (
           <ul className="flow-mb-issue-list">
             {issues.map((issue) => <li key={issue}>{issue}</li>)}
@@ -209,11 +212,11 @@ function ExerciseProperties({ exercise, onChange, onDuplicate, onDelete }) {
       <div className="d-flex gap-2">
         <button type="button" className="btn btn-sm btn-outline-secondary flex-fill" onClick={onDuplicate}>
           <i className="fa-solid fa-copy me-1" aria-hidden="true"></i>
-          Duplicate
+          {t('mb.duplicate')}
         </button>
         <button type="button" className="btn btn-sm btn-outline-danger flex-fill" onClick={onDelete}>
           <i className="fa-solid fa-trash-can me-1" aria-hidden="true"></i>
-          Delete
+          {t('common.delete')}
         </button>
       </div>
     </PanelShell>
@@ -221,27 +224,28 @@ function ExerciseProperties({ exercise, onChange, onDuplicate, onDelete }) {
 }
 
 function SectionProperties({ material, section, onPatchMaterial }) {
+  const { t } = useI18n();
   const levelId = useId();
   const exercises = section?.exercises ?? [];
   const allExercises = material.sections.flatMap((item) => item.exercises ?? []);
   const totalPoints = allExercises.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
   const required = allExercises.filter((item) => item.required).length;
-  const needsAttention = allExercises.filter((item) => validateExercise(item).length > 0).length;
+  const needsAttention = allExercises.filter((item) => validateExercise(item, t).length > 0).length;
 
   return (
-    <PanelShell title="Properties" subtitle="Select an exercise to edit its settings">
+    <PanelShell title={t('mb.properties')} subtitle={t('mb.selectExercise')}>
       {section && (
         <div className="flow-mb-prop-group">
-          <div className="flow-mb-prop-heading">This section</div>
+          <div className="flow-mb-prop-heading">{t('mb.thisSection')}</div>
           <dl className="flow-mb-stats">
-            <div><dt>Exercises</dt><dd>{exercises.length}</dd></div>
-            <div><dt>Points</dt><dd>{exercises.reduce((sum, item) => sum + (Number(item.points) || 0), 0)}</dd></div>
+            <div><dt>{t('mb.exercises')}</dt><dd>{exercises.length}</dd></div>
+            <div><dt>{t('mb.pointsLabel')}</dt><dd>{exercises.reduce((sum, item) => sum + (Number(item.points) || 0), 0)}</dd></div>
           </dl>
         </div>
       )}
       <div className="flow-mb-prop-group">
-        <div className="flow-mb-prop-heading">Material</div>
-        <label className="flow-label" htmlFor={levelId}>Level</label>
+        <div className="flow-mb-prop-heading">{t('mb.material')}</div>
+        <label className="flow-label" htmlFor={levelId}>{t('mb.level')}</label>
         <select
           id={levelId}
           className="form-select form-select-sm mb-3"
@@ -251,23 +255,23 @@ function SectionProperties({ material, section, onPatchMaterial }) {
           {LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
         </select>
         <dl className="flow-mb-stats">
-          <div><dt>Sections</dt><dd>{material.sections.length}</dd></div>
-          <div><dt>Exercises</dt><dd>{allExercises.length}</dd></div>
-          <div><dt>Required</dt><dd>{required}</dd></div>
-          <div><dt>Total points</dt><dd>{totalPoints}</dd></div>
+          <div><dt>{t('mb.sections')}</dt><dd>{material.sections.length}</dd></div>
+          <div><dt>{t('mb.exercises')}</dt><dd>{allExercises.length}</dd></div>
+          <div><dt>{t('mb.required')}</dt><dd>{required}</dd></div>
+          <div><dt>{t('mb.totalPoints')}</dt><dd>{totalPoints}</dd></div>
         </dl>
         {needsAttention > 0 ? (
           <div className="flow-mb-issues mt-3 mb-0">
             <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-            <span>{needsAttention} exercise{needsAttention === 1 ? ' needs' : 's need'} attention before publishing.</span>
+            <span>{t('mb.needAttention', { count: needsAttention })}</span>
           </div>
         ) : allExercises.length > 0 && (
-          <div className="flow-mb-ready mt-3"><i className="fa-solid fa-circle-check me-2" aria-hidden="true"></i>All exercises are ready</div>
+          <div className="flow-mb-ready mt-3"><i className="fa-solid fa-circle-check me-2" aria-hidden="true"></i>{t('mb.allReady')}</div>
         )}
       </div>
       <div className="flow-mb-tip">
         <i className="fa-regular fa-lightbulb" aria-hidden="true"></i>
-        <span>Drag sections and exercises by the <i className="fa-solid fa-grip-vertical mx-1" aria-hidden="true"></i> handle to reorder them. Double-click a section to rename it.</span>
+        <span>{t('mb.tipBefore')} <i className="fa-solid fa-grip-vertical mx-1" aria-hidden="true"></i> {t('mb.tipAfter')}</span>
       </div>
     </PanelShell>
   );

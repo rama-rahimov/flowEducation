@@ -5,20 +5,22 @@ import Link from 'next/link';
 import { EmptyState, LoadingBlock, PageHeader, ProgressBar } from '@/components/student/StudentUi';
 import { apiRequest } from '@/lib/client-api';
 import { formatDue } from '@/lib/homework';
+import { useI18n } from '@/components/I18nProvider';
 
 /** Small numbers of one assignment, as in Homework Progress. */
 export function HomeworkCounts({ stats }) {
+  const { t } = useI18n();
   const done = (stats?.submitted ?? 0) + (stats?.reviewed ?? 0);
   return (
     <div className="flow-hw-counts">
-      <span title="Submitted or reviewed"><i className="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>{done}/{stats?.total ?? 0}</span>
+      <span title={t('hw.submittedOrReviewed')}><i className="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>{done}/{stats?.total ?? 0}</span>
       {stats?.needsReview > 0 && (
-        <span className="text-warning-emphasis" title="Waiting for your review">
-          <i className="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>{stats.needsReview} to review
+        <span className="text-warning-emphasis" title={t('hw.waitingReview')}>
+          <i className="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>{t('hw.nToReview', { n: stats.needsReview })}
         </span>
       )}
       {stats?.overdue > 0 && (
-        <span className="text-danger" title="Deadline passed, not submitted"><i className="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>{stats.overdue} overdue</span>
+        <span className="text-danger" title={t('hw.deadlinePassed')}><i className="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>{t('hw.nOverdue', { n: stats.overdue })}</span>
       )}
     </div>
   );
@@ -26,6 +28,7 @@ export function HomeworkCounts({ stats }) {
 
 /** One assignment as a row (Assignments page and the class tab). */
 export function HomeworkRow({ item, showClass = true }) {
+  const { t } = useI18n();
   const done = (item.stats?.submitted ?? 0) + (item.stats?.reviewed ?? 0);
   const share = item.stats?.total ? Math.round((done / item.stats.total) * 100) : 0;
   return (
@@ -34,13 +37,13 @@ export function HomeworkRow({ item, showClass = true }) {
       <span className="flow-st-row-main">
         <span className="flow-st-row-title">{item.title}</span>
         <span className="flow-st-row-meta">
-          {showClass && <>{item.className}{item.audience === 'students' ? ' · chosen students' : ''} · </>}
+          {showClass && <>{item.className}{item.audience === 'students' ? ` · ${t('hw.chosenStudentsLower')}` : ''} · </>}
           {item.sectionTitle ? `${item.sectionTitle} · ` : ''}
-          {item.dueAt ? `Due ${formatDue(item.dueAt)}` : 'No deadline'}
+          {item.dueAt ? t('hw.due', { date: formatDue(item.dueAt, t) }) : t('hw.noDeadline')}
         </span>
       </span>
       <span className="flow-hw-row-progress">
-        <ProgressBar value={share} size="sm" tone={share === 100 ? 'success' : 'primary'} label="Submitted" />
+        <ProgressBar value={share} size="sm" tone={share === 100 ? 'success' : 'primary'} label={t('hw.state.submitted')} />
         <HomeworkCounts stats={item.stats} />
       </span>
       <i className="fa-solid fa-chevron-right text-secondary" aria-hidden="true"></i>
@@ -49,10 +52,10 @@ export function HomeworkRow({ item, showClass = true }) {
 }
 
 const FILTERS = [
-  { id: 'open', label: 'Open' },
-  { id: 'review', label: 'To review' },
-  { id: 'done', label: 'Done' },
-  { id: 'all', label: 'All' },
+  { id: 'open', label: 'hw.filter.open' },
+  { id: 'review', label: 'hw.toReview' },
+  { id: 'done', label: 'common.done' },
+  { id: 'all', label: 'common.all' },
 ];
 
 function matches(item, filter) {
@@ -65,6 +68,7 @@ function matches(item, filter) {
 
 /** Teacher: every homework given to classes, with how far students are. */
 export default function TeacherAssignmentsList() {
+  const { t } = useI18n();
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('open');
@@ -94,11 +98,11 @@ export default function TeacherAssignmentsList() {
   return (
     <div>
       <PageHeader
-        title="Assignments"
-        subtitle="Homework you gave your classes. Open one to see every student's progress and review their work."
+        title={t('nav.assignments')}
+        subtitle={t('hw.listSubtitle')}
         actions={(
           <Link href="/teacher/materials" className="btn btn-outline-primary">
-            <i className="fa-solid fa-folder-open me-2" aria-hidden="true"></i>Materials
+            <i className="fa-solid fa-folder-open me-2" aria-hidden="true"></i>{t('nav.materials')}
           </Link>
         )}
       />
@@ -108,17 +112,17 @@ export default function TeacherAssignmentsList() {
       {items && items.length === 0 && (
         <EmptyState
           icon="fa-house-laptop"
-          title="No homework given yet"
-          action={<Link href="/teacher/materials" className="btn btn-primary btn-sm">Open Materials</Link>}
+          title={t('hw.noneTitle')}
+          action={<Link href="/teacher/materials" className="btn btn-primary btn-sm">{t('hw.openMaterials')}</Link>}
         >
-          Add a Homework section to a material in Material Builder and press Assign Homework.
+          {t('hw.noneText')}
         </EmptyState>
       )}
 
       {items && items.length > 0 && (
         <>
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <div className="flow-mb-chips" role="tablist" aria-label="Filter assignments">
+            <div className="flow-mb-chips" role="tablist" aria-label={t('hw.filterAssignments')}>
               {FILTERS.map((item) => (
                 <button
                   key={item.id}
@@ -128,27 +132,27 @@ export default function TeacherAssignmentsList() {
                   className={`flow-mb-chip ${filter === item.id ? 'active' : ''}`}
                   onClick={() => setFilter(item.id)}
                 >
-                  {item.label} · {scoped.filter((entry) => matches(entry, item.id)).length}
+                  {t(item.label)} · {scoped.filter((entry) => matches(entry, item.id)).length}
                 </button>
               ))}
             </div>
             <div className="d-flex gap-2 ms-md-auto flow-st-filters">
-              <select className="form-select form-select-sm" value={classId} onChange={(event) => setClassId(event.target.value)} aria-label="Class">
-                <option value="">All classes</option>
+              <select className="form-select form-select-sm" value={classId} onChange={(event) => setClassId(event.target.value)} aria-label={t('st.class')}>
+                <option value="">{t('st.allClasses')}</option>
                 {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
               <input
                 type="search"
                 className="form-control form-control-sm flow-st-search"
-                placeholder="Search"
+                placeholder={t('common.search')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                aria-label="Search assignments"
+                aria-label={t('hw.searchAssignments')}
               />
             </div>
           </div>
           {visible.length === 0 ? (
-            <div className="flow-card p-4 text-secondary small">Nothing here.</div>
+            <div className="flow-card p-4 text-secondary small">{t('hw.nothingHere')}</div>
           ) : (
             <div className="flow-card p-2 d-flex flex-column gap-1">
               {visible.map((item) => <HomeworkRow key={item.id} item={item} />)}

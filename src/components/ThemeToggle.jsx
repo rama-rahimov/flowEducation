@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function ThemeToggle() {
+  const { t } = useI18n();
   const [theme, setTheme] = useState('light');
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export default function ThemeToggle() {
       type="button"
       className="flow-theme-toggle"
       onClick={toggle}
-      title={isDark ? 'Switch to light mode' : 'Switch to evening mode'}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to evening mode'}
+      title={isDark ? t('theme.light') : t('theme.dark')}
+      aria-label={isDark ? t('theme.light') : t('theme.dark')}
       aria-pressed={isDark}
     >
       <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>

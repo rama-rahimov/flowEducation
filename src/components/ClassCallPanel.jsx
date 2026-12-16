@@ -1,8 +1,10 @@
 'use client';
 
 import LiveKitRoom from '@/components/LiveKitRoom';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function ClassCallPanel({ call, variant, onAnswer, onDecline, onEnd }) {
+  const { t } = useI18n();
   const state = call?.state ?? 'idle';
   const isTeacher = variant === 'teacher';
   const note = call?.note;
@@ -14,13 +16,13 @@ export default function ClassCallPanel({ call, variant, onAnswer, onDecline, onE
       {isTeacher && state !== 'idle' && (
         <div className="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0 small" role="status">
           <span>
-            <strong>{state === 'calling' ? 'Calling…' : 'Call connected'}</strong>
+            <strong>{state === 'calling' ? t('call.calling') : t('call.connected')}</strong>
             {call?.className ? ` · ${call.className}` : ''}
-            {call?.callKind ? ` · ${call.callKind === 'video' ? 'Video' : 'Audio'} call` : ''}
+            {call?.callKind ? ` · ${call.callKind === 'video' ? t('call.video') : t('call.audio')}` : ''}
             {note ? ` · ${note}` : ''}
           </span>
           <button type="button" className="btn btn-sm btn-outline-danger" onClick={onEnd}>
-            End call
+            {t('call.end')}
           </button>
         </div>
       )}
@@ -29,19 +31,19 @@ export default function ClassCallPanel({ call, variant, onAnswer, onDecline, onE
         <div className="flow-card p-4 border-primary mb-0">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
-              <div className="text-primary small fw-semibold">Incoming call</div>
-              <div className="h5 mb-1">{call?.teacherName ?? 'Your teacher'}</div>
+              <div className="text-primary small fw-semibold">{t('call.incoming')}</div>
+              <div className="h5 mb-1">{call?.teacherName ?? t('call.yourTeacher')}</div>
               <div className="text-secondary small">
-                {call?.className ?? 'Class'} · Your teacher is calling you
+                {call?.className ?? t('st.class')} · {t('call.teacherCalling')}
               </div>
               {note && <div className="text-secondary small mt-1">{note}</div>}
             </div>
             <div className="d-flex gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={onDecline}>
-                Decline
+                {t('call.decline')}
               </button>
               <button type="button" className="btn btn-success" onClick={onAnswer}>
-                Answer
+                {t('call.answer')}
               </button>
             </div>
           </div>
@@ -51,16 +53,16 @@ export default function ClassCallPanel({ call, variant, onAnswer, onDecline, onE
       {!isTeacher && state === 'active' && (
         <div className="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0 small" role="status">
           <span>
-            Connected with {call?.teacherName ?? 'your teacher'}. The lesson has started.
+            {t('call.connectedWith', { name: call?.teacherName ?? t('call.yourTeacherLower') })}
           </span>
           <button type="button" className="btn btn-sm btn-outline-danger" onClick={onEnd}>
-            Leave call
+            {t('call.leave')}
           </button>
         </div>
       )}
 
       {!isTeacher && state === 'ended' && (
-        <div className="alert alert-light border mb-0 small">The call has ended.</div>
+        <div className="alert alert-light border mb-0 small">{t('call.ended')}</div>
       )}
 
       {call?.mode === 'live' && (

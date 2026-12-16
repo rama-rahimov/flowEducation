@@ -63,6 +63,9 @@ FlowEdu — платформа для изучения языков. Учите�
 - `app/(app)/admin/*` — рабочий раздел только `catalog`, остальные пока заглушки. Несуществующие пути ловит `[...slug]`.
 - `components/` — крупные компоненты: `LessonPlayer`, `MessageThread`, `ScheduleView`, `BoardEditor`, `LessonBuilder`, а также папки `material-builder/`, `student/`, `teacher/`, `media/`, `materials/`, `admin/`.
 - `lib/` — утилиты и логика контента (`lesson-content.js`, `homework.js`, `schedule.js` и др.).
+- Языки интерфейса `az | ru | en`: cookie `flowedu_lang` + `preferences.language`; без выбора — Accept-Language, иначе `en`. Строки — в `lib/i18n/messages/{en,ru,az}.js` (базовые) и словарях по областям `messages/{common,student,teacher,schedule,materials}.js` в формате `{ ключ: [en, ru, az] }`; недостающий перевод берётся из `en`. Множественное число — `ключ.one/few/many/other` + `t(key, { count })`. Клиент: `const { t } = useI18n()` (`components/I18nProvider.jsx`), сервер: `const t = await getT()` (`lib/i18n/server.js`), вне React — `defaultT` (английский). Хелперы в `lib/` принимают `t` последним аргументом; константы с подписями хранят ключи (`t(item.label)`). Переведён весь интерфейс; ошибки API и контент уроков по умолчанию — на английском. Новые тексты сразу писать через `t()` во всех трёх языках.
+- Уведомления: `lib/notify.js` + service worker `public/sw.js`, манифест `app/manifest.js`; звук — `lib/chime.js` (общий AudioContext, разблокируется первым жестом).
+- Часовые пояса — любые IANA (`lib/timezones.js`, на API `IsTimeZone` в `auth/timezones.ts`).
 - Стили: `app/globals.css` (большой файл) и `app/responsive.css`.
 
 ## Известные моменты

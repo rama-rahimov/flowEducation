@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MediaGallery } from '@/components/media/MediaView';
 import { isAnswerCorrect, normalizeAnswer, speakText } from '@/lib/lesson-content';
+import { useI18n } from '@/components/I18nProvider';
+import { defaultT } from '@/lib/i18n/messages';
 
 /**
  * Student mode. When a provider is present (Student Cabinet), answers live in
@@ -59,6 +61,7 @@ function useAnswerLock() {
 }
 
 function SaveWordButton({ item }) {
+  const { t } = useI18n();
   const attempt = useAttempt();
   const [state, setState] = useState('');
   if (!attempt?.saveWord) return null;
@@ -83,11 +86,11 @@ function SaveWordButton({ item }) {
       className={`flow-st-save-word ${state === 'saved' || state === 'exists' ? 'done' : ''}`}
       onClick={save}
       disabled={state === 'saving' || state === 'saved' || state === 'exists'}
-      title={state === 'exists' ? 'Already in My Words' : state === 'saved' ? 'Added to My Words' : 'Add to My Words'}
-      aria-label={`Add ${item.word} to My Words`}
+      title={state === 'exists' ? t('lp.inWords') : state === 'saved' ? t('lp.addedWords') : t('lp.addWords')}
+      aria-label={t('lp.addWordTo', { word: item.word })}
     >
       <i className={`fa-${state === 'saved' || state === 'exists' ? 'solid' : 'regular'} fa-bookmark`} aria-hidden="true"></i>
-      {state === 'error' && <span className="ms-1 small">Retry</span>}
+      {state === 'error' && <span className="ms-1 small">{t('lp.retry')}</span>}
     </button>
   );
 }
@@ -98,13 +101,14 @@ function percent(part, total) {
 }
 
 function Score({ answered, correct, total }) {
+  const { t } = useI18n();
   const feedback = useFeedback();
   const incorrect = Math.max(answered - correct, 0);
   if (!feedback) {
     return (
       <div className="flow-exercise-score" aria-live="polite">
         <div className="flow-exercise-score-labels">
-          <span className="text-secondary">Answered {answered} of {total}</span>
+          <span className="text-secondary">{t('lp.answeredOf', { answered, total })}</span>
         </div>
         <div className="flow-exercise-score-bar" aria-hidden="true">
           <span className="answered" style={{ width: `${percent(answered, total || answered)}%` }}></span>
@@ -116,8 +120,8 @@ function Score({ answered, correct, total }) {
   return (
     <div className="flow-exercise-score" aria-live="polite">
       <div className="flow-exercise-score-labels">
-        <span className="correct">Correct {percent(correct, answered)}%</span>
-        <span className="incorrect">Incorrect {percent(incorrect, answered)}%</span>
+        <span className="correct">{t('lp.correctPct', { n: percent(correct, answered) })}</span>
+        <span className="incorrect">{t('lp.incorrectPct', { n: percent(incorrect, answered) })}</span>
       </div>
       <div className="flow-exercise-score-bar" aria-hidden="true">
         <span className="correct" style={{ width: `${percent(correct, base)}%` }}></span>
@@ -146,7 +150,9 @@ function useOptionOrder(items, enabled) {
   }, [items, enabled]);
 }
 
-function SpeakerButton({ text, label = 'Play pronunciation' }) {
+function SpeakerButton({ text, label: labelProp }) {
+  const { t } = useI18n();
+  const label = labelProp ?? t('lp.playPronunciation');
   return (
     <button
       type="button"
@@ -204,6 +210,7 @@ function WordStudyCards({ words, showAudio }) {
  * then a tap on the picture shows the word, its translation and its pronunciation.
  */
 function WordPictureGame({ words }) {
+  const { t } = useI18n();
   const deck = useMemo(() => words.filter((item) => item.image?.url), [words]);
   const [order, setOrder] = useState(() => shuffled(deck.map((item) => item.id)));
   const [index, setIndex] = useState(0);
@@ -232,10 +239,10 @@ function WordPictureGame({ words }) {
   return (
     <div className="flow-word-game">
       <div className="d-flex align-items-center justify-content-between gap-2">
-        <span className="flow-word-game-count">Picture {Math.min(index + 1, order.length)} of {order.length}</span>
+        <span className="flow-word-game-count">{t('lp.pictureOf', { n: Math.min(index + 1, order.length), total: order.length })}</span>
         <button type="button" className="btn btn-sm btn-link text-decoration-none" onClick={restart}>
           <i className="fa-solid fa-shuffle me-1" aria-hidden="true"></i>
-          Shuffle
+          {t('lp.shuffle')}
         </button>
       </div>
       <button
@@ -243,13 +250,13 @@ function WordPictureGame({ words }) {
         className={`flow-word-game-card ${revealed ? 'revealed' : ''}`}
         onClick={() => setRevealed((value) => !value)}
         aria-pressed={revealed}
-        aria-label={revealed ? `Answer: ${current.word}. Tap to hide` : 'Name the word, then tap the picture to see the answer'}
+        aria-label={revealed ? t('lp.answerHide', { word: current.word }) : t('lp.nameWordAria')}
       >
         <WordImage item={current} className="flow-word-game-image" />
         {!revealed && (
           <span className="flow-word-game-hint">
             <i className="fa-solid fa-hand-pointer me-1" aria-hidden="true"></i>
-            Name the word, then tap the picture
+            {t('lp.nameWord')}
           </span>
         )}
       </button>
@@ -265,22 +272,22 @@ function WordPictureGame({ words }) {
             {!current.translation && current.meaning && <div className="flow-study-word-meaning">{current.meaning}</div>}
           </>
         ) : (
-          <span className="text-secondary small">What is this word?</span>
+          <span className="text-secondary small">{t('lp.whatWord')}</span>
         )}
       </div>
       <div className="d-flex justify-content-between gap-2">
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => go(index - 1)} disabled={index === 0}>
           <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-          Back
+          {t('common.back')}
         </button>
         {last ? (
           <button type="button" className="btn btn-sm btn-primary" onClick={restart}>
             <i className="fa-solid fa-rotate-right me-1" aria-hidden="true"></i>
-            Play again
+            {t('lp.playAgain')}
           </button>
         ) : (
           <button type="button" className="btn btn-sm btn-primary" onClick={() => go(index + 1)}>
-            Next
+            {t('common.next')}
             <i className="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
           </button>
         )}
@@ -290,6 +297,7 @@ function WordPictureGame({ words }) {
 }
 
 function WordStudy({ exercise }) {
+  const { t } = useI18n();
   const words = exercise.words ?? [];
   const canPlay = exercise.settings?.pictureGame !== false && words.some((item) => item.image?.url);
   const [mode, setMode] = useState('study');
@@ -298,10 +306,10 @@ function WordStudy({ exercise }) {
   return (
     <div className="d-flex flex-column gap-3">
       {canPlay && (
-        <div className="flow-mb-chips" role="tablist" aria-label="Mode">
+        <div className="flow-mb-chips" role="tablist" aria-label={t('lp.mode')}>
           {[
-            { id: 'study', icon: 'fa-book-open', label: 'Study the words' },
-            { id: 'game', icon: 'fa-images', label: 'Picture game' },
+            { id: 'study', icon: 'fa-book-open', label: t('ex.type.words') },
+            { id: 'game', icon: 'fa-images', label: t('ps.pictureGame') },
           ].map((item) => (
             <button
               key={item.id}
@@ -325,6 +333,7 @@ function WordStudy({ exercise }) {
 }
 
 function FlipCards({ exercise }) {
+  const { t } = useI18n();
   const [flipped, setFlipped] = useState({});
   const cards = useMemo(() => {
     const items = Array.isArray(exercise.cards)
@@ -346,7 +355,7 @@ function FlipCards({ exercise }) {
           className={`flow-flip-card ${flipped[card.id] ? 'flipped' : ''}`}
           key={card.id}
           aria-pressed={Boolean(flipped[card.id])}
-          aria-label={flipped[card.id] ? card.text : `Card ${index + 1}, tap to open`}
+          aria-label={flipped[card.id] ? card.text : t('lp.cardOpen', { n: index + 1 })}
           onClick={() => toggle(card.id)}
         >
           <span className="flow-flip-inner">
@@ -365,6 +374,7 @@ function FlipCards({ exercise }) {
 }
 
 function NewsStory({ exercise, userId }) {
+  const { t } = useI18n();
   const attempt = useAttempt();
   const [selected, setSelected] = useState(null);
   const [saved, setSaved] = useState('');
@@ -487,18 +497,18 @@ function NewsStory({ exercise, userId }) {
         <div
           className="flow-news-popover"
           role="dialog"
-          aria-label={`Translation for ${selected.word}`}
+          aria-label={t('lp.translationFor', { word: selected.word })}
           style={{ left: `${selected.left}px`, top: `${selected.top}px`, width: `${selected.width}px` }}
         >
           <div className="flow-news-popover-word">{selected.word}</div>
           <div className="flow-news-popover-translation">
-            {selected.translation || 'No translation saved for this word yet.'}
+            {selected.translation || t('lp.noTranslation')}
           </div>
           <div className="flow-news-popover-actions">
             <button
               type="button"
               className="flow-sound-button"
-              aria-label={`Play ${selected.word}`}
+              aria-label={t('lp.play', { word: selected.word })}
               onClick={() => speakText(selected.word)}
             >
               <i className="fa-solid fa-volume-high" aria-hidden="true"></i>
@@ -510,11 +520,11 @@ function NewsStory({ exercise, userId }) {
                 onClick={() => saveWord(selected.word, selected.translation ?? '')}
               >
                 <i className="fa-solid fa-bookmark me-1" aria-hidden="true"></i>
-                Save to dictionary
+                {t('ps.dictionary')}
               </button>
             )}
             <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setSelected(null)}>
-              Close
+              {t('common.close')}
             </button>
           </div>
         </div>
@@ -526,6 +536,7 @@ function NewsStory({ exercise, userId }) {
 }
 
 function TrueFalse({ exercise }) {
+  const { t } = useI18n();
   const [answers, setAnswers] = useExerciseValue(exercise.id, 'a', EMPTY);
   const isLocked = useAnswerLock();
   const feedback = useFeedback();
@@ -557,12 +568,12 @@ function TrueFalse({ exercise }) {
                     disabled={isLocked(checked)}
                     onClick={() => setAnswers((current) => ({ ...current, [item.id]: value }))}
                   >
-                    {value ? 'True' : 'False'}
+                    {value ? t('mb.true') : t('mb.false')}
                   </button>
                 ))}
                 {checked && feedback && (
                   <span className={`flow-answer-feedback ${isCorrect ? 'correct' : 'incorrect'}`}>
-                    {isCorrect ? 'Correct' : `Incorrect · ${item.answer ? 'True' : 'False'}`}
+                    {isCorrect ? t('mb.correct') : `${t('lp.incorrect')} · ${item.answer ? t('mb.true') : t('mb.false')}`}
                   </span>
                 )}
               </div>
@@ -575,6 +586,7 @@ function TrueFalse({ exercise }) {
 }
 
 function AudioBlock({ exercise, onPlayed }) {
+  const { t } = useI18n();
   const maxPlays = Number(exercise.settings?.maxPlays) || 0;
   const [plays, setPlays] = useState(0);
   const limitReached = maxPlays > 0 && plays >= maxPlays;
@@ -609,12 +621,12 @@ function AudioBlock({ exercise, onPlayed }) {
             }}
           >
             <i className="fa-solid fa-play me-2" aria-hidden="true"></i>
-            Play the audio
+            {t('lp.playAudio')}
           </button>
         )}
         {maxPlays > 0 && (
           <div className="text-secondary small mt-1">
-            {limitReached ? 'You have used all your listens.' : `You can listen ${maxPlays - plays} more time${maxPlays - plays === 1 ? '' : 's'}.`}
+            {limitReached ? t('lp.noListens') : t('lp.listensLeft', { count: maxPlays - plays })}
           </div>
         )}
       </div>
@@ -683,6 +695,7 @@ function ChoiceExercise({ exercise }) {
 }
 
 function Listening({ exercise }) {
+  const { t } = useI18n();
   const [done, setDone] = useState(false);
   const [showText, setShowText] = useState(false);
   const allowTranscript = exercise.settings?.showTranscript !== false && Boolean(exercise.transcript);
@@ -696,7 +709,7 @@ function Listening({ exercise }) {
         <div className="mt-3">
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setShowText((current) => !current)}>
             <i className="fa-solid fa-file-lines me-2" aria-hidden="true"></i>
-            {showText ? 'Hide transcript' : 'Show transcript'}
+            {showText ? t('lp.hideTranscript') : t('lp.showTranscript')}
           </button>
           {showText && <div className="flow-transcript mt-2">{exercise.transcript}</div>}
         </div>
@@ -717,6 +730,7 @@ function Reading({ exercise, userId }) {
 }
 
 function Matching({ exercise }) {
+  const { t } = useI18n();
   const pairs = exercise.pairs ?? [];
   const [answers, setAnswers] = useExerciseValue(exercise.id, 'a', EMPTY);
   const isLocked = useAnswerLock();
@@ -747,14 +761,14 @@ function Matching({ exercise }) {
                 value={value}
                 disabled={isLocked(Boolean(value))}
                 onChange={(event) => setAnswers((current) => ({ ...current, [pair.id]: event.target.value }))}
-                aria-label={`Match for ${pair.left}`}
+                aria-label={t('lp.matchFor', { item: pair.left })}
               >
-                <option value="" disabled>Choose the match…</option>
+                <option value="" disabled>{t('lp.chooseMatch')}</option>
                 {rightOptions.map((option) => <option key={option.id} value={option.id}>{option.text}</option>)}
               </select>
               <span className={`flow-match-status flow-answer-feedback ${state}`} aria-live="polite">
-                {state === 'correct' && <><i className="fa-solid fa-check me-1" aria-hidden="true"></i>Correct</>}
-                {state === 'incorrect' && <><i className="fa-solid fa-xmark me-1" aria-hidden="true"></i>Incorrect</>}
+                {state === 'correct' && <><i className="fa-solid fa-check me-1" aria-hidden="true"></i>{t('mb.correct')}</>}
+                {state === 'incorrect' && <><i className="fa-solid fa-xmark me-1" aria-hidden="true"></i>{t('lp.incorrect')}</>}
               </span>
             </div>
           );
@@ -765,6 +779,7 @@ function Matching({ exercise }) {
 }
 
 function WordOrderItem({ item, index, onResult, picked, setPicked, disabled, canRetry }) {
+  const { t } = useI18n();
   const feedback = useFeedback();
   const words = useMemo(() => String(item.sentence ?? '').trim().split(/\s+/).filter(Boolean), [item.sentence]);
   const bank = useMemo(() => {
@@ -785,7 +800,7 @@ function WordOrderItem({ item, index, onResult, picked, setPicked, disabled, can
     <div className="flow-question">
       <div className="flow-question-text">{index + 1}.</div>
       <div className={`flow-word-order-answer ${complete && feedback ? (isCorrect ? 'correct' : 'incorrect') : ''}`}>
-        {picked.length === 0 && <span className="text-secondary small">Tap the words below in the correct order</span>}
+        {picked.length === 0 && <span className="text-secondary small">{t('lp.tapWords')}</span>}
         {picked.map((id) => (
           <button key={id} type="button" className="flow-word-chip picked" disabled={disabled || complete && !canRetry} onClick={() => setPicked((current) => current.filter((value) => value !== id))}>
             {words[id]}
@@ -808,10 +823,10 @@ function WordOrderItem({ item, index, onResult, picked, setPicked, disabled, can
       {complete && feedback && (
         <div className="d-flex align-items-center gap-2 mt-2">
           <span className={`flow-answer-feedback ${isCorrect ? 'correct' : 'incorrect'}`}>
-            {isCorrect ? 'Correct' : `Answer: ${words.join(' ')}`}
+            {isCorrect ? t('mb.correct') : t('lp.answerIs', { answer: words.join(' ') })}
           </span>
           {!isCorrect && canRetry && !disabled && (
-            <button type="button" className="btn btn-sm btn-link text-decoration-none" onClick={() => setPicked([])}>Try again</button>
+            <button type="button" className="btn btn-sm btn-link text-decoration-none" onClick={() => setPicked([])}>{t('common.tryAgain')}</button>
           )}
         </div>
       )}
@@ -854,6 +869,8 @@ function WordOrder({ exercise }) {
 }
 
 function InlineChoice({ exercise }) {
+  const { t } = useI18n();
+  const attempt = useAttempt();
   const [answers, setAnswers] = useExerciseValue(exercise.id, 'a', EMPTY);
   const isLocked = useAnswerLock();
   const feedback = useFeedback();
@@ -881,7 +898,7 @@ function InlineChoice({ exercise }) {
                   disabled={isLocked(selected !== undefined)}
                   onChange={(event) => setAnswers((current) => ({ ...current, [item.id]: Number(event.target.value) }))}
                 >
-                  <option value="" disabled>Choose…</option>
+                  <option value="" disabled>{t('lp.choose')}</option>
                   {(order[item.id] ?? []).map((optionIndex) => (
                     <option key={`${item.id}-${optionIndex}`} value={optionIndex}>{item.options[optionIndex]}</option>
                   ))}
@@ -889,7 +906,7 @@ function InlineChoice({ exercise }) {
                 {parts.slice(1).join('___')}
                 {selected !== undefined && feedback && (
                   <span className={`flow-answer-feedback ms-2 ${isCorrect ? 'correct' : 'incorrect'}`}>
-                    {isCorrect ? 'Correct' : attempt ? 'Incorrect' : 'Try again'}
+                    {isCorrect ? t('mb.correct') : attempt ? t('lp.incorrect') : t('common.tryAgain')}
                   </span>
                 )}
               </span>
@@ -902,6 +919,7 @@ function InlineChoice({ exercise }) {
 }
 
 function FillGaps({ exercise }) {
+  const { t } = useI18n();
   const attempt = useAttempt();
   const [answers, setAnswers] = useExerciseValue(exercise.id, 'a', EMPTY);
   const [checkedValue, setChecked] = useExerciseValue(exercise.id, 'checked', false);
@@ -940,12 +958,12 @@ function FillGaps({ exercise }) {
                   value={answers[item.id] ?? ''}
                   readOnly={inputsLocked}
                   onChange={(event) => setAnswers((current) => ({ ...current, [item.id]: event.target.value }))}
-                  aria-label={`Answer for gap ${index + 1}`}
+                  aria-label={t('lp.gapAnswer', { n: index + 1 })}
                 />
                 {parts.slice(1).join('___')}
                 {checked && (
                   <span className={`flow-answer-feedback ms-2 ${isCorrect ? 'correct' : 'incorrect'}`}>
-                    {isCorrect ? 'Correct' : `Answer: ${String(item.answer ?? '').split('|')[0]}`}
+                    {isCorrect ? t('mb.correct') : t('lp.answerIs', { answer: String(item.answer ?? '').split('|')[0] })}
                   </span>
                 )}
               </span>
@@ -955,14 +973,14 @@ function FillGaps({ exercise }) {
       </div>
       {!inputsLocked && !gradeAll && (
         <div className="d-flex gap-2 mt-3">
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => setChecked(true)}>Check answers</button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setChecked(true)}>{t('lp.checkAnswers')}</button>
           {!attempt?.lockAnswers && (
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"
               onClick={() => { setChecked(false); setAnswers({}); }}
             >
-              Try again
+              {t('common.tryAgain')}
             </button>
           )}
         </div>
@@ -985,12 +1003,13 @@ function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Could not read the recording'));
+    reader.onerror = () => reject(new Error(defaultT('lp.readRecording')));
     reader.readAsDataURL(blob);
   });
 }
 
 function Speaking({ exercise }) {
+  const { t } = useI18n();
   const attempt = useAttempt();
   const limit = Number(exercise.settings?.timeLimit) || 0;
   const allowRetry = exercise.settings?.allowRetry !== false;
@@ -1022,7 +1041,7 @@ function Speaking({ exercise }) {
   async function start() {
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Recording is not supported in this browser.');
+      setError(t('lp.noRecording'));
       return;
     }
     try {
@@ -1052,7 +1071,7 @@ function Speaking({ exercise }) {
       setStatus('recording');
       timerRef.current = window.setInterval(() => setElapsed((current) => current + 1), 1000);
     } catch {
-      setError('Allow access to the microphone to record your answer.');
+      setError(t('lp.allowMic'));
     }
   }
 
@@ -1068,14 +1087,14 @@ function Speaking({ exercise }) {
         <div className="flow-recorder">
           <span className="flow-record-button" aria-hidden="true"><i className="fa-solid fa-microphone" aria-hidden="true"></i></span>
           <div className="flex-grow-1 min-w-0">
-            <div className="fw-semibold small">{audioUrl ? 'Recorded answer' : 'No recording'}</div>
+            <div className="fw-semibold small">{audioUrl ? t('ex.sum.recorded') : t('lp.noRecordingYet')}</div>
             {audioUrl && <audio controls src={audioUrl} className="w-100 mt-2" />}
           </div>
         </div>
       ) : (
       <div className="flow-recorder">
         {status === 'recording' ? (
-          <button type="button" className="flow-record-button recording" onClick={stop} aria-label="Stop recording">
+          <button type="button" className="flow-record-button recording" onClick={stop} aria-label={t('lp.stopRecording')}>
             <i className="fa-solid fa-stop" aria-hidden="true"></i>
           </button>
         ) : (
@@ -1084,16 +1103,16 @@ function Speaking({ exercise }) {
             className="flow-record-button"
             onClick={start}
             disabled={status === 'done' && !allowRetry}
-            aria-label={status === 'done' ? 'Record again' : 'Start recording'}
+            aria-label={status === 'done' ? t('lp.recordAgain') : t('lp.startRecording')}
           >
             <i className="fa-solid fa-microphone" aria-hidden="true"></i>
           </button>
         )}
         <div className="flex-grow-1 min-w-0">
           <div className="fw-semibold small">
-            {status === 'recording' && 'Recording…'}
-            {status === 'idle' && 'Press the microphone to start'}
-            {status === 'done' && (allowRetry ? 'Recorded. Listen or record again.' : 'Recorded.')}
+            {status === 'recording' && t('lp.recording')}
+            {status === 'idle' && t('lp.pressMic')}
+            {status === 'done' && (allowRetry ? t('lp.recordedRetry') : t('lp.recorded'))}
           </div>
           <div className="text-secondary small">
             {formatSeconds(elapsed)}{limit > 0 ? ` / ${formatSeconds(limit)}` : ''}
@@ -1108,6 +1127,7 @@ function Speaking({ exercise }) {
 }
 
 function Writing({ exercise }) {
+  const { t } = useI18n();
   const attempt = useAttempt();
   const feedback = useFeedback();
   const [text, setText] = useExerciseValue(exercise.id, 'text', '');
@@ -1129,31 +1149,31 @@ function Writing({ exercise }) {
           value={text}
           readOnly={locked}
           onChange={(event) => { setText(event.target.value); setSubmitted(false); }}
-          placeholder="Write your answer here…"
+          placeholder={t('lp.writeHere')}
         />
         <div className={`flow-word-count ${tooShort || tooLong ? 'warn' : 'ok'}`}>
-          {words} word{words === 1 ? '' : 's'}
-          {minWords > 0 && maxWords > 0 && ` · ${minWords}–${maxWords} required`}
-          {minWords > 0 && !maxWords && ` · at least ${minWords}`}
-          {!minWords && maxWords > 0 && ` · up to ${maxWords}`}
+          {t('ex.count.word', { count: words })}
+          {minWords > 0 && maxWords > 0 && ` · ${t('lp.wordsRequired', { min: minWords, max: maxWords })}`}
+          {minWords > 0 && !maxWords && ` · ${t('lp.atLeast', { n: minWords })}`}
+          {!minWords && maxWords > 0 && ` · ${t('lp.upTo', { n: maxWords })}`}
         </div>
       </div>
       {attempt?.gradeAll ? (
         // Homework: the text is saved as it is typed and goes with the whole work.
-        !locked && <div className="small text-secondary"><i className="fa-solid fa-cloud me-1" aria-hidden="true"></i>Saved automatically. Your teacher reads it after you submit.</div>
+        !locked && <div className="small text-secondary"><i className="fa-solid fa-cloud me-1" aria-hidden="true"></i>{t('lp.autoSaved')}</div>
       ) : (
         <div className="d-flex align-items-center gap-2">
           {!locked && (
             <button type="button" className="btn btn-sm btn-primary" disabled={tooShort || tooLong || !words} onClick={() => setSubmitted(true)}>
-              {attempt ? 'Save answer' : 'Submit answer'}
+              {attempt ? t('lp.saveAnswer') : t('lp.submitAnswer')}
             </button>
           )}
-          {submitted && <span className="flow-answer-feedback correct">{attempt ? attempt.writingNote ?? 'Answer saved' : 'Sent to your teacher'}</span>}
+          {submitted && <span className="flow-answer-feedback correct">{attempt ? attempt.writingNote ?? t('lp.answerSaved') : t('lp.sentToTeacher')}</span>}
         </div>
       )}
       {(attempt?.gradeAll ? locked && feedback : submitted) && exercise.sample && (
         <div className="flow-transcript">
-          <div className="fw-semibold small mb-1">Model answer</div>
+          <div className="fw-semibold small mb-1">{t('lp.modelAnswer')}</div>
           {exercise.sample}
         </div>
       )}
@@ -1179,8 +1199,9 @@ const BODIES = {
 };
 
 function ExerciseBody({ exercise, userId }) {
+  const { t } = useI18n();
   const Body = BODIES[exercise.type];
-  if (!Body) return <div className="text-secondary small">Unknown exercise type.</div>;
+  if (!Body) return <div className="text-secondary small">{t('lp.unknownType')}</div>;
   return <Body exercise={exercise} userId={userId} />;
 }
 
@@ -1190,6 +1211,7 @@ function ExerciseExtra({ exercise }) {
 }
 
 function ExerciseArticle({ exercise, exerciseIndex, userId }) {
+  const { t } = useI18n();
   return (
     <article className="flow-lesson-exercise">
       <div className="flow-lesson-exercise-head">
@@ -1197,8 +1219,8 @@ function ExerciseArticle({ exercise, exerciseIndex, userId }) {
         <div className="flex-grow-1 min-w-0">
           <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
             <h4 className="h6 mb-0">{exercise.title}</h4>
-            {exercise.required === false && <span className="flow-mb-badge">Optional</span>}
-            {Number(exercise.points) > 0 && <span className="flow-mb-badge points">{exercise.points} pts</span>}
+            {exercise.required === false && <span className="flow-mb-badge">{t('mb.optional')}</span>}
+            {Number(exercise.points) > 0 && <span className="flow-mb-badge points">{t('mb.points', { n: exercise.points })}</span>}
           </div>
           {exercise.description && <p className="text-secondary small mb-1">{exercise.description}</p>}
           {exercise.instructions && (
@@ -1217,6 +1239,7 @@ function ExerciseArticle({ exercise, exerciseIndex, userId }) {
 }
 
 export default function LessonPlayer({ material, userId, initialSection = 0, onSectionChange, footer, visitedIds }) {
+  const { t } = useI18n();
   const sections = material?.sections ?? [];
   const exerciseCount = sections.reduce((sum, section) => sum + (section.exercises?.length ?? 0), 0);
   const [page, setPage] = useState(() => Math.max(0, Math.min(Number(initialSection) || 0, Math.max(sections.length - 1, 0))));
@@ -1246,10 +1269,10 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
       <div className="flow-lesson-player-head">
         {material?.image && <img src={material.image} alt="" className="flow-lesson-cover" />}
         <div>
-          <div className="flow-lesson-level">{material?.level || 'Lesson'}</div>
-          <h2 className="h4 mb-1">{material?.title || 'Untitled lesson'}</h2>
+          <div className="flow-lesson-level">{material?.level || t('mat.type.lesson')}</div>
+          <h2 className="h4 mb-1">{material?.title || t('lp.untitledLesson')}</h2>
           <div className="text-secondary small">
-            {sections.length} section{sections.length === 1 ? '' : 's'} · {exerciseCount} exercise{exerciseCount === 1 ? '' : 's'}
+            {t('mat.sectionCount', { count: sections.length })} · {t('st.exerciseCount', { count: exerciseCount })}
           </div>
         </div>
       </div>
@@ -1257,12 +1280,12 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
       {sections.length === 0 ? (
         <div className="flow-empty-materials">
           <i className="fa-solid fa-book-open fa-2x mb-3" aria-hidden="true"></i>
-          <div>This lesson has no sections yet.</div>
+          <div>{t('lp.noSections')}</div>
         </div>
       ) : (
         <div className="flow-lesson-layout">
-          <nav className="flow-lesson-nav" aria-label="Sections">
-            <div className="flow-lesson-nav-title">Sections</div>
+          <nav className="flow-lesson-nav" aria-label={t('mb.sections')}>
+            <div className="flow-lesson-nav-title">{t('mb.sections')}</div>
             <ol className="flow-lesson-nav-list">
               {sections.map((section, index) => {
                 const count = section.exercises?.length ?? 0;
@@ -1280,10 +1303,10 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
                           : index + 1}
                       </span>
                       <span className="flow-lesson-nav-text">
-                        <span className="flow-lesson-nav-name">{section.title || 'Untitled section'}</span>
+                        <span className="flow-lesson-nav-name">{section.title || t('mb.untitledSection')}</span>
                         <span className="flow-lesson-nav-meta">
-                          {section.kind === 'homework' && <span className="flow-homework-tag me-1">Homework</span>}
-                          {count} exercise{count === 1 ? '' : 's'}
+                          {section.kind === 'homework' && <span className="flow-homework-tag me-1">{t('hw.homework')}</span>}
+                          {t('st.exerciseCount', { count })}
                         </span>
                       </span>
                     </button>
@@ -1298,8 +1321,8 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
               <section className={`flow-lesson-section ${section.kind === 'homework' ? 'is-homework' : ''}`} key={section.id} hidden={sectionIndex !== current}>
                 <div className="flow-lesson-section-head">
                   <span className="flow-lesson-section-number">
-                    {section.kind === 'homework' && <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop me-1" aria-hidden="true"></i>Homework</span>}
-                    {sections.length > 1 ? `Section ${sectionIndex + 1} of ${sections.length}` : ''}
+                    {section.kind === 'homework' && <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop me-1" aria-hidden="true"></i>{t('hw.homework')}</span>}
+                    {sections.length > 1 ? t('lp.sectionOf', { n: sectionIndex + 1, total: sections.length }) : ''}
                   </span>
                   <h3 className="h5 mb-1">{section.title}</h3>
                   {section.description && <p className="text-secondary small mb-0">{section.description}</p>}
@@ -1307,7 +1330,7 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
                 <MediaGallery items={section.media} />
                 <div className="d-flex flex-column gap-3">
                   {(section.exercises ?? []).length === 0 && (
-                    <div className="text-secondary small">No exercises in this section yet.</div>
+                    <div className="text-secondary small">{t('mb.noExercises')}</div>
                   )}
                   {(section.exercises ?? []).map((exercise, exerciseIndex) => (
                     <ExerciseArticle key={exercise.id} exercise={exercise} exerciseIndex={exerciseIndex} userId={userId} />
@@ -1319,16 +1342,16 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
             <div className="flow-lesson-pager">
               <button type="button" className="btn btn-outline-secondary flow-lesson-pager-button" onClick={() => goTo(current - 1)} disabled={current === 0}>
                 <i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>
-                Back
+                {t('common.back')}
               </button>
-              <div className="flow-lesson-pages-dots" role="group" aria-label="Pages">
+              <div className="flow-lesson-pages-dots" role="group" aria-label={t('lp.pages')}>
                 {sections.map((section, index) => (
                   <button
                     key={section.id}
                     type="button"
                     className={`flow-lesson-page ${index === current ? 'active' : ''}`}
                     onClick={() => goTo(index)}
-                    aria-label={`Section ${index + 1}: ${section.title}`}
+                    aria-label={`${t('mb.sectionN', { n: index + 1 })}: ${section.title}`}
                     aria-current={index === current ? 'page' : undefined}
                     title={section.title}
                   >
@@ -1338,13 +1361,13 @@ export default function LessonPlayer({ material, userId, initialSection = 0, onS
               </div>
               {current < sections.length - 1 ? (
                 <button type="button" className="btn btn-primary flow-lesson-pager-button" onClick={() => goTo(current + 1)}>
-                  Next
+                  {t('common.next')}
                   <i className="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i>
                 </button>
               ) : (
                 <span className="flow-lesson-finished">
                   <i className="fa-solid fa-flag-checkered me-2" aria-hidden="true"></i>
-                  Last section
+                  {t('lp.lastSection')}
                 </span>
               )}
             </div>

@@ -4,37 +4,38 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import useMenuAlerts from '@/components/useMenuAlerts';
+import { useI18n } from '@/components/I18nProvider';
 
 const MENUS = {
   teacher: [
-    { href: '/teacher/dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
-    { href: '/teacher/classes', label: 'Classes', icon: 'fa-users' },
-    { href: '/teacher/students', label: 'Students', icon: 'fa-user-group' },
-    { href: '/teacher/schedule', label: 'Schedule', icon: 'fa-calendar-days' },
-    { href: '/teacher/materials', label: 'Materials', icon: 'fa-folder-open' },
-    { href: '/teacher/assignments', label: 'Assignments', icon: 'fa-list-check' },
-    { href: '/messages', label: 'Messages', icon: 'fa-comments' },
+    { href: '/teacher/dashboard', label: 'nav.dashboard', icon: 'fa-gauge-high' },
+    { href: '/teacher/classes', label: 'nav.classes', icon: 'fa-users' },
+    { href: '/teacher/students', label: 'nav.students', icon: 'fa-user-group' },
+    { href: '/teacher/schedule', label: 'nav.schedule', icon: 'fa-calendar-days' },
+    { href: '/teacher/materials', label: 'nav.materials', icon: 'fa-folder-open' },
+    { href: '/teacher/assignments', label: 'nav.assignments', icon: 'fa-list-check' },
+    { href: '/messages', label: 'nav.messages', icon: 'fa-comments' },
   ],
   student: [
-    { href: '/student/dashboard', label: 'Dashboard', icon: 'fa-house' },
-    { href: '/student/classes', label: 'My Classes', icon: 'fa-users' },
-    { href: '/student/lessons', label: 'My Lessons', icon: 'fa-graduation-cap' },
-    { href: '/student/words', label: 'My Words', icon: 'fa-book-open' },
-    { href: '/student/assignments', label: 'Assignments', icon: 'fa-list-check' },
-    { href: '/messages', label: 'Messages', icon: 'fa-comments' },
-    { href: '/student/settings', label: 'Settings', icon: 'fa-gear' },
+    { href: '/student/dashboard', label: 'nav.dashboard', icon: 'fa-house' },
+    { href: '/student/classes', label: 'nav.myClasses', icon: 'fa-users' },
+    { href: '/student/lessons', label: 'nav.myLessons', icon: 'fa-graduation-cap' },
+    { href: '/student/words', label: 'nav.myWords', icon: 'fa-book-open' },
+    { href: '/student/assignments', label: 'nav.assignments', icon: 'fa-list-check' },
+    { href: '/messages', label: 'nav.messages', icon: 'fa-comments' },
+    { href: '/student/settings', label: 'nav.settings', icon: 'fa-gear' },
   ],
   admin: [
-    { href: '/admin/dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
-    { href: '/admin/catalog', label: 'Catalog', icon: 'fa-store' },
-    { href: '/admin/users', label: 'Users', icon: 'fa-users' },
-    { href: '/admin/teachers', label: 'Teachers', icon: 'fa-chalkboard-user' },
-    { href: '/admin/payments', label: 'Payments', icon: 'fa-credit-card' },
-    { href: '/admin/payouts', label: 'Payouts', icon: 'fa-money-bill-transfer' },
-    { href: '/admin/plans', label: 'Plans', icon: 'fa-layer-group' },
-    { href: '/admin/promotions', label: 'Promotions', icon: 'fa-bullhorn' },
-    { href: '/admin/support', label: 'Support', icon: 'fa-headset' },
-    { href: '/admin/settings', label: 'Settings', icon: 'fa-gear' },
+    { href: '/admin/dashboard', label: 'nav.dashboard', icon: 'fa-gauge-high' },
+    { href: '/admin/catalog', label: 'nav.catalog', icon: 'fa-store' },
+    { href: '/admin/users', label: 'nav.users', icon: 'fa-users' },
+    { href: '/admin/teachers', label: 'nav.teachers', icon: 'fa-chalkboard-user' },
+    { href: '/admin/payments', label: 'nav.payments', icon: 'fa-credit-card' },
+    { href: '/admin/payouts', label: 'nav.payouts', icon: 'fa-money-bill-transfer' },
+    { href: '/admin/plans', label: 'nav.plans', icon: 'fa-layer-group' },
+    { href: '/admin/promotions', label: 'nav.promotions', icon: 'fa-bullhorn' },
+    { href: '/admin/support', label: 'nav.support', icon: 'fa-headset' },
+    { href: '/admin/settings', label: 'nav.settings', icon: 'fa-gear' },
   ],
 };
 
@@ -63,6 +64,7 @@ export default function Sidebar({ user }) {
   const items = MENUS[role] ?? MENUS.student;
   const [mobileOpen, setMobileOpen] = useState(false);
   const badges = useMenuAlerts(user);
+  const { t } = useI18n();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -82,7 +84,7 @@ export default function Sidebar({ user }) {
       <button
         type="button"
         className="flow-sidebar-toggle"
-        aria-label="Open menu"
+        aria-label={t('nav.openMenu')}
         aria-expanded={mobileOpen}
         aria-controls="flow-sidebar"
         onClick={() => setMobileOpen(true)}
@@ -106,7 +108,7 @@ export default function Sidebar({ user }) {
         <button
           type="button"
           className="flow-sidebar-close"
-          aria-label="Close menu"
+          aria-label={t('nav.closeMenu')}
           onClick={() => setMobileOpen(false)}
         >
           <i className="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -128,7 +130,7 @@ export default function Sidebar({ user }) {
                   </span>
                 )}
               </span>
-              <span className="flow-nav-label">{item.label}</span>
+              <span className="flow-nav-label">{t(item.label)}</span>
             </Link>
           ))}
         </nav>

@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { getT } from '@/lib/i18n/server';
 
-export default function AdminOnly() {
+export default async function AdminOnly() {
+  const t = await getT();
   return (
     <div className="flow-card p-4">
-      <h1 className="h4">Administrators only</h1>
-      <p className="text-secondary">You do not have access to the Admin Panel.</p>
-      <Link href="/" className="btn btn-outline-primary btn-sm">Go to the home page</Link>
+      <h1 className="h4">{t('admin.onlyTitle')}</h1>
+      <p className="text-secondary">{t('admin.onlyText')}</p>
+      <Link href="/" className="btn btn-outline-primary btn-sm">{t('admin.goHome')}</Link>
     </div>
   );
 }

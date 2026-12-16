@@ -8,39 +8,41 @@ import LessonPlayer, { LessonAttemptContext } from '@/components/LessonPlayer';
 import { AssignmentStatus, LoadingBlock, StatusPill } from '@/components/student/StudentUi';
 import { apiRequest, postJson } from '@/lib/client-api';
 import { formatDue, formatDuration, formatStamp } from '@/lib/homework';
+import { useI18n } from '@/components/I18nProvider';
 
 const MANUAL = new Set(['writing', 'speaking']);
 const noop = () => {};
 
-function resultLabel(result) {
+function resultLabel(result, t) {
   if (!result) return null;
   if (MANUAL.has(result.type)) {
     return result.state === 'skipped'
-      ? { tone: 'neutral', text: 'Skipped' }
-      : { tone: 'warning', text: 'Checked by you' };
+      ? { tone: 'neutral', text: t('hw.skipped') }
+      : { tone: 'warning', text: t('hw.checkedByYou') };
   }
-  if (result.state === 'skipped') return { tone: 'neutral', text: 'Skipped' };
-  if (!result.auto) return { tone: 'info', text: result.state === 'viewed' ? 'Viewed' : 'Done' };
+  if (result.state === 'skipped') return { tone: 'neutral', text: t('hw.skipped') };
+  if (!result.auto) return { tone: 'info', text: result.state === 'viewed' ? t('hw.viewed') : t('common.done') };
   const tone = result.correct === result.items ? 'success' : result.correct > 0 ? 'warning' : 'danger';
-  const partial = result.answered < result.items ? ` · ${result.items - result.answered} not answered` : '';
-  return { tone, text: `${result.correct}/${result.items} correct${partial}` };
+  const partial = result.answered < result.items ? ` · ${t('hw.notAnswered', { n: result.items - result.answered })}` : '';
+  return { tone, text: `${t('hw.correctOf', { correct: result.correct, total: result.items })}${partial}` };
 }
 
 /** Teacher's block under each exercise: auto result, time, and the score/comment form. */
 function ReviewBox({ result, answeredAt, value, onChange, editable }) {
-  const label = resultLabel(result);
+  const { t } = useI18n();
+  const label = resultLabel(result, t);
   const manual = MANUAL.has(result?.type);
   return (
     <div className="flow-hw-review-box mt-3">
       <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         {label && <StatusPill tone={label.tone}>{label.text}</StatusPill>}
-        {answeredAt && <span className="small text-secondary">Last answer {formatStamp(answeredAt)}</span>}
+        {answeredAt && <span className="small text-secondary">{t('hw.lastAnswer', { time: formatStamp(answeredAt, t) })}</span>}
       </div>
       {editable ? (
         <div className="flow-hw-review-fields">
           {manual && (
             <label className="flow-hw-score">
-              <span className="small fw-semibold">Score</span>
+              <span className="small fw-semibold">{t('hw.score')}</span>
               <span className="input-group input-group-sm">
                 <input
                   type="number"
@@ -49,20 +51,20 @@ function ReviewBox({ result, answeredAt, value, onChange, editable }) {
                   className="form-control"
                   value={value?.score ?? ''}
                   onChange={(event) => onChange({ ...value, score: event.target.value === '' ? null : Number(event.target.value) })}
-                  aria-label="Score from 0 to 100"
+                  aria-label={t('hw.scoreAria')}
                 />
                 <span className="input-group-text">%</span>
               </span>
             </label>
           )}
           <label className="flex-grow-1">
-            <span className="small fw-semibold">Comment{manual ? '' : ' (optional)'}</span>
+            <span className="small fw-semibold">{manual ? t('hw.comment') : t('hw.commentOptional')}</span>
             <textarea
               className="form-control form-control-sm"
               rows={2}
               value={value?.comment ?? ''}
               onChange={(event) => onChange({ ...value, comment: event.target.value })}
-              placeholder="Visible to the student after the review"
+              placeholder={t('hw.commentPh')}
             />
           </label>
         </div>
@@ -80,6 +82,7 @@ function ReviewBox({ result, answeredAt, value, onChange, editable }) {
 
 /** Teacher: one student's homework with every answer, auto results and the manual assessment. */
 export default function HomeworkReview({ assignmentId, attemptId }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -144,7 +147,7 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
         complete,
       });
       apply(value);
-      setNotice(complete ? 'Marked as reviewed. The student can see the result now.' : 'Draft saved.');
+      setNotice(complete ? t('hw.markedReviewed') : t('hw.draftSaved'));
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -157,7 +160,7 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
     setError('');
     try {
       apply(await postJson(`/api/assignments/${assignmentId}/submissions/${attemptId}/return`, {}));
-      setNotice('Returned. The student can change the answers and submit again.');
+      setNotice(t('hw.returned'));
     } catch (returnError) {
       setError(returnError.message);
     } finally {
@@ -167,7 +170,7 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
 
   const back = (
     <Link href={`/teacher/assignments/${assignmentId}`} className="btn btn-link px-0 mb-2">
-      <i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Homework Progress
+      <i className="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>{t('hw.progressTitle')}
     </Link>
   );
 
@@ -185,8 +188,8 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
         <div className="flow-min-0">
           <h1 className="h4 mb-1">{student.name}</h1>
           <div className="text-secondary small">
-            <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop" aria-hidden="true"></i>{assignment.sectionTitle || 'Homework'}</span>
-            {assignment.title} · Due {formatDue(assignment.dueAt)}
+            <span className="flow-homework-tag me-2"><i className="fa-solid fa-house-laptop" aria-hidden="true"></i>{assignment.sectionTitle || t('hw.homework')}</span>
+            {assignment.title} · {t('hw.due', { date: formatDue(assignment.dueAt, t) })}
           </div>
         </div>
         <div className="ms-md-auto d-flex flex-wrap align-items-center gap-2">
@@ -196,10 +199,10 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
               className="form-select form-select-sm w-auto"
               value={attemptId}
               onChange={(event) => router.push(`/teacher/assignments/${assignmentId}/review/${event.target.value}`)}
-              aria-label="Attempt"
+              aria-label={t('hw.attempt')}
             >
               {data.attempts.map((item) => (
-                <option key={item.id} value={item.id}>Attempt {item.number}{item.status === 'in_progress' ? ' (in progress)' : ''}</option>
+                <option key={item.id} value={item.id}>{t('hw.attemptN', { n: item.number })}{item.status === 'in_progress' ? ` (${t('hw.inProgressLower')})` : ''}</option>
               ))}
             </select>
           )}
@@ -210,34 +213,34 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
         <div className="flow-card flow-hw-tile primary">
           <i className="fa-solid fa-list-check" aria-hidden="true"></i>
           <span className="flow-hw-tile-value">{doneCount}/{data.exercises.length}</span>
-          <span className="flow-hw-tile-label">Exercises done</span>
+          <span className="flow-hw-tile-label">{t('hw.exercisesDone')}</span>
         </div>
         <div className="flow-card flow-hw-tile info">
           <i className="fa-solid fa-check-double" aria-hidden="true"></i>
           <span className="flow-hw-tile-value">{attempt.total ? `${attempt.correct}/${attempt.total}` : '—'}</span>
-          <span className="flow-hw-tile-label">Correct (auto)</span>
+          <span className="flow-hw-tile-label">{t('hw.correctAuto')}</span>
         </div>
         <div className="flow-card flow-hw-tile success">
           <i className="fa-solid fa-star" aria-hidden="true"></i>
           <span className="flow-hw-tile-value">{status === 'reviewed' && attempt.finalScore !== null ? `${attempt.finalScore}%` : data.previewScore !== null && data.previewScore !== undefined ? `${data.previewScore}%` : '—'}</span>
-          <span className="flow-hw-tile-label">{status === 'reviewed' ? 'Result' : 'Result so far'}</span>
+          <span className="flow-hw-tile-label">{status === 'reviewed' ? t('hw.result') : t('hw.resultSoFar')}</span>
         </div>
         <div className="flow-card flow-hw-tile neutral">
           <i className="fa-solid fa-clock" aria-hidden="true"></i>
-          <span className="flow-hw-tile-value">{formatDuration(attempt.activeSeconds)}</span>
-          <span className="flow-hw-tile-label">Time spent</span>
+          <span className="flow-hw-tile-value">{formatDuration(attempt.activeSeconds, t)}</span>
+          <span className="flow-hw-tile-label">{t('hw.timeSpent')}</span>
         </div>
         <div className="flow-card flow-hw-tile neutral">
           <i className="fa-solid fa-calendar-check" aria-hidden="true"></i>
-          <span className="flow-hw-tile-value small">{formatStamp(attempt.completedAt)}</span>
-          <span className="flow-hw-tile-label">Submitted · started {formatStamp(attempt.startedAt)}</span>
+          <span className="flow-hw-tile-value small">{formatStamp(attempt.completedAt, t)}</span>
+          <span className="flow-hw-tile-label">{t('hw.submittedStarted', { time: formatStamp(attempt.startedAt, t) })}</span>
         </div>
       </div>
 
       {!editable && (
         <div className="alert alert-info py-2 small">
           <i className="fa-solid fa-pen me-2" aria-hidden="true"></i>
-          The student is still working on this attempt (last activity {formatStamp(attempt.lastActivityAt)}). You can review it once it is submitted.
+          {t('hw.stillWorking', { time: formatStamp(attempt.lastActivityAt, t) })}
         </div>
       )}
 
@@ -247,21 +250,21 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
 
       {editable && (
         <div className="flow-card p-3 mt-3 flow-hw-review-final">
-          <h2 className="h6 mb-3">Overall assessment</h2>
+          <h2 className="h6 mb-3">{t('hw.overall')}</h2>
           <div className="row g-3">
             <div className="col-sm-3">
-              <label className="form-label small fw-semibold" htmlFor="hw-grade">Grade</label>
-              <input id="hw-grade" className="form-control" value={grade} maxLength={40} onChange={(event) => setGrade(event.target.value)} placeholder="e.g. A or 5" />
+              <label className="form-label small fw-semibold" htmlFor="hw-grade">{t('hw.grade')}</label>
+              <input id="hw-grade" className="form-control" value={grade} maxLength={40} onChange={(event) => setGrade(event.target.value)} placeholder={t('hw.gradePh')} />
             </div>
             <div className="col-sm-9">
-              <label className="form-label small fw-semibold" htmlFor="hw-feedback">Comment for the student</label>
+              <label className="form-label small fw-semibold" htmlFor="hw-feedback">{t('hw.feedback')}</label>
               <textarea id="hw-feedback" className="form-control" rows={3} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
             </div>
           </div>
           {pendingNow > 0 && (
             <div className="small text-warning-emphasis mt-3">
               <i className="fa-solid fa-pen-to-square me-2" aria-hidden="true"></i>
-              {pendingNow} writing or speaking {pendingNow === 1 ? 'answer needs' : 'answers need'} a score before the work can be marked as reviewed.
+              {t('hw.pendingScores', { count: pendingNow })}
             </div>
           )}
           {error && <div className="alert alert-danger py-2 small mt-3 mb-0">{error}</div>}
@@ -269,14 +272,14 @@ export default function HomeworkReview({ assignmentId, attemptId }) {
           <div className="d-flex flex-wrap gap-2 mt-3">
             <button type="button" className="btn btn-primary" disabled={Boolean(busy) || pendingNow > 0} onClick={() => save(true)}>
               {busy === 'complete' && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
-              {status === 'reviewed' ? 'Save review' : 'Mark as reviewed'}
+              {status === 'reviewed' ? t('hw.saveReview') : t('hw.markReviewed')}
             </button>
             <button type="button" className="btn btn-outline-primary" disabled={Boolean(busy)} onClick={() => save(false)}>
               {busy === 'draft' && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
-              Save draft
+              {t('hw.saveDraft')}
             </button>
             <button type="button" className="btn btn-outline-secondary ms-sm-auto" disabled={Boolean(busy)} onClick={giveBack}>
-              <i className="fa-solid fa-rotate-left me-2" aria-hidden="true"></i>Return to student
+              <i className="fa-solid fa-rotate-left me-2" aria-hidden="true"></i>{t('hw.returnToStudent')}
             </button>
           </div>
         </div>

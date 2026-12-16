@@ -9,6 +9,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { IsTimeZone } from '../timezones.js';
 
 export class NotificationPreferencesDto {
   @IsOptional()
@@ -22,7 +23,7 @@ export class NotificationPreferencesDto {
 
 export class PreferencesDto {
   @IsOptional()
-  @IsIn(['en', 'ru'])
+  @IsIn(['az', 'ru', 'en'])
   language?: string;
 
   @IsOptional()
@@ -76,8 +77,7 @@ export class UpdateProfileDto {
   country?: string | null;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(120)
+  @IsTimeZone()
   timezone?: string | null;
 
   /** A data URL of a small image (resized in the browser) or null to remove the photo. */

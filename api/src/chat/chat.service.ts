@@ -877,8 +877,11 @@ export class ChatService {
       return [teacherName, ...names];
     }
 
+    // Direct chat: the other person, with the photo saved in their profile.
     const other = viewer.teacher ? conversation.student?.user : conversation.teacher?.user;
-    return other ? [other.displayName ?? other.email] : [];
+    return other
+      ? [{ id: other.id, name: other.displayName ?? other.email, avatarUrl: other.avatarUrl ?? null }]
+      : [];
   }
 
   private async lastMessage(conversationId: string, viewerId: string) {

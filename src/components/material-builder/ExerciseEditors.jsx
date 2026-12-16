@@ -6,6 +6,7 @@ import useDragSort from '@/components/material-builder/useDragSort';
 import { quote, useConfirm } from '@/components/material-builder/ConfirmDialog';
 import MediaPickerModal from '@/components/media/MediaPickerModal';
 import { toMediaBlock } from '@/lib/media';
+import { useI18n } from '@/components/I18nProvider';
 
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 
@@ -27,11 +28,12 @@ function AddRowButton({ label, onClick }) {
 
 /** Trash button that always asks for confirmation and says what will be deleted. */
 function RemoveButton({ label, onClick, disabled = false, confirmTitle, confirmMessage, confirmDetail }) {
+  const { t } = useI18n();
   const confirm = useConfirm();
 
   async function handleClick() {
     const ok = await confirm({
-      title: confirmTitle ?? 'Delete item?',
+      title: confirmTitle ?? t('mb.deleteItemQ'),
       message: confirmMessage ?? label,
       detail: confirmDetail,
     });
@@ -52,7 +54,9 @@ function RemoveButton({ label, onClick, disabled = false, confirmTitle, confirmM
   );
 }
 
-function DragHandle({ props, label = 'Drag to reorder' }) {
+function DragHandle({ props, label: labelProp }) {
+  const { t } = useI18n();
+  const label = labelProp ?? t('mb.drag');
   return (
     <span className="flow-mb-drag-handle" {...props} title={label} aria-label={label} role="button" tabIndex={-1}>
       <i className="fa-solid fa-grip-vertical" aria-hidden="true"></i>
@@ -65,8 +69,8 @@ function DragHandle({ props, label = 'Drag to reorder' }) {
  * fields: [{ key, placeholder, kind: 'input' | 'select' | 'textarea', options, grow }]
  */
 function RowList({ items = [], onChange, fields, addLabel, createRow, minRows = 0, numbered = false, itemName }) {
+  const { t } = useI18n();
   const drag = useDragSort((from, to) => onChange(moveItem(items, from, to)));
-  const name = itemName ?? String(addLabel ?? 'item').replace(/^Add\s+/i, '');
 
   function describe(row) {
     return fields
@@ -119,9 +123,9 @@ function RowList({ items = [], onChange, fields, addLabel, createRow, minRows = 
             );
           })}
           <RemoveButton
-            label={`Delete ${name}`}
-            confirmTitle={`Delete ${name}?`}
-            confirmMessage={`The ${name} ${quote(describe(row), `#${index + 1} (empty)`)} will be deleted.`}
+            label={t('mb.deleteRow')}
+            confirmTitle={t('mb.deleteItemQ')}
+            confirmMessage={t('mb.rowWillDelete', { item: quote(describe(row), t('mb.emptyN', { n: index + 1 })) })}
             disabled={items.length <= minRows}
             onClick={() => onChange(items.filter((item) => item.id !== row.id))}
           />
@@ -133,6 +137,7 @@ function RowList({ items = [], onChange, fields, addLabel, createRow, minRows = 
 }
 
 function OptionRows({ options = [], correctIndex = 0, onChange }) {
+  const { t } = useI18n();
   const groupName = useId();
 
   function updateOption(index, value) {
@@ -158,20 +163,20 @@ function OptionRows({ options = [], correctIndex = 0, onChange }) {
             name={groupName}
             checked={correctIndex === index}
             onChange={() => onChange({ options, correctIndex: index })}
-            aria-label={`Mark option ${index + 1} as correct`}
+            aria-label={t('mb.markCorrect', { n: index + 1 })}
           />
           <input
             className="form-control form-control-sm"
             value={option}
             onChange={(event) => updateOption(index, event.target.value)}
-            placeholder={`Option ${index + 1}`}
+            placeholder={t('mb.optionN', { n: index + 1 })}
           />
-          {correctIndex === index && <span className="flow-option-correct-tag">Correct</span>}
+          {correctIndex === index && <span className="flow-option-correct-tag">{t('mb.correct')}</span>}
           <RemoveButton
-            label={`Delete option ${index + 1}`}
-            confirmTitle="Delete answer option?"
-            confirmMessage={`The option ${quote(option, `#${index + 1} (empty)`)} will be deleted.`}
-            confirmDetail={correctIndex === index ? 'This is the correct answer. The first option will become correct.' : undefined}
+            label={t('mb.deleteOptionN', { n: index + 1 })}
+            confirmTitle={t('mb.deleteOptionQ')}
+            confirmMessage={t('mb.optionWillDelete', { item: quote(option, t('mb.emptyN', { n: index + 1 })) })}
+            confirmDetail={correctIndex === index ? t('mb.correctOptionNote') : undefined}
             onClick={() => removeOption(index)}
             disabled={options.length <= 2}
           />
@@ -183,13 +188,14 @@ function OptionRows({ options = [], correctIndex = 0, onChange }) {
         onClick={() => onChange({ options: [...options, ''], correctIndex })}
       >
         <i className="fa-solid fa-plus me-1" aria-hidden="true"></i>
-        Add option
+        {t('mb.addOption')}
       </button>
     </div>
   );
 }
 
 function QuestionsEditor({ questions = [], onChange }) {
+  const { t } = useI18n();
   const drag = useDragSort((from, to) => onChange(moveItem(questions, from, to)));
 
   return (
@@ -207,14 +213,14 @@ function QuestionsEditor({ questions = [], onChange }) {
               className="form-control form-control-sm"
               value={question.prompt}
               onChange={(event) => onChange(questions.map((item) => (item.id === question.id ? { ...item, prompt: event.target.value } : item)))}
-              placeholder="Question"
-              aria-label={`Question ${questionIndex + 1}`}
+              placeholder={t('mb.question')}
+              aria-label={t('mb.questionN', { n: questionIndex + 1 })}
             />
             <RemoveButton
-              label="Delete question"
-              confirmTitle="Delete question?"
-              confirmMessage={`Question ${questionIndex + 1} ${quote(question.prompt, '(empty)')} will be deleted.`}
-              confirmDetail={`All ${question.options?.length ?? 0} answer options of this question will be deleted too.`}
+              label={t('mb.deleteQuestion')}
+              confirmTitle={t('mb.deleteQuestionQ')}
+              confirmMessage={t('mb.questionWillDelete', { n: questionIndex + 1, item: quote(question.prompt, t('mb.emptyParen')) })}
+              confirmDetail={t('mb.questionOptionsToo', { n: question.options?.length ?? 0 })}
               onClick={() => onChange(questions.filter((item) => item.id !== question.id))}
             />
           </div>
@@ -226,7 +232,7 @@ function QuestionsEditor({ questions = [], onChange }) {
         </div>
       ))}
       <AddRowButton
-        label="Add question"
+        label={t('mb.addQuestion')}
         onClick={() => onChange([...questions, { id: makeId('question'), prompt: '', options: ['', ''], correctIndex: 0 }])}
       />
     </div>
@@ -234,6 +240,7 @@ function QuestionsEditor({ questions = [], onChange }) {
 }
 
 function AudioUpload({ exercise, onChange }) {
+  const { t } = useI18n();
   const confirm = useConfirm();
   const inputRef = useRef(null);
   const [over, setOver] = useState(false);
@@ -242,11 +249,11 @@ function AudioUpload({ exercise, onChange }) {
   function accept(file) {
     if (!file) return;
     if (!file.type.startsWith('audio/')) {
-      setError('Choose an audio file (MP3, WAV, M4A or OGG).');
+      setError(t('mb.audioType'));
       return;
     }
     if (file.size > MAX_AUDIO_BYTES) {
-      setError('The file is larger than 4 MB. Compress it or use a shorter clip.');
+      setError(t('mb.audioSize'));
       return;
     }
     setError('');
@@ -258,21 +265,21 @@ function AudioUpload({ exercise, onChange }) {
       <div className="flow-mb-audio-file">
         <div className="d-flex align-items-center gap-2 mb-2">
           <span className="flow-mb-audio-icon"><i className="fa-solid fa-file-audio" aria-hidden="true"></i></span>
-          <span className="fw-semibold small text-truncate flex-grow-1">{exercise.audioName || 'Audio file'}</span>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => inputRef.current?.click()}>Replace</button>
+          <span className="fw-semibold small text-truncate flex-grow-1">{exercise.audioName || t('ex.sum.audioFile')}</span>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => inputRef.current?.click()}>{t('mb.replace')}</button>
           <button
             type="button"
             className="btn btn-sm btn-outline-danger"
             onClick={async () => {
               const ok = await confirm({
-                title: 'Delete audio?',
-                message: `The audio file ${quote(exercise.audioName, '')} will be removed from this exercise.`,
-                detail: 'Students will hear the transcript read by the browser instead, if there is one.',
+                title: t('mb.deleteAudioQ'),
+                message: t('mb.audioWillRemove', { item: quote(exercise.audioName, '') }),
+                detail: t('mb.audioRemoveDetail'),
               });
               if (ok) onChange({ audioDataUrl: '', audioName: '' });
             }}
           >
-            Delete
+            {t('common.delete')}
           </button>
         </div>
         <audio controls src={exercise.audioDataUrl} className="w-100" />
@@ -296,8 +303,8 @@ function AudioUpload({ exercise, onChange }) {
         }}
       >
         <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-        <span className="fw-semibold">Drop an audio file here or click to upload</span>
-        <span className="small text-secondary">MP3, WAV, M4A or OGG up to 4 MB</span>
+        <span className="fw-semibold">{t('mb.dropAudio')}</span>
+        <span className="small text-secondary">{t('mb.audioFormats')}</span>
       </button>
       <input ref={inputRef} type="file" accept="audio/*" hidden onChange={(event) => accept(event.target.files?.[0])} />
       {error && <div className="text-danger small mt-2">{error}</div>}
@@ -306,13 +313,14 @@ function AudioUpload({ exercise, onChange }) {
 }
 
 function TextArea({ label, value, onChange, rows = 5, placeholder, showCount = false }) {
+  const { t } = useI18n();
   const id = useId();
   const words = String(value ?? '').split(/\s+/).filter(Boolean).length;
   return (
     <div>
       <div className="d-flex justify-content-between align-items-end">
         <label className="flow-label" htmlFor={id}>{label}</label>
-        {showCount && <span className="flow-mb-counter">{words} words</span>}
+        {showCount && <span className="flow-mb-counter">{t('ex.count.word', { count: words })}</span>}
       </div>
       <textarea
         id={id}
@@ -327,20 +335,21 @@ function TextArea({ label, value, onChange, rows = 5, placeholder, showCount = f
 }
 
 function TranslationsEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
-      <div className="flow-label mt-3">Word translations</div>
+      <div className="flow-label mt-3">{t('mb.wordTranslations')}</div>
       <p className="text-secondary small mb-2">
-        Students can select any word in the text. Add translations for the words you want to explain.
+        {t('mb.translationsHint')}
       </p>
       <RowList
         items={exercise.translations ?? []}
         onChange={(translations) => onChange({ translations })}
         fields={[
-          { key: 'word', placeholder: 'English word' },
-          { key: 'translation', placeholder: 'Translation' },
+          { key: 'word', placeholder: t('mb.englishWord') },
+          { key: 'translation', placeholder: t('mb.translation') },
         ]}
-        addLabel="Add translation"
+        addLabel={t('mb.addTranslation')}
         createRow={() => ({ id: makeId('translation'), word: '', translation: '' })}
       />
     </div>
@@ -349,34 +358,35 @@ function TranslationsEditor({ exercise, onChange }) {
 
 /** Picture of one word: an empty slot opens the Media Library picker, a filled one shows the thumbnail. */
 function WordImageSlot({ image, word, onPick, onRemove }) {
+  const { t } = useI18n();
   const confirm = useConfirm();
   const label = word ? `"${word}"` : 'this word';
 
   async function remove() {
     const ok = await confirm({
-      title: 'Remove image?',
-      message: `The image of ${label} will be removed from this word.`,
-      detail: 'Other materials and your Media Library are not affected.',
-      confirmLabel: 'Remove',
+      title: t('mb.removeImageQ'),
+      message: t('mb.imageWillRemove', { item: label }),
+      detail: t('mb.imageRemoveDetail'),
+      confirmLabel: t('mb.remove'),
     });
     if (ok) onRemove();
   }
 
   if (!image?.url) {
     return (
-      <button type="button" className="flow-word-image-slot empty" onClick={onPick} title="Add image" aria-label={`Add image for ${label}`}>
+      <button type="button" className="flow-word-image-slot empty" onClick={onPick} title={t('mb.addImage')} aria-label={t('mb.addImageFor', { item: label })}>
         <i className="fa-solid fa-image" aria-hidden="true"></i>
-        <span>Image</span>
+        <span>{t('mat.type.image')}</span>
       </button>
     );
   }
 
   return (
     <div className="flow-word-image-slot">
-      <button type="button" className="flow-word-image-thumb" onClick={onPick} title="Replace image" aria-label={`Replace image for ${label}`}>
+      <button type="button" className="flow-word-image-thumb" onClick={onPick} title={t('mb.replaceImage')} aria-label={t('mb.replaceImageFor', { item: label })}>
         <img src={image.thumbnailUrl || image.url} alt={image.alt || word || ''} />
       </button>
-      <button type="button" className="flow-word-image-remove" onClick={remove} title="Remove image" aria-label={`Remove image for ${label}`}>
+      <button type="button" className="flow-word-image-remove" onClick={remove} title={t('mb.removeImage')} aria-label={t('mb.removeImageFor', { item: label })}>
         <i className="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
@@ -384,6 +394,7 @@ function WordImageSlot({ image, word, onPick, onRemove }) {
 }
 
 function WordsEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   const words = exercise.words ?? [];
   const drag = useDragSort((from, to) => onChange({ words: moveItem(words, from, to) }));
   const [pickerFor, setPickerFor] = useState(null); // id of the word that gets a picture
@@ -399,10 +410,10 @@ function WordsEditor({ exercise, onChange }) {
   }
 
   const fields = [
-    { key: 'word', placeholder: 'Word or phrase' },
-    { key: 'pronunciation', placeholder: 'Transcription, e.g. /ˈsiːkwəl/' },
-    { key: 'meaning', placeholder: 'Meaning / explanation' },
-    { key: 'translation', placeholder: 'Translation' },
+    { key: 'word', placeholder: t('mb.wordOrPhrase') },
+    { key: 'pronunciation', placeholder: t('mb.transcription') },
+    { key: 'meaning', placeholder: t('mb.meaning') },
+    { key: 'translation', placeholder: t('mb.translation') },
   ];
 
   return (
@@ -432,20 +443,20 @@ function WordsEditor({ exercise, onChange }) {
             ))}
           </div>
           <RemoveButton
-            label="Delete word"
-            confirmTitle="Delete word?"
-            confirmMessage={`The word ${quote([row.word, row.meaning].map((v) => String(v ?? '').trim()).filter(Boolean).join(' — '), `#${index + 1} (empty)`)} will be deleted.`}
+            label={t('mb.deleteWord')}
+            confirmTitle={t('mb.deleteWordQ')}
+            confirmMessage={t('mb.wordWillDelete', { item: quote([row.word, row.meaning].map((v) => String(v ?? '').trim()).filter(Boolean).join(' — '), t('mb.emptyN', { n: index + 1 })) })}
             onClick={() => onChange({ words: words.filter((item) => item.id !== row.id) })}
           />
         </div>
       ))}
-      <AddRowButton label="Add word" onClick={() => onChange({ words: [...words, { id: makeId('word'), word: '', meaning: '', translation: '', pronunciation: '' }] })} />
+      <AddRowButton label={t('mb.addWord')} onClick={() => onChange({ words: [...words, { id: makeId('word'), word: '', meaning: '', translation: '', pronunciation: '' }] })} />
       <p className="text-secondary small mb-0">
-        Pictures appear next to the words and are used in the picture game, where the student names the word from its picture.
+        {t('mb.picturesHint')}
       </p>
       {pickerFor && (
         <div onClick={(event) => event.stopPropagation()}>
-          <MediaPickerModal kind="image" title="Image for the word" onPick={pick} onClose={() => setPickerFor(null)} />
+          <MediaPickerModal kind="image" title={t('mb.imageForWord')} onPick={pick} onClose={() => setPickerFor(null)} />
         </div>
       )}
     </div>
@@ -453,17 +464,18 @@ function WordsEditor({ exercise, onChange }) {
 }
 
 function PairsEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
       <p className="text-secondary small mb-2">
-        Each card shows a question mark. When the student taps it, the card turns over and shows the question or topic to talk about.
+        {t('mb.cardsHint')}
       </p>
       <RowList
         items={exercise.cards ?? []}
         onChange={(cards) => onChange({ cards })}
         numbered
-        fields={[{ key: 'text', placeholder: 'Question or topic, for example: Talk about your favourite game' }]}
-        addLabel="Add card"
+        fields={[{ key: 'text', placeholder: t('mb.cardPh') }]}
+        addLabel={t('mb.addCard')}
         itemName="card"
         createRow={() => ({ id: makeId('card'), text: '' })}
       />
@@ -472,36 +484,38 @@ function PairsEditor({ exercise, onChange }) {
 }
 
 function MatchingEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
       <div className="d-flex flow-mb-columns-head">
-        <span>Left column</span>
-        <span>Right column (correct match)</span>
+        <span>{t('mb.leftColumn')}</span>
+        <span>{t('mb.rightColumn')}</span>
       </div>
       <RowList
         items={exercise.pairs ?? []}
         onChange={(pairs) => onChange({ pairs })}
         fields={[
-          { key: 'left', placeholder: 'Item' },
-          { key: 'right', placeholder: 'Matching item' },
+          { key: 'left', placeholder: t('mb.item') },
+          { key: 'right', placeholder: t('mb.matchingItem') },
         ]}
-        addLabel="Add pair"
+        addLabel={t('mb.addPair')}
         createRow={() => ({ id: makeId('pair'), left: '', right: '' })}
       />
-      <p className="text-secondary small mt-2 mb-0">The right column is shuffled for the student.</p>
+      <p className="text-secondary small mt-2 mb-0">{t('mb.rightShuffled')}</p>
     </div>
   );
 }
 
 function StoryEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
       <TextArea
-        label="Story text"
+        label={t('mb.storyText')}
         value={exercise.text}
         onChange={(text) => onChange({ text })}
         rows={7}
-        placeholder="Paste the news story here."
+        placeholder={t('mb.storyPh')}
         showCount
       />
       <TranslationsEditor exercise={exercise} onChange={onChange} />
@@ -510,40 +524,42 @@ function StoryEditor({ exercise, onChange }) {
 }
 
 function ReadingEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
       <TextArea
-        label="Reading text"
+        label={t('mb.readingText')}
         value={exercise.text}
         onChange={(text) => onChange({ text })}
         rows={8}
-        placeholder="Paste or write the text here."
+        placeholder={t('mb.readingPh')}
         showCount
       />
       <TranslationsEditor exercise={exercise} onChange={onChange} />
-      <div className="flow-label mt-4">Questions</div>
+      <div className="flow-label mt-4">{t('mb.questions')}</div>
       <QuestionsEditor questions={exercise.questions ?? []} onChange={(questions) => onChange({ questions })} />
     </div>
   );
 }
 
 function TrueFalseEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <RowList
       items={exercise.statements ?? []}
       onChange={(statements) => onChange({ statements })}
       numbered
       fields={[
-        { key: 'text', placeholder: 'Statement' },
+        { key: 'text', placeholder: t('mb.statement') },
         {
           key: 'answer',
           kind: 'select',
-          placeholder: 'Correct answer',
+          placeholder: t('mb.correctAnswer'),
           parse: (value) => value === 'true',
-          options: [{ value: true, label: 'True' }, { value: false, label: 'False' }],
+          options: [{ value: true, label: t('mb.true') }, { value: false, label: t('mb.false') }],
         },
       ]}
-      addLabel="Add statement"
+      addLabel={t('mb.addStatement')}
       createRow={() => ({ id: makeId('statement'), text: '', answer: true })}
     />
   );
@@ -554,37 +570,39 @@ function ChoiceEditor({ exercise, onChange }) {
 }
 
 function ListeningEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
-      <div className="flow-label">Audio</div>
+      <div className="flow-label">{t('mat.type.audio')}</div>
       <AudioUpload exercise={exercise} onChange={onChange} />
       <div className="mt-3">
         <TextArea
-          label="Transcript (read aloud by the browser when no file is uploaded)"
+          label={t('mb.transcriptLabel')}
           value={exercise.transcript}
           onChange={(transcript) => onChange({ transcript })}
           rows={4}
-          placeholder="Paste the dialogue or transcript here."
+          placeholder={t('mb.transcriptPh')}
         />
         {!exercise.audioDataUrl && exercise.transcript && (
           <button type="button" className="btn btn-sm btn-link text-decoration-none px-0 mt-1" onClick={() => speakText(exercise.transcript)}>
             <i className="fa-solid fa-play me-1" aria-hidden="true"></i>
-            Listen to the transcript
+            {t('mb.listenTranscript')}
           </button>
         )}
       </div>
-      <div className="flow-label mt-4">Questions</div>
+      <div className="flow-label mt-4">{t('mb.questions')}</div>
       <QuestionsEditor questions={exercise.questions ?? []} onChange={(questions) => onChange({ questions })} />
     </div>
   );
 }
 
 function InlineChoiceEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   const items = exercise.items ?? [];
   const drag = useDragSort((from, to) => onChange({ items: moveItem(items, from, to) }));
   return (
     <div className="flow-editor-rows">
-      <p className="text-secondary small mb-0">Write <code>___</code> where the student chooses the option.</p>
+      <p className="text-secondary small mb-0">{t('mb.inlineHintBefore')} <code>___</code> {t('mb.inlineHintAfter')}</p>
       {items.map((item, index) => (
         <div className={`flow-editor-question ${drag.itemClass(index)}`} key={item.id} {...drag.itemProps(index)}>
           <div className="d-flex gap-2 align-items-center">
@@ -594,13 +612,13 @@ function InlineChoiceEditor({ exercise, onChange }) {
               className="form-control form-control-sm"
               value={item.sentence}
               onChange={(event) => onChange({ items: items.map((row) => (row.id === item.id ? { ...row, sentence: event.target.value } : row)) })}
-              placeholder="Sentence with ___ for the gap"
+              placeholder={t('mb.sentenceGapPh')}
             />
             <RemoveButton
-              label="Delete sentence"
-              confirmTitle="Delete sentence?"
-              confirmMessage={`Sentence ${index + 1} ${quote(item.sentence, '(empty)')} will be deleted.`}
-              confirmDetail="Its answer options will be deleted too."
+              label={t('mb.deleteSentence')}
+              confirmTitle={t('mb.deleteSentenceQ')}
+              confirmMessage={t('mb.sentenceWillDelete', { n: index + 1, item: quote(item.sentence, t('mb.emptyParen')) })}
+              confirmDetail={t('mb.sentenceOptionsToo')}
               onClick={() => onChange({ items: items.filter((row) => row.id !== item.id) })}
             />
           </div>
@@ -612,7 +630,7 @@ function InlineChoiceEditor({ exercise, onChange }) {
         </div>
       ))}
       <AddRowButton
-        label="Add sentence"
+        label={t('mb.addSentence')}
         onClick={() => onChange({ items: [...items, { id: makeId('item'), sentence: '', options: ['', ''], correctIndex: 0 }] })}
       />
     </div>
@@ -620,20 +638,21 @@ function InlineChoiceEditor({ exercise, onChange }) {
 }
 
 function GapsEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
       <p className="text-secondary small mb-2">
-        Write <code>___</code> for the gap. Separate alternative answers with <code>|</code>, for example <code>has not played|hasn&apos;t played</code>.
+        {t('mb.gapsHint1')} <code>___</code>{t('mb.gapsHint2')} <code>|</code>{t('mb.gapsHint3')} <code>has not played|hasn&apos;t played</code>.
       </p>
       <RowList
         items={exercise.items ?? []}
         onChange={(items) => onChange({ items })}
         numbered
         fields={[
-          { key: 'sentence', placeholder: 'Sentence with ___ for the gap' },
-          { key: 'answer', placeholder: 'Answer' },
+          { key: 'sentence', placeholder: t('mb.sentenceGapPh') },
+          { key: 'answer', placeholder: t('mb.answer') },
         ]}
-        addLabel="Add sentence"
+        addLabel={t('mb.addSentence')}
         createRow={() => ({ id: makeId('item'), sentence: '', answer: '' })}
       />
     </div>
@@ -641,15 +660,16 @@ function GapsEditor({ exercise, onChange }) {
 }
 
 function WordOrderEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div>
-      <p className="text-secondary small mb-2">Write the correct sentence. The words are shuffled for the student.</p>
+      <p className="text-secondary small mb-2">{t('mb.wordOrderHint')}</p>
       <RowList
         items={exercise.items ?? []}
         onChange={(items) => onChange({ items })}
         numbered
-        fields={[{ key: 'sentence', placeholder: 'Correct sentence' }]}
-        addLabel="Add sentence"
+        fields={[{ key: 'sentence', placeholder: t('mb.correctSentence') }]}
+        addLabel={t('mb.addSentence')}
         createRow={() => ({ id: makeId('item'), sentence: '' })}
       />
     </div>
@@ -657,34 +677,36 @@ function WordOrderEditor({ exercise, onChange }) {
 }
 
 function SchemeEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <TextArea
-      label="Scheme text"
+      label={t('mb.schemeText')}
       value={exercise.body}
       onChange={(body) => onChange({ body })}
       rows={9}
-      placeholder="Explain the grammar rule and give examples."
+      placeholder={t('mb.schemePh')}
     />
   );
 }
 
 function SpeakingEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   const tips = (exercise.tips ?? []).map((text, index) => ({ id: `tip-${index}`, text }));
   return (
     <div>
       <TextArea
-        label="Speaking task"
+        label={t('mb.speakingTask')}
         value={exercise.prompt}
         onChange={(prompt) => onChange({ prompt })}
         rows={3}
-        placeholder="What should the student talk about?"
+        placeholder={t('mb.speakingPh')}
       />
-      <div className="flow-label mt-3">Tips for the student</div>
+      <div className="flow-label mt-3">{t('mb.tips')}</div>
       <RowList
         items={tips}
         onChange={(rows) => onChange({ tips: rows.map((row) => row.text) })}
-        fields={[{ key: 'text', placeholder: 'Tip, useful phrase or question' }]}
-        addLabel="Add tip"
+        fields={[{ key: 'text', placeholder: t('mb.tipPh') }]}
+        addLabel={t('mb.addTip')}
         createRow={() => ({ id: makeId('tip'), text: '' })}
       />
     </div>
@@ -692,21 +714,22 @@ function SpeakingEditor({ exercise, onChange }) {
 }
 
 function WritingEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   return (
     <div className="d-flex flex-column gap-3">
       <TextArea
-        label="Writing task"
+        label={t('mb.writingTask')}
         value={exercise.prompt}
         onChange={(prompt) => onChange({ prompt })}
         rows={3}
-        placeholder="What should the student write?"
+        placeholder={t('mb.writingPh')}
       />
       <TextArea
-        label="Model answer (optional, shown after the student submits)"
+        label={t('mb.modelAnswer')}
         value={exercise.sample}
         onChange={(sample) => onChange({ sample })}
         rows={4}
-        placeholder="An example answer."
+        placeholder={t('mb.modelAnswerPh')}
         showCount
       />
     </div>
@@ -731,7 +754,8 @@ const EDITORS = {
 };
 
 export default function ExerciseEditor({ exercise, onChange }) {
+  const { t } = useI18n();
   const Editor = EDITORS[exercise.type];
-  if (!Editor) return <div className="text-secondary small">This exercise type has no editor.</div>;
+  if (!Editor) return <div className="text-secondary small">{t('mb.noEditor')}</div>;
   return <Editor exercise={exercise} onChange={onChange} />;
 }

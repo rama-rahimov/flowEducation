@@ -1,11 +1,10 @@
 import {
   IsEmail,
-  IsIn,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { SUPPORTED_TIMEZONES } from '../timezones.js';
+import { IsTimeZone } from '../timezones.js';
 
 export class InviteStudentDto {
   @IsString()
@@ -16,6 +15,6 @@ export class InviteStudentDto {
   @IsEmail()
   email!: string;
 
-  @IsIn(SUPPORTED_TIMEZONES)
+  @IsTimeZone()
   timezone!: string;
 }

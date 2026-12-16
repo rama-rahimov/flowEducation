@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ClassForm from '@/components/ClassForm';
 import { apiRequest } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function CreateClassForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -44,18 +46,18 @@ export default function CreateClassForm() {
     <div className="flow-card p-4" style={{ maxWidth: '760px' }}>
       <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
         <div>
-          <h2 className="h5 mb-1">New class</h2>
+          <h2 className="h5 mb-1">{t('tch.newClass')}</h2>
           <div className="text-secondary small">
-            Give the class a unique name, choose its lesson type and add students.
+            {t('tch.newClassText')}
           </div>
         </div>
         <Link href="/teacher/classes" className="btn btn-sm btn-outline-secondary">
           <i className="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-          Classes
+          {t('nav.classes')}
         </Link>
       </div>
 
-      {loading && <div className="small text-secondary mb-3">Loading students…</div>}
+      {loading && <div className="small text-secondary mb-3">{t('tch.loadingStudents')}</div>}
 
       <ClassForm
         mode="create"

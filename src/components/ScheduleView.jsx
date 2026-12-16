@@ -8,7 +8,6 @@ import {
   DEFAULT_WORK_END,
   DEFAULT_WORK_START,
   LESSON_STATUSES,
-  STATUS_LABELS,
   WEEKDAYS,
   addDays,
   buildTimeSlots,
@@ -23,10 +22,13 @@ import {
   statusLabel,
   timeFromMinutes,
   timezoneLabel,
+  typeLabel,
   uid,
   zonedParts,
   zonedTimeToUtc,
 } from '@/lib/schedule';
+import { useI18n } from '@/components/I18nProvider';
+import { intlLocale } from '@/lib/i18n/config';
 
 const DURATIONS = [15, 30, 45, 60, 90];
 const TIME_OPTIONS = Array.from({ length: 24 }, (_, index) => timeFromMinutes(index * 60));
@@ -38,8 +40,8 @@ const STATUS_BUTTONS = [
   { status: LESSON_STATUSES.TEACHER_ABSENT, icon: 'fa-solid fa-person-walking-arrow-right', tone: 'secondary' },
 ];
 
-function formatMoment(iso, timeZone) {
-  return new Intl.DateTimeFormat('en-GB', {
+function formatMoment(iso, timeZone, t) {
+  return new Intl.DateTimeFormat(intlLocale(t.locale), {
     timeZone,
     weekday: 'short',
     day: 'numeric',
@@ -103,12 +105,20 @@ function normalizeSchedule(raw, timeZone) {
   };
 }
 
+// Comment author role is stored in English ("Teacher" / "Student").
+function roleWord(role, t) {
+  if (role === 'Teacher') return t('sched.roleTeacher');
+  if (role === 'Student') return t('tch.student');
+  return role;
+}
+
 function authorName(user, roleLabel) {
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
   return fullName || user?.displayName || user?.email?.split('@')[0] || roleLabel;
 }
 
 export default function ScheduleView({ user }) {
+  const { t } = useI18n();
   const isTeacher = Number(user?.role) === 2;
   const timeZone = useMemo(() => effectiveTimeZone(user), [user]);
   const storageKey = `flowedu_schedule_v2_${user?.id ?? 'guest'}`;
@@ -214,7 +224,7 @@ export default function ScheduleView({ user }) {
       })
       .catch(() => {
         if (!active) return;
-        setSyncError('Could not load your schedule from the server. Reload the page to make changes.');
+        setSyncError(t('sched.loadFailed'));
         const { localSchedule, localSettings } = readLocal();
         apply(localSchedule, localSettings);
       });
@@ -247,7 +257,7 @@ export default function ScheduleView({ user }) {
           setSyncError('');
         })
         .catch((error) => {
-          setSyncError(error?.message ? `Working hours were not saved: ${error.message}` : 'Working hours were not saved.');
+          setSyncError(error?.message ? t('sched.hoursNotSavedWhy', { error: error.message }) : t('sched.hoursNotSaved'));
         });
     }, 600);
     return () => clearTimeout(timeout);
@@ -330,7 +340,7 @@ export default function ScheduleView({ user }) {
       setSyncError('');
       return result;
     } catch (error) {
-      setFormError(error?.message || 'The change was not saved.');
+      setFormError(error?.message || t('sched.changeNotSaved'));
       return null;
     } finally {
       setBusy(false);
@@ -366,7 +376,7 @@ export default function ScheduleView({ user }) {
     event.preventDefault();
     setSettings(hoursDraft);
     setShowHoursModal(false);
-    setNotice(`Working hours set to ${hoursDraft.start} to ${hoursDraft.end}.`);
+    setNotice(t('sched.hoursSet', { start: hoursDraft.start, end: hoursDraft.end }));
   }
 
   function openNewLesson(dateKey, time) {
@@ -394,7 +404,7 @@ export default function ScheduleView({ user }) {
     const selectedClass = classes.find((item) => item.id === form.classId) ?? classes[0];
     if (!selectedClass) return;
     if (isPastSlot(newLesson.dateKey, newLesson.time)) {
-      setFormError('This time has already passed. Choose a later slot.');
+      setFormError(t('sched.pastSlot'));
       return;
     }
 
@@ -408,7 +418,7 @@ export default function ScheduleView({ user }) {
     if (!result) return;
 
     closeNewLesson();
-    setNotice('Lesson scheduled.');
+    setNotice(t('sched.scheduled'));
   }
 
   function openLesson(lesson) {
@@ -454,7 +464,7 @@ export default function ScheduleView({ user }) {
     if (!result) return;
     refreshActive(result.data, activeLesson.key);
     setCommentDraft('');
-    setNotice('Comment saved.');
+    setNotice(t('sched.commentSaved'));
   }
 
   function statusBlocked(status, lesson = activeLesson) {
@@ -464,14 +474,14 @@ export default function ScheduleView({ user }) {
   async function updateLessonStatus(status) {
     if (!activeLesson || busy || status === activeLesson.status) return;
     if (statusBlocked(status)) {
-      setFormError(`"${STATUS_LABELS[status]}" can be set only after the lesson has started.`);
+      setFormError(t('sched.afterStartOnly', { status: statusLabel(status, t) }));
       return;
     }
 
     const result = await changeLessons('/status', { key: activeLesson.key, status });
     if (!result) return;
     refreshActive(result.data, activeLesson.key);
-    setNotice('Lesson status updated.');
+    setNotice(t('sched.statusUpdated'));
   }
 
   function openMove() {
@@ -491,7 +501,7 @@ export default function ScheduleView({ user }) {
     event.preventDefault();
     if (!activeLesson || !moveDraft || busy) return;
     if (isPastSlot(moveDraft.date, moveDraft.time)) {
-      setFormError('This time has already passed. Choose a later date and time.');
+      setFormError(t('sched.pastDateTime'));
       return;
     }
 
@@ -505,15 +515,15 @@ export default function ScheduleView({ user }) {
     if (!result) return;
     setMoveDraft(null);
     refreshActive(result.data, result.key);
-    setNotice('Lesson rescheduled.');
+    setNotice(t('sched.rescheduled'));
   }
 
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
-          <h1 className="h3 mb-1">Schedule</h1>
-          <span className="text-secondary small">Times shown in {timezoneLabel(timeZone)}</span>
+          <h1 className="h3 mb-1">{t('nav.schedule')}</h1>
+          <span className="text-secondary small">{t('sched.timesIn', { zone: timezoneLabel(timeZone) })}</span>
         </div>
         {notice && <div className="flow-notice px-3 py-2">{notice}</div>}
       </div>
@@ -521,7 +531,7 @@ export default function ScheduleView({ user }) {
       {syncError && <div className="alert alert-warning py-2 small">{syncError}</div>}
 
       {!weekStart ? (
-        <div className="flow-card p-5 text-center text-secondary">Loading schedule…</div>
+        <div className="flow-card p-5 text-center text-secondary">{t('sched.loading')}</div>
       ) : (
         <>
           <div className="flow-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -529,16 +539,16 @@ export default function ScheduleView({ user }) {
               <button
                 type="button"
                 className="btn btn-sm btn-outline-secondary flow-schedule-nav"
-                aria-label="Previous week"
+                aria-label={t('sched.prevWeek')}
                 onClick={() => shiftWeek(-1)}
               >
                 <i className="fa-solid fa-chevron-left" aria-hidden="true"></i>
               </button>
-              <strong className="flow-schedule-range">{formatWeekRange(weekStart)}</strong>
+              <strong className="flow-schedule-range">{formatWeekRange(weekStart, t)}</strong>
               <button
                 type="button"
                 className="btn btn-sm btn-outline-secondary flow-schedule-nav"
-                aria-label="Next week"
+                aria-label={t('sched.nextWeek')}
                 onClick={() => shiftWeek(1)}
               >
                 <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -553,24 +563,24 @@ export default function ScheduleView({ user }) {
                   onClick={openHoursModal}
                 >
                   <i className="fa-regular fa-clock me-2" aria-hidden="true"></i>
-                  Set working hours
+                  {t('sched.setHours')}
                 </button>
               ) : (
-                <span className="text-secondary small">Working hours</span>
+                <span className="text-secondary small">{t('sched.hours')}</span>
               )}
               <span className="text-secondary small flow-schedule-hours-range">
-                {settings.start} to {settings.end}
+                {settings.start}–{settings.end}
               </span>
             </div>
           </div>
 
           <div className="flow-card p-3 flow-schedule-card">
             <div className="flow-schedule-scroll">
-              <div className="flow-schedule-grid" role="grid" aria-label="Weekly schedule">
-                <div className="flow-schedule-corner">Time</div>
+              <div className="flow-schedule-grid" role="grid" aria-label={t('sched.weekly')}>
+                <div className="flow-schedule-corner">{t('common.time')}</div>
                 {weekDays.map((day) => (
                   <div className="flow-schedule-day" key={day.dateKey}>
-                    {dayHeading(day.dateKey)}
+                    {dayHeading(day.dateKey, t)}
                   </div>
                 ))}
 
@@ -592,7 +602,7 @@ export default function ScheduleView({ user }) {
                           aria-disabled={isTeacher && past ? true : undefined}
                           aria-label={
                             editable
-                              ? `Add lesson on ${dayHeading(day.dateKey)} at ${slotTime}`
+                              ? t('sched.addAt', { day: dayHeading(day.dateKey, t), time: slotTime })
                               : undefined
                           }
                           onClick={() => openNewLesson(day.dateKey, slotTime)}
@@ -608,7 +618,7 @@ export default function ScheduleView({ user }) {
                               type="button"
                               className={`flow-schedule-lesson status-${lesson.status}`}
                               key={lesson.key}
-                              title={`${lesson.className} · ${statusLabel(lesson.status)}`}
+                              title={`${lesson.className} · ${statusLabel(lesson.status, t)}`}
                               onClick={(event) => {
                                 event.stopPropagation();
                                 openLesson(lesson);
@@ -616,11 +626,11 @@ export default function ScheduleView({ user }) {
                             >
                               <span className="flow-schedule-lesson-title">{lesson.className}</span>
                               <span className="flow-schedule-lesson-meta">
-                                {lesson.durationMin} min · {lesson.typeLabel}
-                                {lesson.status !== LESSON_STATUSES.SCHEDULED ? ` · ${statusLabel(lesson.status)}` : ''}
-                                {lesson.moved || (lesson.source === 'once' && lesson.history?.length) ? ' · Moved' : ''}
+                                {t('common.minutes', { n: lesson.durationMin })} · {typeLabel(lesson.type, t)}
+                                {lesson.status !== LESSON_STATUSES.SCHEDULED ? ` · ${statusLabel(lesson.status, t)}` : ''}
+                                {lesson.moved || (lesson.source === 'once' && lesson.history?.length) ? ` · ${t('sched.moved')}` : ''}
                                 {lesson.comments?.length
-                                  ? ` · ${lesson.comments.length} comment${lesson.comments.length === 1 ? '' : 's'}`
+                                  ? ` · ${t('sched.commentCount', { count: lesson.comments.length })}`
                                   : ''}
                               </span>
                             </button>
@@ -637,19 +647,19 @@ export default function ScheduleView({ user }) {
       )}
 
       {newLesson && (
-        <ModalShell title="New lesson" onClose={closeNewLesson}>
+        <ModalShell title={t('sched.newLesson')} onClose={closeNewLesson}>
           <form onSubmit={createLesson} className="p-4">
             <div className="flow-schedule-modal-meta mb-4">
               <i className="fa-regular fa-calendar me-2" aria-hidden="true"></i>
-              {dayHeading(newLesson.dateKey)}, {newLesson.time} · {timezoneLabel(timeZone)}
+              {dayHeading(newLesson.dateKey, t)}, {newLesson.time} · {timezoneLabel(timeZone)}
             </div>
 
             <div className="mb-3">
-              <label className="flow-label" htmlFor="lesson-class">Class</label>
+              <label className="flow-label" htmlFor="lesson-class">{t('st.class')}</label>
               {classes.length === 0 ? (
                 <div className="alert alert-light border small mb-0">
-                  You have no classes yet. Lessons are scheduled for a class, so{' '}
-                  <a href="/teacher/create-class">create a class</a> first.
+                  {t('sched.noClassesBefore')}{' '}
+                  <a href="/teacher/create-class">{t('sched.createClassLink')}</a>{t('cls.noStudentsAfter')}
                 </div>
               ) : (
                 <select
@@ -667,7 +677,7 @@ export default function ScheduleView({ user }) {
 
             <div className="row g-3 mb-3">
               <div className="col-sm-6">
-                <label className="flow-label" htmlFor="lesson-duration">Duration</label>
+                <label className="flow-label" htmlFor="lesson-duration">{t('sched.duration')}</label>
                 <select
                   id="lesson-duration"
                   className="form-select"
@@ -680,7 +690,7 @@ export default function ScheduleView({ user }) {
                   }
                 >
                   {DURATIONS.map((duration) => (
-                    <option key={duration} value={duration}>{duration} min</option>
+                    <option key={duration} value={duration}>{t('common.minutes', { n: duration })}</option>
                   ))}
                 </select>
               </div>
@@ -698,7 +708,7 @@ export default function ScheduleView({ user }) {
                     }
                   />
                   <label className="form-check-label" htmlFor="lesson-regular">
-                    Regular lesson
+                    {t('sched.regularLesson')}
                   </label>
                 </div>
               </div>
@@ -706,18 +716,18 @@ export default function ScheduleView({ user }) {
 
             <div className="small text-secondary mb-4">
               {form.regular
-                ? 'Regular: this lesson will repeat every week on the same day and time, starting from this date.'
-                : 'One-time: this lesson will be created only once.'}
+                ? t('sched.regularHint')
+                : t('sched.oneTimeHint')}
             </div>
 
             {formError && <div className="alert alert-danger py-2 small">{formError}</div>}
 
             <div className="d-flex justify-content-end gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={closeNewLesson}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={classes.length === 0 || busy}>
-                Schedule lesson
+                {t('sched.scheduleLesson')}
               </button>
             </div>
           </form>
@@ -725,12 +735,13 @@ export default function ScheduleView({ user }) {
       )}
 
       {activeLesson && (
-        <ModalShell title="Lesson details" onClose={closeLesson}>
+        <ModalShell title={t('sched.details')} onClose={closeLesson}>
           <div className="p-4">
             <div className="flow-schedule-modal-meta mb-3">
               <i className="fa-regular fa-calendar me-2" aria-hidden="true"></i>
               {dayHeading(
                 zonedParts(activeLesson.startsAt, timeZone).dateKey,
+                t,
               )},{' '}
               {zonedParts(activeLesson.startsAt, timeZone).time} · {timezoneLabel(timeZone)}
             </div>
@@ -739,11 +750,11 @@ export default function ScheduleView({ user }) {
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <strong>{activeLesson.className}</strong>
                 <span className={`flow-schedule-status status-${activeLesson.status}`}>
-                  {statusLabel(activeLesson.status)}
+                  {statusLabel(activeLesson.status, t)}
                 </span>
               </div>
               <div className="text-secondary small">
-                {activeLesson.durationMin} min · {activeLesson.typeLabel}
+                {t('common.minutes', { n: activeLesson.durationMin })} · {typeLabel(activeLesson.type, t)}
               </div>
             </div>
 
@@ -759,11 +770,11 @@ export default function ScheduleView({ user }) {
                       className={`btn btn-sm ${current ? `btn-${tone}` : `btn-outline-${tone}`}`}
                       disabled={busy || blocked}
                       aria-pressed={current}
-                      title={blocked ? 'Available after the lesson has started' : undefined}
+                      title={blocked ? t('sched.availableAfterStart') : undefined}
                       onClick={() => updateLessonStatus(status)}
                     >
                       <i className={`${icon} me-1`} aria-hidden="true"></i>
-                      {STATUS_LABELS[status]}
+                      {statusLabel(status, t)}
                     </button>
                   );
                 })}
@@ -773,16 +784,16 @@ export default function ScheduleView({ user }) {
             {isTeacher && activeLesson.status === LESSON_STATUSES.SCHEDULED && !moveDraft && (
               <button type="button" className="btn btn-sm btn-outline-secondary mb-4" onClick={openMove} disabled={busy}>
                 <i className="fa-regular fa-calendar-plus me-1" aria-hidden="true"></i>
-                Reschedule
+                {t('sched.reschedule')}
               </button>
             )}
 
             {isTeacher && moveDraft && (
               <form className="flow-schedule-details mb-4" onSubmit={moveLesson}>
-                <h2 className="h6 mb-3">Reschedule lesson</h2>
+                <h2 className="h6 mb-3">{t('sched.rescheduleLesson')}</h2>
                 <div className="row g-2 mb-3">
                   <div className="col-sm-5">
-                    <label className="flow-label" htmlFor="move-date">New date</label>
+                    <label className="flow-label" htmlFor="move-date">{t('sched.newDate')}</label>
                     <input
                       id="move-date"
                       type="date"
@@ -794,7 +805,7 @@ export default function ScheduleView({ user }) {
                     />
                   </div>
                   <div className="col-sm-4">
-                    <label className="flow-label" htmlFor="move-time">Time</label>
+                    <label className="flow-label" htmlFor="move-time">{t('common.time')}</label>
                     <select
                       id="move-time"
                       className="form-select"
@@ -809,7 +820,7 @@ export default function ScheduleView({ user }) {
                     </select>
                   </div>
                   <div className="col-sm-3">
-                    <label className="flow-label" htmlFor="move-duration">Duration</label>
+                    <label className="flow-label" htmlFor="move-duration">{t('sched.duration')}</label>
                     <select
                       id="move-duration"
                       className="form-select"
@@ -819,7 +830,7 @@ export default function ScheduleView({ user }) {
                       }
                     >
                       {[...new Set([...DURATIONS, Number(moveDraft.durationMin)])].sort((x, y) => x - y).map((duration) => (
-                        <option key={duration} value={duration}>{duration} min</option>
+                        <option key={duration} value={duration}>{t('common.minutes', { n: duration })}</option>
                       ))}
                     </select>
                   </div>
@@ -837,7 +848,7 @@ export default function ScheduleView({ user }) {
                         onChange={() => setMoveDraft((current) => ({ ...current, scope: 'single' }))}
                       />
                       <label className="form-check-label small" htmlFor="move-scope-single">
-                        Only this lesson
+                        {t('sched.onlyThis')}
                       </label>
                     </div>
                     <div className="form-check">
@@ -850,7 +861,7 @@ export default function ScheduleView({ user }) {
                         onChange={() => setMoveDraft((current) => ({ ...current, scope: 'following' }))}
                       />
                       <label className="form-check-label small" htmlFor="move-scope-following">
-                        This and all following lessons (the weekly schedule moves from this date)
+                        {t('sched.thisAndFollowing')}
                       </label>
                     </div>
                   </div>
@@ -858,10 +869,10 @@ export default function ScheduleView({ user }) {
 
                 <div className="d-flex justify-content-end gap-2">
                   <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setMoveDraft(null)}>
-                    Back
+                    {t('common.back')}
                   </button>
                   <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !moveDraft.date}>
-                    Move lesson
+                    {t('sched.move')}
                   </button>
                 </div>
               </form>
@@ -871,38 +882,38 @@ export default function ScheduleView({ user }) {
 
             {activeLesson.history?.length > 0 && (
               <div className="mb-4">
-                <h2 className="h6 mb-2">Reschedule history</h2>
+                <h2 className="h6 mb-2">{t('sched.history')}</h2>
                 <ul className="list-unstyled small mb-0">
                   {activeLesson.history.map((entry, index) => (
                     <li key={`${entry.changedAt}-${index}`} className="text-secondary">
                       <i className="fa-solid fa-arrow-right-arrow-left me-1" aria-hidden="true"></i>
-                      {formatMoment(entry.fromStartsAt, timeZone)} → {formatMoment(entry.toStartsAt, timeZone)}
-                      {entry.scope === 'following' ? ' · this and following lessons' : ''}
+                      {formatMoment(entry.fromStartsAt, timeZone, t)} → {formatMoment(entry.toStartsAt, timeZone, t)}
+                      {entry.scope === 'following' ? ` · ${t('sched.andFollowing')}` : ''}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            <h2 className="h6 mb-2">Comments</h2>
+            <h2 className="h6 mb-2">{t('sched.comments')}</h2>
             {activeLesson.comments?.length ? (
               <div className="flow-schedule-comments mb-3">
                 {activeLesson.comments.map((comment) => (
                   <div className="flow-schedule-comment" key={comment.id}>
                     <div className="d-flex justify-content-between gap-2 small mb-1">
                       <strong>{comment.authorName}</strong>
-                      <span className="text-secondary">{comment.authorRole}</span>
+                      <span className="text-secondary">{roleWord(comment.authorRole, t)}</span>
                     </div>
                     <div className="small">{comment.text}</div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-secondary small mb-3">No comments yet.</div>
+              <div className="text-secondary small mb-3">{t('sched.noComments')}</div>
             )}
 
             <label className="flow-label" htmlFor="lesson-comment">
-              {isTeacher ? 'Teacher comment' : 'Student comment'}
+              {isTeacher ? t('sched.teacherComment') : t('sched.studentComment')}
             </label>
             <textarea
               id="lesson-comment"
@@ -911,14 +922,14 @@ export default function ScheduleView({ user }) {
               value={commentDraft}
               placeholder={
                 isTeacher
-                  ? 'For example: the student was not well prepared for the lesson.'
-                  : 'For example: the lesson did not happen because…'
+                  ? t('sched.teacherCommentPh')
+                  : t('sched.studentCommentPh')
               }
               onChange={(event) => setCommentDraft(event.target.value)}
             />
             <div className="d-flex justify-content-end gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={closeLesson}>
-                Close
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -926,7 +937,7 @@ export default function ScheduleView({ user }) {
                 disabled={!commentDraft.trim() || busy}
                 onClick={saveComment}
               >
-                Save
+                {t('common.save')}
               </button>
             </div>
           </div>
@@ -934,11 +945,11 @@ export default function ScheduleView({ user }) {
       )}
 
       {isTeacher && showHoursModal && (
-        <ModalShell title="Set working hours" onClose={() => setShowHoursModal(false)}>
+        <ModalShell title={t('sched.setHours')} onClose={() => setShowHoursModal(false)}>
           <form onSubmit={saveWorkingHours} className="p-4">
             <div className="row g-3">
               <div className="col-sm-6">
-                <label className="flow-label" htmlFor="work-hours-start">From</label>
+                <label className="flow-label" htmlFor="work-hours-start">{t('sched.from')}</label>
                 <select
                   id="work-hours-start"
                   className="form-select"
@@ -951,7 +962,7 @@ export default function ScheduleView({ user }) {
                 </select>
               </div>
               <div className="col-sm-6">
-                <label className="flow-label" htmlFor="work-hours-end">To</label>
+                <label className="flow-label" htmlFor="work-hours-end">{t('sched.to')}</label>
                 <select
                   id="work-hours-end"
                   className="form-select"
@@ -971,13 +982,13 @@ export default function ScheduleView({ user }) {
               </div>
             </div>
             <p className="text-secondary small mt-3 mb-0">
-              The end time is inclusive: {hoursDraft.end} is visible in the schedule.
+              {t('sched.endInclusive', { end: hoursDraft.end })}
             </p>
             <div className="d-flex justify-content-end gap-2 mt-4">
               <button type="button" className="btn btn-outline-secondary" onClick={() => setShowHoursModal(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
-              <button type="submit" className="btn btn-primary">Save</button>
+              <button type="submit" className="btn btn-primary">{t('common.save')}</button>
             </div>
           </form>
         </ModalShell>

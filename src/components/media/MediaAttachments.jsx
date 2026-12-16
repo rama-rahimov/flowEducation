@@ -6,12 +6,15 @@ import MediaPickerModal from '@/components/media/MediaPickerModal';
 import { MediaView } from '@/components/media/MediaView';
 import { moveItem } from '@/lib/lesson-content';
 import { toMediaBlock } from '@/lib/media';
+import { useI18n } from '@/components/I18nProvider';
 
 /**
  * Images and videos attached to a section or an exercise in the editor.
  * Stored as `media: []` on the section / exercise; everything else stays as it was.
  */
-export default function MediaAttachments({ items, onChange, label = 'Media' }) {
+export default function MediaAttachments({ items, onChange, label: labelProp }) {
+  const { t } = useI18n();
+  const label = labelProp ?? t('media.media');
   const confirm = useConfirm();
   const list = Array.isArray(items) ? items : [];
   const [picker, setPicker] = useState(null); // { kind, replaceId }
@@ -32,10 +35,10 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
   async function remove(item, index) {
     const kind = item.type === 'video' ? 'video' : 'image';
     const ok = await confirm({
-      title: `Remove ${kind}?`,
-      message: `The ${kind} ${quote(item.title, `#${index + 1}`)} will be removed from here.`,
-      detail: 'Other materials and your Media Library are not affected.',
-      confirmLabel: 'Remove',
+      title: t(kind === 'video' ? 'media.removeVideoQ' : 'media.removeImageQ'),
+      message: t('media.willRemoveHere', { item: quote(item.title, `#${index + 1}`) }),
+      detail: t('mb.imageRemoveDetail'),
+      confirmLabel: t('mb.remove'),
     });
     if (ok) onChange(list.filter((entry) => entry.id !== item.id));
   }
@@ -47,11 +50,11 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
         <div className="d-flex flex-wrap gap-2">
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPicker({ kind: 'image' })}>
             <i className="fa-solid fa-image me-1" aria-hidden="true"></i>
-            Add image
+            {t('mb.addImage')}
           </button>
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPicker({ kind: 'video' })}>
             <i className="fa-solid fa-film me-1" aria-hidden="true"></i>
-            Add video
+            {t('media.addVideo')}
           </button>
         </div>
       </div>
@@ -67,16 +70,16 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
                 <div className="d-flex align-items-center gap-2">
                   <span className="flow-mb-badge">
                     <i className={`fa-solid ${item.youtubeId ? 'fa-play' : item.type === 'video' ? 'fa-film' : 'fa-image'} me-1`} aria-hidden="true"></i>
-                    {item.youtubeId ? 'YouTube' : item.type === 'video' ? 'Video' : 'Image'}
+                    {item.youtubeId ? 'YouTube' : item.type === 'video' ? t('mat.type.video') : t('mat.type.image')}
                   </span>
-                  <span className="small fw-semibold text-truncate flex-grow-1" title={item.title}>{item.title || 'Untitled'}</span>
+                  <span className="small fw-semibold text-truncate flex-grow-1" title={item.title}>{item.title || t('mb.untitled')}</span>
                   <button
                     type="button"
                     className="flow-mb-icon-button"
                     onClick={() => onChange(moveItem(list, index, index - 1))}
                     disabled={index === 0}
-                    aria-label="Move up"
-                    title="Move up"
+                    aria-label={t('mb.moveUp')}
+                    title={t('mb.moveUp')}
                   >
                     <i className="fa-solid fa-arrow-up" aria-hidden="true"></i>
                   </button>
@@ -84,8 +87,8 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
                     type="button"
                     className="flow-mb-icon-button"
                     onClick={() => setPicker({ kind: item.type === 'video' ? 'video' : 'image', replaceId: item.id })}
-                    aria-label="Replace"
-                    title="Replace"
+                    aria-label={t('mb.replace')}
+                    title={t('mb.replace')}
                   >
                     <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                   </button>
@@ -93,8 +96,8 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
                     type="button"
                     className="flow-mb-icon-button danger"
                     onClick={() => remove(item, index)}
-                    aria-label="Remove"
-                    title="Remove"
+                    aria-label={t('mb.remove')}
+                    title={t('mb.remove')}
                   >
                     <i className="fa-solid fa-trash-can" aria-hidden="true"></i>
                   </button>
@@ -103,8 +106,8 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
                   className="form-control form-control-sm mt-2"
                   value={item.caption ?? ''}
                   onChange={(event) => patch(item.id, { caption: event.target.value })}
-                  placeholder="Caption the student sees (optional)"
-                  aria-label="Caption"
+                  placeholder={t('media.captionPh')}
+                  aria-label={t('media.caption')}
                   maxLength={300}
                 />
                 {item.type === 'image' && (
@@ -112,8 +115,8 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
                     className="form-control form-control-sm mt-2"
                     value={item.alt ?? ''}
                     onChange={(event) => patch(item.id, { alt: event.target.value })}
-                    placeholder="Short description for screen readers"
-                    aria-label="Alternative text"
+                    placeholder={t('media.altPh')}
+                    aria-label={t('media.alt')}
                     maxLength={300}
                   />
                 )}
@@ -126,7 +129,7 @@ export default function MediaAttachments({ items, onChange, label = 'Media' }) {
       {picker && (
         <MediaPickerModal
           kind={picker.kind}
-          title={picker.replaceId ? `Replace ${picker.kind}` : undefined}
+          title={picker.replaceId ? t(picker.kind === 'video' ? 'media.replaceVideo' : 'media.replaceImage') : undefined}
           onPick={pick}
           onClose={() => setPicker(null)}
         />

@@ -2,15 +2,16 @@
 
 import Link from 'next/link';
 import { DEFAULT_COVER } from '@/lib/materials';
+import { defaultT } from '@/lib/i18n/messages';
 
-export function sectionLabel(item) {
+export function sectionLabel(item, t = defaultT) {
   const count = Number(item?.sectionCount) || 0;
-  return `${count} section${count === 1 ? '' : 's'}`;
+  return t('mat.sectionCount', { count });
 }
 
-export function statusLabel(item) {
-  if (item.status !== 'published') return { text: 'Draft', tone: 'draft' };
-  return item.unpublishedChanges ? { text: 'Published · edited', tone: 'edited' } : { text: 'Published', tone: 'published' };
+export function statusLabel(item, t = defaultT) {
+  if (item.status !== 'published') return { text: t('mb.draft'), tone: 'draft' };
+  return item.unpublishedChanges ? { text: t('mb.publishedEdited'), tone: 'edited' } : { text: t('mb.publishedState'), tone: 'published' };
 }
 
 /**

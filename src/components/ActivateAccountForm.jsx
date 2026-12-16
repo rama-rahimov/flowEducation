@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { postJson } from '@/lib/client-api';
 import { rememberEmail, takeRememberedEmail } from '@/lib/prefill';
+import { useI18n } from '@/components/I18nProvider';
 
 const LINK_PROBLEMS = new Set(['ACTIVATION_LINK_EXPIRED', 'ACTIVATION_LINK_REPLACED']);
 
@@ -13,6 +14,7 @@ const LINK_PROBLEMS = new Set(['ACTIVATION_LINK_EXPIRED', 'ACTIVATION_LINK_REPLA
  * without a link the page offers the "send me a new link" form by email.
  */
 export default function ActivateAccountForm({ token }) {
+  const { t } = useI18n();
   const [phase, setPhase] = useState(token ? 'checking' : 'request');
   const [account, setAccount] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -51,7 +53,7 @@ export default function ActivateAccountForm({ token }) {
     event.preventDefault();
     setError('');
     if (password !== confirm) {
-      setError('The passwords do not match.');
+      setError(t('auth.mismatch'));
       return;
     }
     setBusy(true);
@@ -93,7 +95,7 @@ export default function ActivateAccountForm({ token }) {
 
   return (
     <div className="flow-card p-4 p-md-5">
-      <h1 className="h2 mb-3">Activate your account</h1>
+      <h1 className="h2 mb-3">{t('act.title')}</h1>
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
@@ -101,18 +103,18 @@ export default function ActivateAccountForm({ token }) {
       {phase === 'checking' && (
         <p className="text-secondary mb-0" role="status">
           <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Checking your link…
+          {t('act.checking')}
         </p>
       )}
 
       {phase === 'ready' && (
         <form onSubmit={activate}>
           <p className="text-secondary">
-            {account?.name ? `Hello ${account.name}! ` : ''}Choose a password for{' '}
-            <strong>{account?.email}</strong>. You will sign in with this email and password.
+            {account?.name ? `${t('act.hello', { name: account.name })} ` : ''}{t('act.choosePassword')}{' '}
+            <strong>{account?.email}</strong>. {t('act.signInWith')}
           </p>
           <div className="mb-3">
-            <label className="form-label" htmlFor="activate-password">New password</label>
+            <label className="form-label" htmlFor="activate-password">{t('auth.newPassword')}</label>
             <input
               id="activate-password"
               type="password"
@@ -124,10 +126,10 @@ export default function ActivateAccountForm({ token }) {
               maxLength={128}
               required
             />
-            <div className="form-text">At least 8 characters.</div>
+            <div className="form-text">{t('act.min8')}</div>
           </div>
           <div className="mb-4">
-            <label className="form-label" htmlFor="activate-confirm">Repeat the password</label>
+            <label className="form-label" htmlFor="activate-confirm">{t('act.repeat')}</label>
             <input
               id="activate-confirm"
               type="password"
@@ -141,7 +143,7 @@ export default function ActivateAccountForm({ token }) {
             />
           </div>
           <button className="btn btn-primary w-100" disabled={busy}>
-            {busy ? 'Saving…' : 'Activate account'}
+            {busy ? t('auth.saving') : t('act.activate')}
           </button>
         </form>
       )}
@@ -149,22 +151,22 @@ export default function ActivateAccountForm({ token }) {
       {phase === 'done' && (
         <>
           <div className="alert alert-success" role="status">
-            Your account is active. Sign in with your email and the new password.
+            {t('act.done')}
           </div>
           <Link href={signInHref} onClick={() => account?.email && rememberEmail(account.email)} className="btn btn-primary w-100">
-            Go to sign in
+            {t('auth.goSignIn')}
           </Link>
         </>
       )}
 
       {phase === 'active' && (
         <>
-          <p className="text-secondary">This account is already active.</p>
+          <p className="text-secondary">{t('act.already')}</p>
           <Link href={signInHref} onClick={() => account?.email && rememberEmail(account.email)} className="btn btn-primary w-100">
-            Go to sign in
+            {t('auth.goSignIn')}
           </Link>
           <p className="small text-secondary text-center mt-3 mb-0">
-            Forgot the password? <Link href="/forgot-password">Reset it</Link>
+            {t('act.forgot')} <Link href="/forgot-password">{t('act.resetIt')}</Link>
           </p>
         </>
       )}
@@ -179,11 +181,11 @@ export default function ActivateAccountForm({ token }) {
               disabled={busy || Boolean(notice)}
               onClick={() => resend({ token })}
             >
-              {busy ? 'Sending…' : 'Send me a new link'}
+              {busy ? t('auth.sending') : t('act.sendNew')}
             </button>
           ) : (
             <button type="button" className="btn btn-outline-primary w-100" onClick={() => setPhase('request')}>
-              Request a new link by email
+              {t('act.requestNew')}
             </button>
           )}
         </>
@@ -197,11 +199,10 @@ export default function ActivateAccountForm({ token }) {
           }}
         >
           <p className="text-secondary">
-            Your teacher created your account and we emailed you an activation link. If you cannot find it
-            or it has expired, enter your email and we will send a new one.
+            {t('act.requestText')}
           </p>
           <div className="mb-3">
-            <label className="form-label" htmlFor="activate-email">Email</label>
+            <label className="form-label" htmlFor="activate-email">{t('auth.email')}</label>
             <input
               id="activate-email"
               type="email"
@@ -213,7 +214,7 @@ export default function ActivateAccountForm({ token }) {
             />
           </div>
           <button className="btn btn-primary w-100" disabled={busy}>
-            {busy ? 'Sending…' : 'Send a new activation link'}
+            {busy ? t('auth.sending') : t('act.sendActivation')}
           </button>
         </form>
       )}

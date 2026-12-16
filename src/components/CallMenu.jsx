@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/components/I18nProvider';
 
-export default function CallMenu({ onStart, disabled = false, label = 'Call' }) {
+export default function CallMenu({ onStart, disabled = false, label }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
 
@@ -25,7 +27,7 @@ export default function CallMenu({ onStart, disabled = false, label = 'Call' }) 
         onClick={() => setOpen((value) => !value)}
       >
         <i className="fa-solid fa-phone" aria-hidden="true"></i>
-        {label}
+        {label ?? t('call.call')}
       </button>
 
       {open && (
@@ -40,7 +42,7 @@ export default function CallMenu({ onStart, disabled = false, label = 'Call' }) 
             }}
           >
             <i className="fa-solid fa-video" aria-hidden="true"></i>
-            <span>Video call</span>
+            <span>{t('call.video')}</span>
           </button>
           <button
             type="button"
@@ -52,7 +54,7 @@ export default function CallMenu({ onStart, disabled = false, label = 'Call' }) 
             }}
           >
             <i className="fa-solid fa-microphone" aria-hidden="true"></i>
-            <span>Audio call</span>
+            <span>{t('call.audio')}</span>
           </button>
         </div>
       )}

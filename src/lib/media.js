@@ -2,6 +2,7 @@
 
 import { apiRequest, patchJson, postJson } from '@/lib/client-api';
 import { makeId } from '@/lib/lesson-content';
+import { defaultT } from '@/lib/i18n/messages';
 
 /*
  * Media helpers for the material builder.
@@ -30,8 +31,8 @@ export function formatBytes(bytes) {
 }
 
 /** Client-side check before uploading. The server checks the real file content again. */
-export function validateFile(file, kind, config) {
-  if (!file) return 'Choose a file.';
+export function validateFile(file, kind, config, t = defaultT) {
+  if (!file) return t('mat.chooseFile');
   const rules = config?.[kind];
   const extension = String(file.name ?? '').split('.').pop().toLowerCase();
   const typeOk = rules
@@ -39,13 +40,13 @@ export function validateFile(file, kind, config) {
     : String(file.type).startsWith(`${kind}/`);
   if (!typeOk) {
     return kind === 'video'
-      ? 'Unsupported video format. Use MP4, WebM, MOV or OGG.'
-      : 'Unsupported image format. Use JPG, PNG, GIF, WebP or AVIF.';
+      ? t('media.badVideo')
+      : t('media.badImage');
   }
   if (rules && file.size > rules.maxBytes) {
-    return `The file is ${formatBytes(file.size)}. The maximum is ${formatBytes(rules.maxBytes)}.`;
+    return t('media.tooBig', { size: formatBytes(file.size), max: formatBytes(rules.maxBytes) });
   }
-  if (!file.size) return 'The file is empty.';
+  if (!file.size) return t('media.empty');
   return '';
 }
 
@@ -70,10 +71,10 @@ export function uploadMedia(file, kind, { title, saveToLibrary }, onProgress) {
         data = {};
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
-      else reject(new Error(data.message ?? (xhr.status === 413 ? 'The file is too large.' : 'Upload failed. Try again.')));
+      else reject(new Error(data.message ?? (xhr.status === 413 ? defaultT('media.tooLarge') : defaultT('media.uploadFailed'))));
     };
-    xhr.onerror = () => reject(new Error('Network error. Check your connection and try again.'));
-    xhr.onabort = () => reject(new Error('Upload canceled.'));
+    xhr.onerror = () => reject(new Error(defaultT('media.network')));
+    xhr.onabort = () => reject(new Error(defaultT('media.canceled')));
     xhr.send(form);
   });
   return { promise, abort: () => xhr.abort() };

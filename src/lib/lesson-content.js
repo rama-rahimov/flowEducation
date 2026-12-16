@@ -1,125 +1,128 @@
+import { defaultT } from '@/lib/i18n/messages';
+
+// Labels and hints below are i18n keys: show them with t().
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export const EXERCISE_GROUPS = [
-  { id: 'vocabulary', label: 'Vocabulary' },
-  { id: 'reading', label: 'Reading' },
-  { id: 'grammar', label: 'Grammar' },
-  { id: 'listening', label: 'Listening & speaking' },
-  { id: 'practice', label: 'Practice' },
+  { id: 'vocabulary', label: 'ex.group.vocabulary' },
+  { id: 'reading', label: 'ex.group.reading' },
+  { id: 'grammar', label: 'ex.group.grammar' },
+  { id: 'listening', label: 'ex.group.listening' },
+  { id: 'practice', label: 'ex.group.practice' },
 ];
 
 export const EXERCISE_TYPES = [
   {
     value: 'words',
     group: 'vocabulary',
-    label: 'Study the words',
+    label: 'ex.type.words',
     icon: 'fa-book-open',
     defaultTitle: 'Study the words',
-    hint: 'Word + meaning + pronunciation',
+    hint: 'ex.hint.words',
   },
   {
     value: 'pairs',
     group: 'listening',
-    label: 'Flip cards: speaking topics',
+    label: 'ex.type.pairs',
     icon: 'fa-clone',
     defaultTitle: 'Flip a card and talk about it',
-    hint: 'Cards with a question mark that flip to show a question or topic to talk about',
+    hint: 'ex.hint.pairs',
   },
   {
     value: 'matching',
     group: 'vocabulary',
-    label: 'Matching',
+    label: 'ex.type.matching',
     icon: 'fa-arrows-left-right',
     defaultTitle: 'Match the words with their meanings',
-    hint: 'Two lists, the student connects each pair',
+    hint: 'ex.hint.matching',
   },
   {
     value: 'story',
     group: 'reading',
-    label: 'Read the news story',
+    label: 'ex.type.story',
     icon: 'fa-newspaper',
     defaultTitle: 'Read the news story',
-    hint: 'Select any word for translation, audio and dictionary',
+    hint: 'ex.hint.story',
   },
   {
     value: 'reading',
     group: 'reading',
-    label: 'Reading',
+    label: 'ex.type.reading',
     icon: 'fa-book-open-reader',
     defaultTitle: 'Read the text and answer the questions',
-    hint: 'A text with comprehension questions',
+    hint: 'ex.hint.reading',
   },
   {
     value: 'trueFalse',
     group: 'reading',
-    label: 'True or false',
+    label: 'ex.type.trueFalse',
     icon: 'fa-circle-check',
     defaultTitle: 'Read and mark true or false',
-    hint: 'Statements with True / False buttons',
+    hint: 'ex.hint.trueFalse',
   },
   {
     value: 'scheme',
     group: 'grammar',
-    label: 'Grammar scheme',
+    label: 'ex.type.scheme',
     icon: 'fa-diagram-project',
     defaultTitle: 'Study the scheme',
-    hint: 'Grammar explanation with examples',
+    hint: 'ex.hint.scheme',
   },
   {
     value: 'inlineChoice',
     group: 'grammar',
-    label: 'Choose the option in a sentence',
+    label: 'ex.type.inlineChoice',
     icon: 'fa-arrow-pointer',
     defaultTitle: 'Choose the correct option',
-    hint: 'A gap in a sentence with two or more options',
+    hint: 'ex.hint.inlineChoice',
   },
   {
     value: 'gaps',
     group: 'grammar',
-    label: 'Fill in the blanks',
+    label: 'ex.type.gaps',
     icon: 'fa-keyboard',
     defaultTitle: 'Fill in the gaps',
-    hint: 'Type the missing word or phrase',
+    hint: 'ex.hint.gaps',
   },
   {
     value: 'wordOrder',
     group: 'grammar',
-    label: 'Word order',
+    label: 'ex.type.wordOrder',
     icon: 'fa-shuffle',
     defaultTitle: 'Put the words in the correct order',
-    hint: 'Build a sentence from shuffled words',
+    hint: 'ex.hint.wordOrder',
   },
   {
     value: 'listening',
     group: 'listening',
-    label: 'Listening',
+    label: 'ex.type.listening',
     icon: 'fa-headphones',
     defaultTitle: 'Listen and choose the correct answer',
-    hint: 'Audio file or transcript with questions',
+    hint: 'ex.hint.listening',
   },
   {
     value: 'speaking',
     group: 'listening',
-    label: 'Speaking',
+    label: 'ex.type.speaking',
     icon: 'fa-microphone',
     defaultTitle: 'Speak about the topic',
-    hint: 'The student records an answer',
+    hint: 'ex.hint.speaking',
   },
   {
     value: 'choice',
     group: 'practice',
-    label: 'Multiple choice',
+    label: 'ex.type.choice',
     icon: 'fa-list-check',
     defaultTitle: 'Read again and choose the correct answer',
-    hint: 'Questions with one correct option',
+    hint: 'ex.hint.choice',
   },
   {
     value: 'writing',
     group: 'practice',
-    label: 'Writing',
+    label: 'ex.type.writing',
     icon: 'fa-pen-nib',
     defaultTitle: 'Write your answer',
-    hint: 'A free-text answer with a word limit',
+    hint: 'ex.hint.writing',
   },
 ];
 
@@ -290,8 +293,8 @@ export function createExercise(type) {
  * students as an assignment (Assign Homework) and is not shown with the lesson.
  */
 export const SECTION_KINDS = [
-  { value: 'lesson', label: 'Lesson', icon: 'fa-chalkboard' },
-  { value: 'homework', label: 'Homework', icon: 'fa-house-laptop' },
+  { value: 'lesson', label: 'ex.kind.lesson', icon: 'fa-chalkboard' },
+  { value: 'homework', label: 'ex.kind.homework', icon: 'fa-house-laptop' },
 ];
 
 export function createSection(index = 1, kind = 'lesson') {
@@ -365,40 +368,41 @@ export function moveItem(list, from, to) {
   return next;
 }
 
-function plural(count, word) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
+function plural(count, word, t) {
+  return t(`ex.count.${word}`, { count });
 }
 
-export function exerciseSummary(exercise) {
+/** One line under an exercise in the builder ("3 words · 1 picture"). */
+export function exerciseSummary(exercise, t = defaultT) {
   switch (exercise?.type) {
     case 'words': {
       const pictures = (exercise.words ?? []).filter((item) => item.image?.url).length;
-      return plural(exercise.words?.length ?? 0, 'word') + (pictures ? ` · ${plural(pictures, 'picture')}` : '');
+      return plural(exercise.words?.length ?? 0, 'word', t) + (pictures ? ` · ${plural(pictures, 'picture', t)}` : '');
     }
     case 'pairs':
-      return plural(exercise.cards?.length ?? 0, 'card');
+      return plural(exercise.cards?.length ?? 0, 'card', t);
     case 'matching':
-      return plural(exercise.pairs?.length ?? 0, 'pair');
+      return plural(exercise.pairs?.length ?? 0, 'pair', t);
     case 'story':
-      return `${String(exercise.text ?? '').split(/\s+/).filter(Boolean).length} words · ${plural(exercise.translations?.length ?? 0, 'translation')}`;
+      return `${plural(String(exercise.text ?? '').split(/\s+/).filter(Boolean).length, 'word', t)} · ${plural(exercise.translations?.length ?? 0, 'translation', t)}`;
     case 'reading':
-      return `${String(exercise.text ?? '').split(/\s+/).filter(Boolean).length} words · ${plural(exercise.questions?.length ?? 0, 'question')}`;
+      return `${plural(String(exercise.text ?? '').split(/\s+/).filter(Boolean).length, 'word', t)} · ${plural(exercise.questions?.length ?? 0, 'question', t)}`;
     case 'trueFalse':
-      return plural(exercise.statements?.length ?? 0, 'statement');
+      return plural(exercise.statements?.length ?? 0, 'statement', t);
     case 'choice':
-      return plural(exercise.questions?.length ?? 0, 'question');
+      return plural(exercise.questions?.length ?? 0, 'question', t);
     case 'listening':
-      return `${exercise.audioDataUrl ? 'Audio file' : exercise.transcript ? 'Transcript audio' : 'No audio'} · ${plural(exercise.questions?.length ?? 0, 'question')}`;
+      return `${exercise.audioDataUrl ? t('ex.sum.audioFile') : exercise.transcript ? t('ex.sum.transcript') : t('ex.sum.noAudio')} · ${plural(exercise.questions?.length ?? 0, 'question', t)}`;
     case 'scheme':
-      return 'Grammar explanation';
+      return t('ex.sum.grammar');
     case 'inlineChoice':
     case 'gaps':
     case 'wordOrder':
-      return plural(exercise.items?.length ?? 0, 'sentence');
+      return plural(exercise.items?.length ?? 0, 'sentence', t);
     case 'speaking':
-      return `Recorded answer · ${exercise.settings?.timeLimit ? `${exercise.settings.timeLimit}s` : 'no time limit'}`;
+      return `${t('ex.sum.recorded')} · ${exercise.settings?.timeLimit ? t('ex.sum.seconds', { n: exercise.settings.timeLimit }) : t('ex.sum.noLimit')}`;
     case 'writing':
-      return `Free text · ${exercise.settings?.minWords ?? 0}–${exercise.settings?.maxWords ?? '∞'} words`;
+      return `${t('ex.sum.freeText')} · ${t('ex.sum.wordRange', { min: exercise.settings?.minWords ?? 0, max: exercise.settings?.maxWords ?? '∞' })}`;
     default:
       return '';
   }
@@ -408,70 +412,70 @@ function emptyText(value) {
   return !String(value ?? '').trim();
 }
 
-function questionIssues(questions = []) {
+function questionIssues(questions = [], t = defaultT) {
   const issues = [];
-  if (!questions.length) issues.push('Add at least one question.');
-  if (questions.some((item) => emptyText(item.prompt))) issues.push('Some questions are empty.');
+  if (!questions.length) issues.push(t('exv.oneQuestion'));
+  if (questions.some((item) => emptyText(item.prompt))) issues.push(t('exv.emptyQuestions'));
   if (questions.some((item) => (item.options ?? []).filter((option) => !emptyText(option)).length < 2)) {
-    issues.push('Every question needs at least two options.');
+    issues.push(t('exv.twoOptions'));
   }
   return issues;
 }
 
 /** Returns a list of problems that would confuse a student. Empty list means ready. */
-export function validateExercise(exercise) {
+export function validateExercise(exercise, t = defaultT) {
   const issues = [];
-  if (emptyText(exercise?.title)) issues.push('Add an exercise title.');
+  if (emptyText(exercise?.title)) issues.push(t('exv.title'));
   switch (exercise?.type) {
     case 'words':
-      if (!exercise.words?.length) issues.push('Add at least one word.');
-      if (exercise.words?.some((item) => emptyText(item.word))) issues.push('Some words are empty.');
+      if (!exercise.words?.length) issues.push(t('exv.oneWord'));
+      if (exercise.words?.some((item) => emptyText(item.word))) issues.push(t('exv.emptyWords'));
       break;
     case 'pairs':
-      if (!exercise.cards?.length) issues.push('Add at least one card.');
-      if (exercise.cards?.some((item) => emptyText(item.text))) issues.push('Some cards are empty.');
+      if (!exercise.cards?.length) issues.push(t('exv.oneCard'));
+      if (exercise.cards?.some((item) => emptyText(item.text))) issues.push(t('exv.emptyCards'));
       break;
     case 'matching':
-      if ((exercise.pairs?.length ?? 0) < 2) issues.push('Add at least two pairs.');
-      if (exercise.pairs?.some((item) => emptyText(item.left) || emptyText(item.right))) issues.push('Some pairs are incomplete.');
+      if ((exercise.pairs?.length ?? 0) < 2) issues.push(t('exv.twoPairs'));
+      if (exercise.pairs?.some((item) => emptyText(item.left) || emptyText(item.right))) issues.push(t('exv.incompletePairs'));
       break;
     case 'story':
-      if (emptyText(exercise.text)) issues.push('Add the story text.');
+      if (emptyText(exercise.text)) issues.push(t('exv.storyText'));
       break;
     case 'reading':
-      if (emptyText(exercise.text)) issues.push('Add the reading text.');
-      issues.push(...questionIssues(exercise.questions));
+      if (emptyText(exercise.text)) issues.push(t('exv.readingText'));
+      issues.push(...questionIssues(exercise.questions, t));
       break;
     case 'trueFalse':
-      if (!exercise.statements?.length) issues.push('Add at least one statement.');
-      if (exercise.statements?.some((item) => emptyText(item.text))) issues.push('Some statements are empty.');
+      if (!exercise.statements?.length) issues.push(t('exv.oneStatement'));
+      if (exercise.statements?.some((item) => emptyText(item.text))) issues.push(t('exv.emptyStatements'));
       break;
     case 'choice':
-      issues.push(...questionIssues(exercise.questions));
+      issues.push(...questionIssues(exercise.questions, t));
       break;
     case 'listening':
-      if (!exercise.audioDataUrl && emptyText(exercise.transcript)) issues.push('Upload audio or add a transcript.');
-      issues.push(...questionIssues(exercise.questions));
+      if (!exercise.audioDataUrl && emptyText(exercise.transcript)) issues.push(t('exv.audio'));
+      issues.push(...questionIssues(exercise.questions, t));
       break;
     case 'scheme':
-      if (emptyText(exercise.body)) issues.push('Add the scheme text.');
+      if (emptyText(exercise.body)) issues.push(t('exv.schemeText'));
       break;
     case 'inlineChoice':
-      if (!exercise.items?.length) issues.push('Add at least one sentence.');
-      if (exercise.items?.some((item) => !String(item.sentence ?? '').includes('___'))) issues.push('Mark the gap with ___ in every sentence.');
+      if (!exercise.items?.length) issues.push(t('exv.oneSentence'));
+      if (exercise.items?.some((item) => !String(item.sentence ?? '').includes('___'))) issues.push(t('exv.markGap'));
       break;
     case 'gaps':
-      if (!exercise.items?.length) issues.push('Add at least one sentence.');
-      if (exercise.items?.some((item) => !String(item.sentence ?? '').includes('___'))) issues.push('Mark the gap with ___ in every sentence.');
-      if (exercise.items?.some((item) => emptyText(item.answer))) issues.push('Some gaps have no answer.');
+      if (!exercise.items?.length) issues.push(t('exv.oneSentence'));
+      if (exercise.items?.some((item) => !String(item.sentence ?? '').includes('___'))) issues.push(t('exv.markGap'));
+      if (exercise.items?.some((item) => emptyText(item.answer))) issues.push(t('exv.gapAnswer'));
       break;
     case 'wordOrder':
-      if (!exercise.items?.length) issues.push('Add at least one sentence.');
-      if (exercise.items?.some((item) => String(item.sentence ?? '').trim().split(/\s+/).length < 2)) issues.push('Each sentence needs at least two words.');
+      if (!exercise.items?.length) issues.push(t('exv.oneSentence'));
+      if (exercise.items?.some((item) => String(item.sentence ?? '').trim().split(/\s+/).length < 2)) issues.push(t('exv.twoWords'));
       break;
     case 'speaking':
     case 'writing':
-      if (emptyText(exercise.prompt)) issues.push('Add a task for the student.');
+      if (emptyText(exercise.prompt)) issues.push(t('exv.task'));
       break;
     default:
       break;

@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import ModalShell from '@/components/ModalShell';
+import { useI18n } from '@/components/I18nProvider';
 
 /**
  * Confirmation for destructive chat actions (delete for everyone, clear chat),
  * in the same modal style as the materials confirm dialog.
  */
 export default function ChatConfirmDialog({ request, onClose }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,7 +23,7 @@ export default function ChatConfirmDialog({ request, onClose }) {
 
   // A request has one confirm button (run) or several choices (actions).
   const actions = request.actions ?? [
-    { label: request.confirmLabel ?? 'Delete', variant: 'btn-danger', run: request.run },
+    { label: request.confirmLabel ?? t('common.delete'), variant: 'btn-danger', run: request.run },
   ];
 
   async function confirm(action) {
@@ -31,7 +33,7 @@ export default function ChatConfirmDialog({ request, onClose }) {
       await action.run();
       onClose();
     } catch (runError) {
-      setError(runError.message || 'Something went wrong. Try again.');
+      setError(runError.message || t('msg.somethingWrong'));
       setBusy(false);
     }
   }
@@ -49,7 +51,7 @@ export default function ChatConfirmDialog({ request, onClose }) {
         </div>
       </div>
       <div className="d-flex flex-wrap justify-content-end gap-2 p-4 border-top">
-        <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={Boolean(busy)}>Cancel</button>
+        <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={Boolean(busy)}>{t('common.cancel')}</button>
         {actions.map((action, index) => (
           <button
             key={action.label}

@@ -2,13 +2,16 @@
 
 import { apiRequest, patchJson, postJson } from '@/lib/client-api';
 import { effectiveTimeZone } from '@/lib/schedule';
+import { defaultT } from '@/lib/i18n/messages';
+import { intlLocale } from '@/lib/i18n/config';
 
+// `label` is an i18n key: render it with t(meta.label).
 export const ASSIGNMENT_STATES = {
-  not_started: { label: 'Not Started', tone: 'neutral', icon: 'fa-circle' },
-  in_progress: { label: 'In Progress', tone: 'info', icon: 'fa-pen' },
-  submitted: { label: 'Submitted', tone: 'primary', icon: 'fa-paper-plane' },
-  reviewed: { label: 'Reviewed', tone: 'success', icon: 'fa-circle-check' },
-  overdue: { label: 'Overdue', tone: 'danger', icon: 'fa-triangle-exclamation' },
+  not_started: { label: 'st.state.notStarted', tone: 'neutral', icon: 'fa-circle' },
+  in_progress: { label: 'st.state.inProgress', tone: 'info', icon: 'fa-pen' },
+  submitted: { label: 'st.state.submitted', tone: 'primary', icon: 'fa-paper-plane' },
+  reviewed: { label: 'st.state.reviewed', tone: 'success', icon: 'fa-circle-check' },
+  overdue: { label: 'st.state.overdue', tone: 'danger', icon: 'fa-triangle-exclamation' },
 };
 
 export function assignmentStateMeta(state) {
@@ -16,9 +19,9 @@ export function assignmentStateMeta(state) {
 }
 
 export const LESSON_STATES = {
-  not_started: { label: 'Not started', tone: 'neutral' },
-  in_progress: { label: 'In progress', tone: 'info' },
-  completed: { label: 'Completed', tone: 'success' },
+  not_started: { label: 'st.lesson.notStarted', tone: 'neutral' },
+  in_progress: { label: 'st.lesson.inProgress', tone: 'info' },
+  completed: { label: 'st.lesson.completed', tone: 'success' },
 };
 
 export function lessonState(attempt) {
@@ -31,32 +34,35 @@ export function userTimeZone(user) {
   return effectiveTimeZone(user);
 }
 
-function safeFormat(options, value, timeZone) {
+// Date helpers take the translator last: its `locale` picks the date format
+// and its strings give "Today", "Due …" etc. Without one they use English.
+function safeFormat(options, value, timeZone, t = defaultT) {
+  const locale = intlLocale(t.locale);
   try {
-    return new Intl.DateTimeFormat('en-GB', { ...options, timeZone }).format(new Date(value));
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date(value));
   } catch {
-    return new Intl.DateTimeFormat('en-GB', options).format(new Date(value));
+    return new Intl.DateTimeFormat(locale, options).format(new Date(value));
   }
 }
 
-export function formatDate(value, timeZone) {
+export function formatDate(value, timeZone, t) {
   if (!value) return '';
-  return safeFormat({ day: 'numeric', month: 'short', year: 'numeric' }, value, timeZone);
+  return safeFormat({ day: 'numeric', month: 'short', year: 'numeric' }, value, timeZone, t);
 }
 
-export function formatDateTime(value, timeZone) {
+export function formatDateTime(value, timeZone, t) {
   if (!value) return '';
-  return safeFormat({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, value, timeZone);
+  return safeFormat({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, value, timeZone, t);
 }
 
-export function formatTime(value, timeZone) {
+export function formatTime(value, timeZone, t) {
   if (!value) return '';
-  return safeFormat({ hour: '2-digit', minute: '2-digit' }, value, timeZone);
+  return safeFormat({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, value, timeZone, t);
 }
 
-export function formatWeekday(value, timeZone, style = 'short') {
+export function formatWeekday(value, timeZone, style = 'short', t) {
   if (!value) return '';
-  return safeFormat({ weekday: style }, value, timeZone);
+  return safeFormat({ weekday: style }, value, timeZone, t);
 }
 
 function dayKey(value, timeZone) {
@@ -64,21 +70,21 @@ function dayKey(value, timeZone) {
 }
 
 /** "Today", "Tomorrow" or "Wed, 10 Dec" in the student's time zone. */
-export function formatDayLabel(value, timeZone) {
+export function formatDayLabel(value, timeZone, t = defaultT) {
   if (!value) return '';
   const now = new Date();
   const key = dayKey(value, timeZone);
-  if (key === dayKey(now, timeZone)) return 'Today';
-  if (key === dayKey(new Date(now.getTime() + 86400000), timeZone)) return 'Tomorrow';
-  return safeFormat({ weekday: 'short', day: 'numeric', month: 'short' }, value, timeZone);
+  if (key === dayKey(now, timeZone)) return t('common.today');
+  if (key === dayKey(new Date(now.getTime() + 86400000), timeZone)) return t('common.tomorrow');
+  return safeFormat({ weekday: 'short', day: 'numeric', month: 'short' }, value, timeZone, t);
 }
 
 /** "in 3 days", "2 hours ago" */
-export function relativeTime(value) {
+export function relativeTime(value, t = defaultT) {
   if (!value) return '';
   const diff = new Date(value).getTime() - Date.now();
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(t.locale), { numeric: 'auto' });
   const minute = 60000;
   const hour = 60 * minute;
   const day = 24 * hour;
@@ -88,22 +94,27 @@ export function relativeTime(value) {
   return rtf.format(Math.round(diff / (30 * day)), 'month');
 }
 
-export function dueLabel(dueAt, timeZone) {
-  if (!dueAt) return 'No due date';
-  return `Due ${formatDayLabel(dueAt, timeZone)}, ${formatTime(dueAt, timeZone)}`;
+/** "Today, 18:00" — the date part of a due label. */
+export function dueWhen(dueAt, timeZone, t = defaultT) {
+  return `${formatDayLabel(dueAt, timeZone, t)}, ${formatTime(dueAt, timeZone, t)}`;
 }
 
-export function greetingFor(date = new Date(), timeZone) {
+export function dueLabel(dueAt, timeZone, t = defaultT) {
+  if (!dueAt) return t('st.noDue');
+  return t('st.due', { when: dueWhen(dueAt, timeZone, t) });
+}
+
+export function greetingFor(date = new Date(), timeZone, t = defaultT) {
   let hour = date.getHours();
   try {
     hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date));
   } catch {
     // Keep the browser hour.
   }
-  if (hour < 5) return 'Good evening';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 5) return t('st.greet.evening');
+  if (hour < 12) return t('st.greet.morning');
+  if (hour < 18) return t('st.greet.afternoon');
+  return t('st.greet.evening');
 }
 
 export function firstNameOf(user, fallback = '') {

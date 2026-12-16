@@ -1,16 +1,18 @@
 import { redirect } from 'next/navigation';
 import ProfileForm from '@/components/ProfileForm';
 import { getCurrentUser } from '@/lib/auth';
+import { getT } from '@/lib/i18n/server';
 
 export default async function ProfilePage() {
+  const t = await getT();
   const user = await getCurrentUser();
 
   if (!user) {
     return (
       <div>
-        <h1 className="h3 mb-4">Profile</h1>
+        <h1 className="h3 mb-4">{t('profile.title')}</h1>
         <div className="flow-card p-4 text-secondary">
-          Sign in to see your profile.
+          {t('profile.signInToSee')}
         </div>
       </div>
     );

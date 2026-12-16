@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { postJson } from '@/lib/client-api';
+import { useI18n } from '@/components/I18nProvider';
 
 export default function ResetPasswordForm() {
+  const { t } = useI18n();
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -15,10 +17,11 @@ export default function ResetPasswordForm() {
   useEffect(() => {
     const tokenFromUrl = new URLSearchParams(window.location.search).get('token');
     if (!tokenFromUrl) {
-      setError('This reset link is invalid. Request a new one.');
+      setError(t('auth.invalidReset'));
       return;
     }
     setToken(tokenFromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleSubmit(event) {
@@ -26,7 +29,7 @@ export default function ResetPasswordForm() {
     setError('');
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.mismatch'));
       return;
     }
 
@@ -36,7 +39,7 @@ export default function ResetPasswordForm() {
       await postJson('/api/auth/reset-password', { token, password });
       setDone(true);
     } catch (requestError) {
-      setError(requestError.message ?? 'Could not update the password');
+      setError(requestError.message ?? t('auth.updateFailed'));
     } finally {
       setLoading(false);
     }
@@ -44,21 +47,21 @@ export default function ResetPasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flow-card p-4 p-md-5">
-      <h2 className="mb-3">Choose a new password</h2>
+      <h2 className="mb-3">{t('auth.newPasswordTitle')}</h2>
 
       {error && <div className="alert alert-danger">{error}</div>}
 
       {done ? (
         <>
           <div className="alert alert-success" role="status">
-            Password updated. You can sign in now.
+            {t('auth.passwordUpdated')}
           </div>
-          <Link href="/login" className="btn btn-primary w-100">Go to sign in</Link>
+          <Link href="/login" className="btn btn-primary w-100">{t('auth.goSignIn')}</Link>
         </>
       ) : (
         <>
           <div className="mb-3">
-            <label className="form-label" htmlFor="reset-password">New password</label>
+            <label className="form-label" htmlFor="reset-password">{t('auth.newPassword')}</label>
             <input
               id="reset-password"
               type="password"
@@ -71,7 +74,7 @@ export default function ResetPasswordForm() {
           </div>
 
           <div className="mb-4">
-            <label className="form-label" htmlFor="reset-confirm">Confirm password</label>
+            <label className="form-label" htmlFor="reset-confirm">{t('auth.confirmPassword')}</label>
             <input
               id="reset-confirm"
               type="password"
@@ -84,7 +87,7 @@ export default function ResetPasswordForm() {
           </div>
 
           <button className="btn btn-primary w-100" disabled={loading || !token}>
-            {loading ? 'Saving...' : 'Save new password'}
+            {loading ? t('auth.saving') : t('auth.saveNewPassword')}
           </button>
         </>
       )}
