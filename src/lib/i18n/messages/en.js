@@ -191,7 +191,6 @@ const en = {
   'profile.sending': 'Sending…',
   'profile.resetSent': 'We sent a link to {email}. Open it to set a new password (the link works for 1 hour). Check the spam folder if it does not arrive.',
   'profile.notifications': 'Notifications',
-  'profile.notificationsLang': 'Notifications and language',
   'profile.browserNotif': 'Browser notifications',
   'profile.notifInsecure': 'Notifications work only on a secure (https) address. Open FlowEdu via https.',
   'profile.notifIos': 'On iPhone and iPad: tap Share → Add to Home Screen, open FlowEdu from the Home Screen icon and turn this on there (iOS 16.4 or newer).',
@@ -207,7 +206,7 @@ const en = {
   'profile.soundOn': 'Sound on.',
   'profile.soundOff': 'Sound off.',
   'profile.language': 'Interface language',
-  'profile.languageHelp': 'Also changes from the switcher at the top of the page.',
+  'profile.languageHelp': 'Applies to the whole interface and is saved in your profile.',
   'profile.languageSaved': 'Language saved.',
 };
 

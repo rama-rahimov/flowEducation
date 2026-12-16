@@ -414,7 +414,7 @@ h6 {
   z-index: 30;
   min-width: 210px;
   padding: 6px;
-  background: #fff;
+  background: var(--flow-surface, #fff);
   border: 1px solid var(--bs-border-color);
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
@@ -429,7 +429,7 @@ h6 {
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #334155;
+  color: var(--flow-title);
   font-weight: 600;
   text-align: left;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
@@ -437,13 +437,13 @@ h6 {
 
 .flow-call-option i {
   width: 20px;
-  color: #6366f1;
+  color: var(--bs-primary);
   text-align: center;
 }
 
 .flow-call-option:hover,
 .flow-call-option:focus-visible {
-  background: #eef2ff;
+  background: var(--flow-hover);
   color: var(--bs-primary);
   transform: translateX(2px);
   outline: none;
@@ -2166,6 +2166,22 @@ body:has(.flow-class-open) .flow-support-widget {
   background: rgba(251, 113, 133, 0.14);
   border-color: rgba(251, 113, 133, 0.3);
   color: #fecdd3;
+}
+
+[data-theme='dark'] .alert-info {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+
+[data-theme='dark'] .alert-warning {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+}
+
+[data-theme='dark'] .flow-call-options {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 /* Class photos, selection lists and board actions */

@@ -190,7 +190,6 @@ const az = {
   'profile.sending': 'Göndərilir…',
   'profile.resetSent': '{email} ünvanına link göndərdik. Yeni şifrə təyin etmək üçün onu açın (link 1 saat qüvvədədir). Məktub gəlməsə, «Spam» qovluğunu yoxlayın.',
   'profile.notifications': 'Bildirişlər',
-  'profile.notificationsLang': 'Bildirişlər və dil',
   'profile.browserNotif': 'Brauzer bildirişləri',
   'profile.notifInsecure': 'Bildirişlər yalnız təhlükəsiz (https) ünvanda işləyir. FlowEdu-nu https ilə açın.',
   'profile.notifIos': 'iPhone və iPad-də: «Paylaş» → «Əsas ekrana əlavə et» seçin, FlowEdu-nu əsas ekrandakı ikondan açın və bildirişləri orada aktiv edin (iOS 16.4 və daha yeni).',
@@ -206,7 +205,7 @@ const az = {
   'profile.soundOn': 'Səs aktivdir.',
   'profile.soundOff': 'Səs söndürüldü.',
   'profile.language': 'İnterfeys dili',
-  'profile.languageHelp': 'Səhifənin yuxarısındakı dil seçimi ilə də dəyişmək olar.',
+  'profile.languageHelp': 'Bütün interfeysin dilini dəyişir və profildə saxlanılır.',
   'profile.languageSaved': 'Dil yadda saxlanıldı.',
 };
 

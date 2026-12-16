@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/Avatar';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useI18n } from '@/components/I18nProvider';
 import { normalizeLocale } from '@/lib/i18n/config';
 
@@ -94,7 +93,6 @@ export default function Topbar({ user }) {
       </span>
 
       <div className="flow-topbar-actions">
-      <LanguageSwitcher save />
       <div className="flow-topbar-menu-wrap" ref={rootRef}>
         <button
           type="button"

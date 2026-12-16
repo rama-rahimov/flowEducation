@@ -190,7 +190,6 @@ const ru = {
   'profile.sending': 'Отправка…',
   'profile.resetSent': 'Мы отправили ссылку на {email}. Откройте её, чтобы задать новый пароль (ссылка действует 1 час). Если письма нет, проверьте папку «Спам».',
   'profile.notifications': 'Уведомления',
-  'profile.notificationsLang': 'Уведомления и язык',
   'profile.browserNotif': 'Уведомления в браузере',
   'profile.notifInsecure': 'Уведомления работают только по защищённому адресу (https). Откройте FlowEdu через https.',
   'profile.notifIos': 'На iPhone и iPad: нажмите «Поделиться» → «На экран „Домой“», откройте FlowEdu с иконки на экране и включите уведомления там (iOS 16.4 и новее).',
@@ -206,7 +205,7 @@ const ru = {
   'profile.soundOn': 'Звук включён.',
   'profile.soundOff': 'Звук выключен.',
   'profile.language': 'Язык интерфейса',
-  'profile.languageHelp': 'Его можно сменить и переключателем вверху страницы.',
+  'profile.languageHelp': 'Меняет язык всего интерфейса и сохраняется в профиле.',
   'profile.languageSaved': 'Язык сохранён.',
 };
 

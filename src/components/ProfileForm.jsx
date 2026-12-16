@@ -461,6 +461,23 @@ export default function ProfileForm({ initialUser, variant = 'profile' }) {
           })}
 
           <div className="col-md-6">
+            <label className="flow-label" htmlFor="profile-language">{t('profile.language')}</label>
+            <select
+              id="profile-language"
+              className="form-select"
+              value={locale}
+              onChange={(event) => {
+                // Switches the interface at once and keeps the choice in the profile.
+                applyPreferences({ language: event.target.value });
+                setLocale(event.target.value);
+              }}
+            >
+              {LOCALES.map((code) => <option key={code} value={code}>{LOCALE_NAMES[code]}</option>)}
+            </select>
+            <div className="small text-secondary mt-1">{t('profile.languageHelp')}</div>
+          </div>
+
+          <div className="col-md-6">
             <div className="flow-label">{t('profile.plan')}</div>
             <div className="flow-readonly-field">
               <i className="fa-solid fa-crown" aria-hidden="true"></i>
@@ -529,10 +546,10 @@ export default function ProfileForm({ initialUser, variant = 'profile' }) {
 
       <SessionsCard />
 
-      <div className="flow-card p-4 mt-3">
-          <h2 className="h5 mb-4">{hasMessageAlerts ? t('profile.notificationsLang') : t('profile.language')}</h2>
+      {hasMessageAlerts && (
+        <div className="flow-card p-4 mt-3">
+          <h2 className="h5 mb-4">{t('profile.notifications')}</h2>
           <div className="row g-3">
-            {hasMessageAlerts && (<>
             <div className="col-md-6">
               <div className="form-check form-switch">
                 <input
@@ -574,25 +591,9 @@ export default function ProfileForm({ initialUser, variant = 'profile' }) {
               </div>
               <div className="small text-secondary mt-1">{t('profile.soundHelp')}</div>
             </div>
-            </>)}
-            <div className="col-md-6">
-              <label className="flow-label" htmlFor="profile-language">{t('profile.language')}</label>
-              <select
-                id="profile-language"
-                className="form-select"
-                value={locale}
-                onChange={(event) => {
-                  // Switches the interface at once and keeps the choice in the profile.
-                  applyPreferences({ language: event.target.value });
-                  setLocale(event.target.value);
-                }}
-              >
-                {LOCALES.map((code) => <option key={code} value={code}>{LOCALE_NAMES[code]}</option>)}
-              </select>
-              <div className="small text-secondary mt-1">{t('profile.languageHelp')}</div>
-            </div>
           </div>
         </div>
+      )}
     </div>
   );
 }
