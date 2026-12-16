@@ -6822,25 +6822,141 @@ i.flow-st-avatar { display: inline-grid; place-items: center; font-size: 2.6rem 
 
 /* Language switcher (headers) */
 .flow-lang-switch {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 10px;
-  background: var(--flow-surface, #fff);
-  color: var(--bs-secondary-color);
-  font-size: 0.85rem;
-  cursor: pointer;
 }
 
-.flow-lang-switch select {
-  border: 0;
-  background: transparent;
-  color: var(--bs-body-color);
+.flow-lang-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: var(--flow-surface, #fff);
+  color: var(--flow-title);
+  font-size: 0.85rem;
   font-weight: 600;
-  cursor: pointer;
+  line-height: 1;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.flow-lang-button > .fa-globe {
+  color: var(--bs-primary);
+  font-size: 0.95rem;
+}
+
+.flow-lang-button:hover,
+.flow-lang-button[aria-expanded='true'] {
+  border-color: var(--bs-primary);
+  background: var(--flow-hover);
+}
+
+.flow-lang-button:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.flow-lang-code {
+  min-width: 1.35em;
+  letter-spacing: 0.04em;
+}
+
+.flow-lang-chevron {
+  color: var(--flow-muted);
+  font-size: 0.65rem;
+  transition: transform 0.18s ease;
+}
+
+.flow-lang-chevron.open {
+  transform: rotate(180deg);
+}
+
+.flow-lang-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 1050;
+  min-width: 200px;
+  padding: 0.35rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px;
+  background: var(--flow-surface, #fff);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.98);
+  transform-origin: top right;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+}
+
+.flow-lang-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.flow-lang-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--flow-title);
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.flow-lang-option:hover,
+.flow-lang-option:focus-visible {
+  background: var(--flow-hover);
   outline: none;
+}
+
+.flow-lang-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--flow-surface-soft);
+  border: 1px solid var(--bs-border-color);
+  color: var(--flow-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.flow-lang-name {
+  flex: 1;
+}
+
+.flow-lang-option.active {
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.flow-lang-option.active .flow-lang-badge {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
+}
+
+.flow-lang-check {
+  font-size: 0.8rem;
+}
+
+[data-theme='dark'] .flow-lang-menu {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .flow-lang-option.active .flow-lang-badge {
+  color: #0b1220;
 }
 
 .flow-topbar-actions {

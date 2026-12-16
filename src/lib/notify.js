@@ -52,7 +52,7 @@ export function notificationSupport() {
 /** Shows a notification; returns false when the browser would not. */
 export async function showNotification(title, { body, tag, url } = {}) {
   if (notificationSupport() !== 'ok' || Notification.permission !== 'granted') return false;
-  const options = { body, tag, data: { url }, icon: '/icon.svg' };
+  const options = { body, tag, data: { url }, icon: '/icon-192.png', badge: '/badge-96.png' };
   try {
     const worker = registration ?? (await registerNotificationWorker());
     if (worker?.showNotification) {
